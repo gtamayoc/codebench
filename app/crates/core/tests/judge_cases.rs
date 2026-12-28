@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Las entradas del juez: válidas, distintas, reproducibles y repartidas por tamaño.
 
 use std::collections::HashSet;

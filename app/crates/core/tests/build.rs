@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Crear el juez con una solución de referencia: aciertos, rechazos, lentitud y errores.
 
 mod common;

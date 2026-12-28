@@ -578,7 +578,7 @@ fn bracketed(line: &str) -> Option<(&str, Range)> {
     Some((name, range))
 }
 
-/// `10^4`, `5 * 10^4`, `2^31 - 1`, `-1,000`. `None` si no es solo un número.
+/// `10^4`, `5 * 10^4`, `2^31 - 1`, `-1,000`. `None` si no es solo un número o si el resultado no cabe en `i128`.
 fn number(text: &str) -> Option<i64> {
     let compact: Vec<char> = text.chars().filter(|c| !c.is_whitespace()).collect();
     let mut reader = Number {
@@ -586,15 +586,17 @@ fn number(text: &str) -> Option<i64> {
         at: 0,
     };
     let sign = if reader.take('-') { -1 } else { 1 };
-    let mut total = sign * reader.product()?;
+    let mut total = reader.product()?.checked_mul(sign)?;
     while reader.at < compact.len() {
-        total += if reader.take('+') {
+        let term = if reader.take('+') {
             reader.product()?
         } else if reader.take('-') {
             -reader.product()?
         } else {
             return None;
         };
+        // `checked_add`: en release la suma daría la vuelta en silencio y el límite saldría mal.
+        total = total.checked_add(term)?;
     }
     Some(total.clamp(i64::MIN.into(), i64::MAX.into()) as i64)
 }
@@ -730,4 +732,20 @@ fn alphabet_of(lower: &str, line: &str) -> Option<String> {
         alphabet.push('-');
     }
     (!alphabet.is_empty()).then_some(alphabet)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::number;
+
+    #[test]
+    fn number_reads_sums_and_products() {
+        assert_eq!(number("2*3+4"), Some(10));
+    }
+
+    #[test]
+    fn number_rejects_a_sum_that_does_not_fit_instead_of_wrapping() {
+        let big = "9".repeat(38);
+        assert_eq!(number(&format!("{big}+{big}")), None);
+    }
 }

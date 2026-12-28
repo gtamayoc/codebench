@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! `java.util.Random`, generador, estadísticas y veredictos contra los fixtures de Java.
 
 mod common;

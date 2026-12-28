@@ -1,6 +1,15 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Utilidades de las pruebas de datos. Cada archivo de pruebas usa solo una parte.
 
-#![allow(dead_code)]
+#![expect(
+    dead_code,
+    reason = "cada archivo de pruebas compila este módulo entero y usa solo una parte; cada binario deja piezas sin usar"
+)]
 
 use std::env;
 use std::fs;

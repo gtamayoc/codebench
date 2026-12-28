@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Enviar: un veredicto por cada forma de fallar, el primer fallo y la cancelación.
 
 mod common;

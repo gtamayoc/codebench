@@ -347,7 +347,8 @@ pub async fn run_file(
 ) -> Result<RunResult, Problem> {
     let (_, file) = inside(&app, &path)?;
     let cancel = Cancel::default();
-    if let Some(previous) = lock(&app.run).replace(cancel.clone()) {
+    let previous = lock(&app.run).replace(cancel.clone());
+    if let Some(previous) = previous {
         previous.cancel();
     }
     tauri::async_runtime::spawn_blocking(move || {

@@ -528,8 +528,9 @@ impl Engine {
             Ok(tools) => tools,
             Err(problem) => return failed(problem),
         };
-        let mut attempt = || -> Result<TestReport, String> {
-            // Los datos tipados se comprueban antes de compilar nada.
+        // Los datos tipados se comprueban antes de compilar nada. Un error aquí es de quien escribió
+        // el caso, no de la app: se muestra tal cual, sin el prefijo de error interno.
+        let typed_inputs = || -> Result<_, String> {
             let mut arguments = Vec::new();
             for (i, case) in suite.cases.iter().enumerate().filter(|(_, c)| c.data) {
                 let signature = suite
@@ -539,6 +540,13 @@ impl Engine {
                 typed::validate(signature, &case.input, expected)?;
                 arguments.push((i, signature, typed::arguments(signature, &case.input)?));
             }
+            Ok(arguments)
+        };
+        let arguments = match typed_inputs() {
+            Ok(arguments) => arguments,
+            Err(message) => return failed(format!("{message}\n")),
+        };
+        let attempt = || -> Result<TestReport, String> {
             let io = |e: io::Error| e.to_string();
             let dir = Workdir::create(&self.runs_root, "tests").map_err(io)?;
             let kotlin = env.language == Language::Kotlin;
@@ -607,7 +615,10 @@ impl Engine {
         attempt().unwrap_or_else(|error| failed(format!("{}\n", self.internal(error))))
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "run_case recibe el JDK, el compilador, la carpeta, el caso, la firma, el tiempo y la cancelación, que llegan de sitios distintos"
+    )]
     fn run_case(
         &self,
         jdk: &Jdk,

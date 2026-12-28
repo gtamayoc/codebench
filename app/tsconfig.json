@@ -12,5 +12,6 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["ui/src/**/*.ts", "ui/src/**/*.svelte", "vite.config.ts"]
 }

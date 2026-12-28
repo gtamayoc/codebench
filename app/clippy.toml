@@ -1,0 +1,5 @@
+# Configuración de Clippy del workspace. Los niveles de los lints están en app/Cargo.toml ([workspace.lints]).
+# Las pruebas pueden usar unwrap/expect/panic: un fallo en una prueba debe ser ruidoso, no una advertencia.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

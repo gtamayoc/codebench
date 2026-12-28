@@ -1,5 +1,9 @@
 //! Compila el ayudante Java de las pruebas tipadas con `javac --release 11` y lo embebe.
 //! Los fuentes son los de la app Java: una sola definición de cómo se convierten los datos.
+#![expect(
+    clippy::expect_used,
+    reason = "un build script no tiene a quién devolver un error: un fallo debe detener la compilación con el mensaje que indica qué falta"
+)]
 
 use std::env;
 use std::fs;

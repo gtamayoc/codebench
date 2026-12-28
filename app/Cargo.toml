@@ -20,7 +20,24 @@ tauri = "2.13.1"
 tauri-build = "2.8.1"
 tauri-plugin-dialog = "2.9.0"
 uuid = { version = "1.29.3", features = ["v4"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+# Política de lints compartida por todos los paquetes (rust-best-practices, capítulo 2).
+# Las excepciones se justifican en el código con #[expect(lint, reason = "...")], nunca aquí.
+# Los lints de estilo y de `all` ya vienen por defecto; aquí solo se añaden los que el proyecto cumple hoy.
+[workspace.lints.rust]
+future_incompatible = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+redundant_clone = "warn"
+needless_collect = "warn"
+large_enum_variant = "warn"
+clone_on_copy = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+dbg_macro = "warn"
+todo = "warn"
 
 # Tamaño mínimo del ejecutable.
 [profile.release]

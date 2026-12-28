@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! El ejemplo se puede ejecutar y enviar nada más crearlo, en Java y en Kotlin.
 
 mod common;

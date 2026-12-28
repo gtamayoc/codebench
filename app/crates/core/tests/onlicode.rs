@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Estado de OnliCode e historial contra los fixtures que escribe la app Java.
 
 mod common;
@@ -194,4 +200,19 @@ fn si_la_base_no_abre_no_hay_historial() {
     let other = Temp::new();
     fs::create_dir_all(other.workspace().join("history.db")).unwrap();
     assert!(History::open(&other.workspace(), Log::new(&other.0)).is_none());
+}
+
+#[test]
+fn un_proyecto_reciente_mal_escrito_no_borra_los_demas() {
+    let temp = Temp::new();
+    temp.write(
+        "onlicode-state.json",
+        r#"{"recentProjects":[{"name":5,"path":"C:/mal"},{"name":"bien","path":"C:/bien"}]}"#,
+    );
+    let names: Vec<String> = load(&temp)
+        .recent_projects()
+        .iter()
+        .map(|p| p.name.clone())
+        .collect();
+    assert_eq!(names, ["bien"]);
 }

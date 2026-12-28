@@ -459,7 +459,8 @@ pub(super) async fn work<T: Send + 'static>(
     job: impl FnOnce(&App, &Cancel) -> T + Send + 'static,
 ) -> Result<T, Problem> {
     let cancel = Cancel::default();
-    if let Some(previous) = lock(&app.run).replace(cancel.clone()) {
+    let previous = lock(&app.run).replace(cancel.clone());
+    if let Some(previous) = previous {
         previous.cancel();
     }
     tauri::async_runtime::spawn_blocking(move || job(&handle.state::<App>(), &cancel))

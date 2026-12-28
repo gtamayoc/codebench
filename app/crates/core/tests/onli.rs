@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Ejecutar en OnliCode (con el JDK y el Python instalados), archivos del proyecto y notas.
 
 mod common;
@@ -92,10 +98,11 @@ fn python_entrega_en_vivo_se_detiene_y_agota_el_tiempo() {
     let temp = Temp::new();
     let hello = write(&temp, "hola.py", "print('año')\n");
     let (outcome, out, ..) = run(&hello, LONG, &Cancel::default());
-    if outcome.status == Status::NoRuntime {
-        println!("sin Python en este equipo: se omite");
-        return;
-    }
+    assert_ne!(
+        outcome.status,
+        Status::NoRuntime,
+        "esta prueba necesita Python en el PATH"
+    );
     assert_eq!((outcome.status, out.trim()), (Status::Ok, "año"));
 
     let forever = write(

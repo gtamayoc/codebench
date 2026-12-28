@@ -17,12 +17,18 @@ use tauri::WebviewWindowBuilder;
 /// y se pierde al dar argumentos propios.
 const BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu";
+/// Aviso previo a los textos: aún no hay carpeta de datos, así que no se puede leer el idioma.
+const NO_DATA_DIR: &str = "No hay una carpeta donde guardar los datos de CodeBench.";
 /// Unos cinco segundos de margen para abrir la ventana.
 const WINDOW_ATTEMPTS: u32 = 20;
 const WINDOW_RETRY: Duration = Duration::from_millis(250);
 
 fn main() {
-    let data = DataDir::for_current_exe().expect("no hay una carpeta donde guardar los datos");
+    // Sin carpeta de datos no hay registro donde escribir: el aviso del sistema es lo único que ve la persona.
+    let Ok(data) = DataDir::for_current_exe() else {
+        alert::error("CodeBench", NO_DATA_DIR);
+        return;
+    };
     let log = data.log();
     // Como los lanzadores de Java: las rutas relativas guardadas cuelgan de la carpeta de datos.
     if let Err(error) = std::env::set_current_dir(&data.root) {

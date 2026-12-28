@@ -127,7 +127,10 @@ pub enum BuildReply {
     Stopped,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "build_judge es un comando de Tauri: cada parámetro es un argumento IPC con nombre propio en la interfaz"
+)]
 #[tauri::command]
 pub async fn build_judge(
     handle: AppHandle,

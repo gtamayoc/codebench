@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Ejecución de procesos (con `cmd`) y detección de herramientas sobre carpetas simuladas.
 
 mod common;

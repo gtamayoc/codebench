@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! Los límites de cada parámetro: lo que se lee de las restricciones y lo que se rechaza.
 
 use codebench_core::limits::{Limits, Range, detect, expand, validate};

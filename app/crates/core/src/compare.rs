@@ -174,7 +174,11 @@ impl Engine {
 /// «Más rápida» y «Menos memoria» según las medianas.
 pub fn verdicts(rows: &[Row], texts: Texts) -> Vec<String> {
     let best = |value: fn(&Row) -> f64| {
-        let compiled = rows.iter().enumerate().filter(|(_, r)| r.compiled);
+        // Una fila sin medidas tiene medianas NaN: con NaN ninguna comparación gana, así que no entra.
+        let compiled = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.compiled && value(r).is_finite());
         compiled.fold(None, |best: Option<usize>, (i, row)| match best {
             Some(b) if value(row) >= value(&rows[b]) => Some(b),
             _ => Some(i),
@@ -205,4 +209,29 @@ pub fn verdicts(rows: &[Row], texts: Texts) -> Vec<String> {
             tags.join(" · ")
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn measured(name: &str, runtime_ms: &[f64]) -> Row {
+        Row {
+            name: name.to_owned(),
+            compiled: true,
+            message: String::new(),
+            runtime_ms: summarize(runtime_ms),
+            memory_mb: summarize(&[1.0]),
+            passed: 1,
+            total: 1,
+        }
+    }
+
+    #[test]
+    fn a_row_without_measurements_does_not_change_the_verdicts() {
+        let (a, c) = (measured("A", &[5.0]), measured("C", &[10.0]));
+        let without = verdicts(&[a.clone(), c.clone()], Texts::new("es"));
+        let with_empty = verdicts(&[a, measured("B", &[]), c], Texts::new("es"));
+        assert_eq!(vec![with_empty[0].clone(), with_empty[2].clone()], without);
+    }
 }

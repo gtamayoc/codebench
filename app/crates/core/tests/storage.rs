@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! La capa de datos contra los fixtures que escribe la app Java.
 
 mod common;
@@ -303,7 +309,7 @@ fn los_datos_reales_se_reescriben_sin_cambios() {
         for name in ["history.db", "history.db-wal"] {
             let _ = fs::copy(workspace.join(name), temp.workspace().join(name));
         }
-        let history = History::open(&temp.workspace(), log.clone()).expect("historial de Java");
+        let history = History::open(&temp.workspace(), log).expect("historial de Java");
         let before = history.count("prueba");
         history.record(&Execution {
             session_id: "prueba",
@@ -332,4 +338,13 @@ fn without_old_panel_keys(original: &str) -> String {
         state.insert("projectPanels", Object::new());
     }
     json::write(&state.into())
+}
+
+#[test]
+fn una_configuracion_danada_se_guarda_aparte_antes_de_usar_la_predeterminada() {
+    let temp = Temp::new();
+    temp.write("config.json", "{ no es json");
+    let log = codebench_core::log::Log::new(&temp.0);
+    codebench_core::config::Settings::load(&temp.workspace(), &log);
+    assert_eq!(temp.read("config.json.corrupt"), "{ no es json");
 }

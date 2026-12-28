@@ -51,6 +51,10 @@ impl Settings {
                     .ok_or_else(|| "no es un objeto".to_owned())
             });
         parsed.unwrap_or_else(|error| {
+            // Se guarda una copia antes de usar la predeterminada: el siguiente cambio de ajustes reescribe config.json.
+            if let Err(copy) = std::fs::copy(&file, file.with_extension("json.corrupt")) {
+                log.error("No se pudo copiar la configuración dañada", copy);
+            }
             log.error("Configuración no válida; se usa la predeterminada", error);
             Self::default()
         })

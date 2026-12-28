@@ -77,7 +77,10 @@ pub struct Submission {
 }
 
 impl Engine {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "submit recibe el código, la clase, el método, la firma, el juez y el entorno, que cada comando de Tauri obtiene por separado"
+    )]
     pub fn submit(
         &self,
         source: &str,

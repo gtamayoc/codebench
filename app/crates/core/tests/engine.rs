@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
+)]
 //! El motor de Leet: textos generados contra los fixtures de Java y ejecuciones reales con el JDK instalado.
 
 mod common;
@@ -456,4 +462,26 @@ fn detener_no_empieza_los_casos_siguientes() {
             }
         });
     assert_eq!(report.results.len(), 1);
+}
+
+#[test]
+fn un_dato_tipado_mal_escrito_no_se_presenta_como_error_interno() {
+    let source =
+        "public class Solution {\n    public int f(int x) {\n        return x;\n    }\n}\n";
+    let signature = common::signature(&["x"], &["int"], "int", 0);
+    let cases = [data_case("no es un número", "1")];
+    let suite = Suite {
+        source,
+        class_name: "Solution",
+        method: "f",
+        signature: Some(&signature),
+        cases: &cases,
+    };
+    let jdk = jdk();
+    let report = run_suite(java_env(&jdk), &suite, Duration::from_millis(2_000));
+    assert!(
+        !report.compiled && !report.compile_output.contains("Error interno"),
+        "{}",
+        report.compile_output
+    );
 }

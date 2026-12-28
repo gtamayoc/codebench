@@ -139,7 +139,8 @@ impl OnliCodeState {
         &mut self.project_panels[last].1
     }
 
-    /// Lee campo a campo: ante un tipo inesperado se queda con lo leído hasta ahí, como la app Java.
+    /// Lee campo a campo. Un tipo inesperado en `activeFile` corta la lectura; en `lastProjectPath` y en los recientes
+    /// solo se omite ese dato y se registra (DOM-02). La paridad con la app Java en este caso no está verificada.
     fn apply(&mut self, map: &Object) -> Result<(), String> {
         let text = |map: &Object, key: &str| match map.get(key) {
             Some(value) => value
@@ -158,7 +159,11 @@ impl OnliCodeState {
                 other => json::write(other).trim_end().to_owned(),
             };
         }
-        self.last_project_path = text(map, "lastProjectPath")?;
+        self.last_project_path = text(map, "lastProjectPath").unwrap_or_else(|bad| {
+            self.log
+                .error("Campo de OnliCode no válido; se ignora", bad);
+            None
+        });
         self.active_file = text(map, "activeFile")?;
         self.cursor_position = map
             .get("cursorPosition")
@@ -186,7 +191,15 @@ impl OnliCodeState {
         }
         if let Some(recent) = map.get("recentProjects").and_then(Value::as_array) {
             for entry in recent.iter().filter_map(Value::as_object) {
-                if let (Some(name), Some(path)) = (text(entry, "name")?, text(entry, "path")?) {
+                // Un campo mal escrito deja fuera solo esa carpeta: el resto de recientes se conserva.
+                let field = |key: &str| {
+                    text(entry, key).unwrap_or_else(|bad| {
+                        self.log
+                            .error("Proyecto reciente con un campo no válido; se omite", bad);
+                        None
+                    })
+                };
+                if let (Some(name), Some(path)) = (field("name"), field("path")) {
                     self.recent_projects.push(RecentProject { name, path });
                 }
             }

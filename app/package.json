@@ -12,15 +12,16 @@
     "build:exe": "tauri build --no-bundle"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "0.2.2",
     "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@tauri-apps/cli": "2.13.1",
     "@testing-library/svelte": "5.4.2",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "jsdom": "31.3.0",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
-    "typescript": "6.0.3",
-    "vite": "8.4.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "dependencies": {
@@ -32,7 +33,7 @@
     "@codemirror/lint": "6.9.8",
     "@codemirror/search": "6.7.3",
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.4",
+    "@codemirror/view": "6.44.5",
     "@lezer/highlight": "1.2.5",
     "@tauri-apps/api": "2.13.0"
   }
