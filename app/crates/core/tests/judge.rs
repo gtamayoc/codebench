@@ -35,7 +35,7 @@ fn sample() -> Judge {
             language: "KOTLIN".into(),
             code: "class Solution { /* ñ \" \\ */ }".into(),
         }),
-        fingerprint: judge::fingerprint(&signature, "1 <= nums.length <= 9"),
+        fingerprint: judge::fingerprint(&signature, "1 <= nums.length <= 9").unwrap(),
         cases: vec![
             JudgeCase {
                 input: "nums = [1,2]".into(),
@@ -76,6 +76,40 @@ fn un_archivo_danado_se_registra_y_se_conserva() {
     }
 }
 
+/// Con 0 ms todo envío agotaría el tiempo, y nadie sabría por qué.
+#[test]
+fn un_limite_de_tiempo_imposible_se_corrige_y_se_registra() {
+    let temp = Temp::new();
+    for time in [
+        0,
+        judge::MIN_TIME_LIMIT_MS - 1,
+        judge::MAX_TIME_LIMIT_MS + 1,
+    ] {
+        let wrong = Judge {
+            time_limit_ms: time,
+            ..sample()
+        };
+        store(&temp).save("raro", &wrong).unwrap();
+        let loaded = store(&temp).load("raro").unwrap();
+        assert_eq!(loaded, sample());
+        assert!(temp.log().contains(&format!("{time} ms")), "{}", temp.log());
+    }
+}
+
+#[test]
+fn los_extremos_del_limite_de_tiempo_se_respetan() {
+    let temp = Temp::new();
+    for time in [judge::MIN_TIME_LIMIT_MS, judge::MAX_TIME_LIMIT_MS] {
+        let judge = Judge {
+            time_limit_ms: time,
+            ..sample()
+        };
+        store(&temp).save("justo", &judge).unwrap();
+        assert_eq!(store(&temp).load("justo").unwrap().time_limit_ms, time);
+    }
+    assert_eq!(temp.log(), "");
+}
+
 #[test]
 fn un_id_no_puede_salir_de_la_carpeta() {
     let temp = Temp::new();
@@ -96,4 +130,13 @@ fn caduca_al_cambiar_la_firma_o_los_limites_del_enunciado() {
     assert!(judge.is_outdated(None, "1 <= nums.length <= 9"));
     let other = Signature::parse("nums: int[]\n-> boolean", "").unwrap();
     assert!(judge.is_outdated(other.as_ref(), "1 <= nums.length <= 9"));
+}
+
+#[test]
+fn un_juez_sin_huella_se_da_por_anticuado() {
+    let judge = Judge {
+        fingerprint: String::new(),
+        ..sample()
+    };
+    assert!(judge.is_outdated(Some(&signature()), "1 <= nums.length <= 9"));
 }

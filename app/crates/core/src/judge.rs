@@ -62,16 +62,22 @@ impl Judge {
 
     /// `true` si la firma o las restricciones ya no son las que dieron lugar a los casos.
     pub fn is_outdated(&self, signature: Option<&Signature>, constraints: &str) -> bool {
-        signature.is_none_or(|s| fingerprint(s, constraints) != self.fingerprint)
+        // Sin huella no se sabe si algo cambió: se da por anticuado.
+        !signature.is_some_and(|signature| {
+            fingerprint(signature, constraints).is_ok_and(|now| now == self.fingerprint)
+        })
     }
 }
 
 /// Cambia si cambian la firma o los límites que se leen de las restricciones; corregir una errata no cuenta.
-pub fn fingerprint(signature: &Signature, constraints: &str) -> String {
+///
+/// # Errors
+/// Si los límites no se pueden escribir como JSON.
+pub fn fingerprint(signature: &Signature, constraints: &str) -> serde_json::Result<String> {
     let limits = crate::limits::detect(signature, constraints);
-    let limits = serde_json::to_string(&limits).unwrap_or_default();
+    let limits = serde_json::to_string(&limits)?;
     let digest = Sha256::digest(json::write(&signature.to_json()) + &limits);
-    digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
+    Ok(digest.iter().take(8).map(|b| format!("{b:02x}")).collect())
 }
 
 pub struct JudgeStore {
@@ -88,6 +94,8 @@ impl JudgeStore {
     }
 
     /// `None` si no hay juez o el archivo está dañado, que se registra y se deja en su sitio.
+    ///
+    /// Un límite de tiempo imposible se registra y se cambia por el predeterminado: los casos siguen sirviendo.
     pub fn load(&self, id: &str) -> Option<Judge> {
         let file = data_file(&self.folder, id).ok()?;
         if !file.is_file() {
@@ -100,14 +108,26 @@ impl JudgeStore {
                 FORMAT => Ok(judge),
                 other => Err(format!("formato {other}")),
             });
-        judge
+        let mut judge = judge
             .map_err(|error| {
                 self.log
                     .error(&format!("Casos juez dañados, se omiten: {id}"), error);
             })
-            .ok()
+            .ok()?;
+        if !(MIN_TIME_LIMIT_MS..=MAX_TIME_LIMIT_MS).contains(&judge.time_limit_ms) {
+            self.log.error(
+                &format!("Límite de tiempo no válido, se usa {DEFAULT_TIME_LIMIT_MS} ms: {id}"),
+                format!("{} ms", judge.time_limit_ms),
+            );
+            judge.time_limit_ms = DEFAULT_TIME_LIMIT_MS;
+        }
+        Some(judge)
     }
 
+    /// Sustituye los casos juez de la sesión.
+    ///
+    /// # Errors
+    /// Si el id no sirve como nombre de archivo o no se puede escribir. También queda en el registro.
     pub fn save(&self, id: &str, judge: &Judge) -> io::Result<()> {
         let result = data_file(&self.folder, id)
             .and_then(|file| write_atomic(&file, &serde_json::to_string(judge)?));
@@ -117,6 +137,10 @@ impl JudgeStore {
         )
     }
 
+    /// Borra los casos juez de la sesión, si los hay.
+    ///
+    /// # Errors
+    /// Si el id no sirve como nombre de archivo o no se puede borrar. También queda en el registro.
     pub fn delete(&self, id: &str) -> io::Result<()> {
         let result = data_file(&self.folder, id).and_then(|file| remove_if_exists(&file));
         self.logged(

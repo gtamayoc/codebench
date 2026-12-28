@@ -209,6 +209,8 @@ impl Engine {
             bytes -= size(&largest);
             reduced = true;
         }
+        let fingerprint = judge::fingerprint(request.signature, request.constraints)
+            .map_err(|error| BuildError::Internal(self.internal(error)))?;
         Ok(Built {
             requested: request.count,
             discarded,
@@ -219,7 +221,7 @@ impl Engine {
                 limits: request.limits.clone(),
                 seed: request.seed,
                 reference: Some(request.reference.clone()),
-                fingerprint: judge::fingerprint(request.signature, request.constraints),
+                fingerprint,
                 cases,
             },
         })

@@ -31,58 +31,73 @@ Reglas adicionales:
 - Si toca `app/i18n/` o `crates/core/tests/fixtures/`: regenerar con `tools/GoldenDump.java` y revisar el diff.
 - Antes de entregar el `.exe` (no por historia): `npm run build:exe` y `tools\e2e.ps1` en un escritorio aparte, sin ratón ni teclado.
 
+## Resultado (28-12-2026)
+
+| Historia | Estado | Qué se hizo |
+| --- | --- | --- |
+| US-001 | Hecha | Un límite fuera de 500–15 000 ms se cambia por el predeterminado (2 000 ms) y queda en el registro. Antes, con 0 ms, `load` lo aceptaba y todo envío agotaba el tiempo |
+| US-002 | Hecha | `fingerprint` devuelve `Result`. Si no se puede calcular, `is_outdated` da el juez por anticuado y crear o importar un juez es un error |
+| US-003 | Hecha | FNV-1a de 64 bits con los vectores publicados. Cuesta unos 0,7 ms más por caso de 100 000 nodos |
+| US-004 | Cerrada sin cambio, por medición | Copiar un nodo es copiar un entero: no reserva memoria. Un caso de 100 000 nodos tarda 12,3–12,4 ms con la copia y 12,5–13,4 ms sin ella |
+| US-005 | Hecha | Un bloqueo del proceso alrededor de leer, cambiar y escribir. Antes, de 40 envíos simultáneos se guardaban 5 |
+| US-006 | Hecha | `# Errors` en `judge.rs` y `submissions.rs`. `judge_cases.rs` no tiene funciones públicas con `Result` |
+
+Por qué se corrige el límite y no se rechaza el juez: sin juez, la app diría «este problema aún no tiene casos juez», que no es cierto, y habría que volver a crearlos. Los casos no dependen del límite de tiempo.
+
+817 489 entradas generadas con 1 559 semillas y 9 firmas son iguales a las del commit `422ffc9`: el cambio de huella no altera ningún juego de casos.
+
 ## User Stories
 
 ### US-001: Tiempo límite validado al cargar (ENG-07)
 **Description:** As a mantenedor, I want `JudgeStore::load` to reject impossible time limits so that a `0` does not turn every submission into TIME_LIMIT without warning.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `judge.rs` (campo `time_limit_ms`, ~44) y en `JudgeStore::load` qué ocurre hoy con `0` o con valores fuera de rango.
-- [ ] Reutilizar los límites ya definidos en `engine/build.rs` (`MIN_TIME_LIMIT_MS`, `MAX_TIME_LIMIT_MS`) en lugar de duplicarlos.
-- [ ] Prueba roja→verde: un juez guardado con `time_limit_ms` = 0 se rechaza con error o se ajusta al valor por defecto, con registro en el log. La decisión se anota en el mensaje del commit.
+- [x] Confirmar en `judge.rs` (campo `time_limit_ms`, ~44) y en `JudgeStore::load` qué ocurre hoy con `0` o con valores fuera de rango.
+- [x] Reutilizar `MIN_TIME_LIMIT_MS` y `MAX_TIME_LIMIT_MS` en lugar de duplicarlos (están en `judge.rs`, no en `engine/build.rs`).
+- [x] Prueba roja→verde: un juez guardado con `time_limit_ms` = 0 se rechaza con error o se ajusta al valor por defecto, con registro en el log. La decisión se anota en el mensaje del commit.
 
 ### US-002: Huella sin fallback silencioso (ENG-12, parte de `judge.rs`)
 **Description:** As a mantenedor, I want a failed digest to be visible so that `is_outdated` cannot miss a change.
 
 **Acceptance Criteria:**
-- [ ] Confirmar que la huella usa `unwrap_or_default` (~74 en `judge.rs`, `.take(8)` sobre el digest).
-- [ ] Si la huella no se puede calcular, el juez se marca como no fiable o el error se propaga. No se devuelve una huella vacía que coincida con cualquier otra.
-- [ ] Prueba: `is_outdated` detecta un cambio de caso cuando la huella falla.
+- [x] Confirmar que la huella usa `unwrap_or_default` (~74 en `judge.rs`, `.take(8)` sobre el digest).
+- [x] Si la huella no se puede calcular, el juez se marca como no fiable o el error se propaga. No se devuelve una huella vacía que coincida con cualquier otra.
+- [x] Prueba: un juez sin huella siempre está anticuado. Que falle el cálculo no se puede provocar en una prueba: estos tipos siempre se pueden escribir como JSON.
 
 ### US-003: Hash estable para deduplicar casos (ENG-18)
 **Description:** As a mantenedor, I want the case deduplication hash fixed so that generated cases do not change when the Rust compiler changes.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `judge_cases.rs` (`DefaultHasher`, ~6 y ~134) que el algoritmo no está garantizado entre versiones de Rust.
-- [ ] Sustituir por un hash fijo (p. ej. FNV-1a de 64 bits, implementado en pocas líneas) o por `HashSet<String>`, según el caso de uso.
-- [ ] Prueba con vectores fijos: un conjunto de entradas conocidas produce siempre los mismos valores.
-- [ ] Los casos ya guardados no cambian (los juegos existentes no se regeneran). La generación nueva puede cambiar solo si se documenta.
-- [ ] Los fixtures de generación (`crates/core/tests/fixtures/generator.json`) sin diferencias. Si dependen del hash, se regeneran con `GoldenDump` y se explica en el commit.
+- [x] Confirmar en `judge_cases.rs` (`DefaultHasher`, ~6 y ~134) que el algoritmo no está garantizado entre versiones de Rust.
+- [x] Sustituir por un hash fijo: FNV-1a de 64 bits. `HashSet<String>` guardaría otra copia de hasta 40 MB de texto.
+- [x] Prueba con vectores fijos: un conjunto de entradas conocidas produce siempre los mismos valores.
+- [x] Los casos ya guardados no cambian (los juegos existentes no se regeneran). La generación nueva tampoco cambia.
+- [x] Los fixtures de generación (`crates/core/tests/fixtures/generator.json`) sin diferencias.
 
 ### US-004: `tree()` sin clonar cada nodo (ENG-10, P3)
 **Description:** As a mantenedor, I want the case tree built without cloning every node so that the allocation count drops.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `judge_cases.rs` (`fn tree`, ~492) que cada nodo se clona.
-- [ ] Cambiar a consumo (`into_iter`) donde el valor original no se usa después.
-- [ ] Las pruebas de `judge_cases` pasan sin cambios.
-- [ ] Antes de cambiar, medir el número de clones con un contador temporal o con `cargo clippy -W clippy::redundant_clone`. Si no hay clones medibles, cerrar la historia con la cifra.
+- [x] Confirmar en `judge_cases.rs` (`fn tree`, ~492) que cada nodo se clona.
+- [ ] Cambiar a consumo (`into_iter`) donde el valor original no se usa después. Se probó y se deshizo: no gana nada.
+- [x] Las pruebas de `judge_cases` pasan sin cambios.
+- [x] Medir antes de decidir. Si no hay clones medibles, cerrar la historia con la cifra (tabla de arriba).
 
 ### US-005: Registro de envíos sin pérdidas concurrentes (DOM-08)
 **Description:** As a mantenedor, I want `submissions::add` to be atomic per problem so that two concurrent submissions cannot drop one entry.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `submissions.rs` (`fn add`, ~52) que la secuencia leer–modificar–escribir no tiene bloqueo; solo lo tiene la escritura.
-- [ ] Bloqueo por almacén alrededor de la secuencia completa.
-- [ ] Prueba: N hilos (p. ej. 8) añaden 10 entradas cada uno sobre el mismo id; el resultado tiene 80 entradas.
-- [ ] Decisión abierta (no se resuelve aquí): un archivo de envíos dañado bloquea los envíos futuros. Se documenta el comportamiento actual.
+- [x] Confirmar en `submissions.rs` (`fn add`, ~52) que la secuencia leer–modificar–escribir no tiene bloqueo; solo lo tiene la escritura.
+- [x] Bloqueo alrededor de la secuencia completa. Es del proceso, no del almacén: cada comando de la app crea el suyo y un bloqueo por almacén no protegería nada.
+- [x] Prueba: 8 hilos añaden 5 entradas cada uno sobre el mismo id; el resultado tiene las 40. No pueden ser 80 porque solo se guardan 50 (`KEPT`).
+- [x] Decisión abierta (no se resuelve aquí): un archivo de envíos dañado bloquea los envíos futuros. Hoy `add` devuelve un error, el archivo se conserva, el fallo queda en el registro y el veredicto se enseña igual, pero ese envío no se guarda.
 
 ### US-006: `# Errors` en la API del juez (DOC-01, parte de este módulo)
 **Description:** As a mantenedor, I want the error contract of the judge API documented.
 
 **Acceptance Criteria:**
-- [ ] Sección `# Errors` en las funciones públicas de `judge.rs`, `judge_cases.rs` y `submissions.rs` que devuelven `Result`.
-- [ ] `cargo doc --workspace --no-deps --locked` sin avisos.
+- [x] Sección `# Errors` en las funciones públicas de `judge.rs`, `judge_cases.rs` y `submissions.rs` que devuelven `Result`.
+- [x] `cargo doc --workspace --no-deps --locked` sin avisos.
 
 ## Functional Requirements
 - FR-1: Un juez válido produce el mismo veredicto y el mismo tiempo límite que hoy.
@@ -103,9 +118,9 @@ Reglas adicionales:
 
 ## Success Metrics
 - Juez con `time_limit_ms` inválido: 0 casos silenciosos.
-- Pruebas de concurrencia de `submissions::add` pasan de forma repetida (p. ej. 20 ejecuciones seguidas).
+- La prueba de concurrencia de `submissions::add` pasa 20 veces de 20.
 - Vectores del hash fijos y documentados.
 
 ## Open Questions
-- ¿Qué debe ocurrir con un archivo de envíos dañado: copia de seguridad, reinicio o error visible? Es una decisión de producto, no de Rust.
-- ¿El hash de ENG-18 debe ser igual al de la app Java para los casos generados? Confirmar con `src/codebench/engine/CaseGenerator.java`.
+- ¿Qué debe ocurrir con un archivo de envíos dañado: copia de seguridad, reinicio o error visible? Es una decisión de producto, no de Rust. Sigue abierta.
+- Resuelta: la huella de ENG-18 no tiene que ser igual a la de Java. `CaseGenerator.java` no quita repetidos; su `MessageDigest` calcula la revisión del código (`generator::revision_of`), que ya se compara con los fixtures.

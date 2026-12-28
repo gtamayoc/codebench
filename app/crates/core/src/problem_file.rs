@@ -162,13 +162,15 @@ fn read_judge(shared: &Value, session: &Session) -> Result<Judge, Error> {
             .map_err(|invalid| Error::JudgeLimits(invalid.name))?;
         shared.limits
     };
+    let fingerprint = judge::fingerprint(signature, &session.constraints)
+        .map_err(|e| Error::Judge(e.to_string()))?;
     Ok(Judge {
         format_version: FORMAT,
         time_limit_ms: shared.time_limit_ms,
         limits,
         seed: 0,
         reference: None,
-        fingerprint: judge::fingerprint(signature, &session.constraints),
+        fingerprint,
         cases: shared.cases,
     })
 }

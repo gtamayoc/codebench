@@ -3,7 +3,6 @@
 //! La misma semilla, firma y límites dan siempre las mismas entradas.
 
 use std::collections::HashSet;
-use std::hash::{DefaultHasher, Hash, Hasher};
 
 use crate::generator::Random;
 use crate::json::{self, Value};
@@ -81,6 +80,14 @@ pub struct Inputs<'a> {
     pub reduced: bool,
 }
 
+/// FNV-1a de 64 bits. El algoritmo de `DefaultHasher` puede cambiar con la versión de Rust, y de él depende qué
+/// entradas se dan por repetidas.
+fn fnv1a(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
 /// Cuántos de cada grupo: un 60 % pequeños, un 30 % de borde y un 10 % grandes.
 pub fn shares(count: usize) -> [(Group, usize); 3] {
     let large = count / 10;
@@ -134,9 +141,7 @@ impl<'a> Inputs<'a> {
     fn fresh(&mut self, group: Group) -> Option<Input> {
         (0..ATTEMPTS).find_map(|_| {
             let input = self.build(group);
-            let mut hasher = DefaultHasher::new();
-            input.text.hash(&mut hasher);
-            self.seen.insert(hasher.finish()).then_some(input)
+            self.seen.insert(fnv1a(&input.text)).then_some(input)
         })
     }
 
@@ -543,5 +548,18 @@ impl<'a> Inputs<'a> {
             out.pop();
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fnv1a;
+
+    /// Vectores publicados con el algoritmo.
+    #[test]
+    fn la_huella_de_una_entrada_no_depende_de_la_version_de_rust() {
+        assert_eq!(fnv1a(""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a("a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fnv1a("foobar"), 0x8594_4171_f739_67e8);
     }
 }

@@ -43,6 +43,27 @@ fn se_guardan_los_mas_recientes_primero_y_con_tope() {
     assert!(store.add("../s", entry(1)).is_err());
 }
 
+/// Cada comando de la app crea su propio almacén: el bloqueo no puede ser de cada uno.
+#[test]
+fn los_envios_simultaneos_no_se_pierden() {
+    const THREADS: i64 = 8;
+    const EACH: i64 = 5;
+    let temp = Temp::new();
+    let store = || SubmissionStore::new(&temp.workspace(), Log::new(&temp.0));
+    std::thread::scope(|scope| {
+        for thread in 0..THREADS {
+            scope.spawn(move || {
+                for i in 0..EACH {
+                    store().add("s", entry(thread * EACH + i)).unwrap();
+                }
+            });
+        }
+    });
+    let mut kept: Vec<i64> = store().list("s").iter().map(|entry| entry.at).collect();
+    kept.sort_unstable();
+    assert_eq!(kept, (0..THREADS * EACH).collect::<Vec<_>>());
+}
+
 #[test]
 fn un_archivo_danado_no_se_pisa() {
     let temp = Temp::new();

@@ -48,7 +48,8 @@ pub fn ready(name: &str, texts: Texts) -> (Session, Judge) {
             language: "JAVA".into(),
             code: sample_code("JAVA").into(),
         }),
-        fingerprint: judge::fingerprint(&signature, CONSTRAINTS),
+        // Sin huella, el ejemplo se daría por anticuado y habría que preparar otra vez sus casos.
+        fingerprint: judge::fingerprint(&signature, CONSTRAINTS).unwrap_or_default(),
     };
     session.signature = Some(signature);
     (session, judge)
