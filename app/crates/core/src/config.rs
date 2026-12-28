@@ -3,7 +3,7 @@
 use std::io;
 use std::path::{self, Path, PathBuf};
 
-use crate::files::{read_text, write_atomic};
+use crate::files::{read_text, write_data};
 use crate::json::{self, Object, Value};
 use crate::log::Log;
 
@@ -61,7 +61,7 @@ impl Settings {
     }
 
     pub fn save(&self, workspace: &Path, log: &Log) -> io::Result<()> {
-        let result = write_atomic(
+        let result = write_data(
             &workspace.join("config.json"),
             &json::write(&self.to_json()),
         );

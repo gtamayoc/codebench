@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::files::{data_file, read_text, remove_if_exists, write_atomic};
+use crate::files::{data_file, read_text, remove_if_exists, write_data};
 use crate::json;
 use crate::language::Language;
 use crate::limits::Limits;
@@ -131,7 +131,7 @@ impl JudgeStore {
     /// Si el id no sirve como nombre de archivo o no se puede escribir. También queda en el registro.
     pub fn save(&self, id: &str, judge: &Judge) -> io::Result<()> {
         let result = data_file(&self.folder, id)
-            .and_then(|file| write_atomic(&file, &serde_json::to_string(judge)?));
+            .and_then(|file| write_data(&file, &serde_json::to_string(judge)?));
         self.logged(
             result,
             &format!("No se pudieron guardar los casos juez {id}"),

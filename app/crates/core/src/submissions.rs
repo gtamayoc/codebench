@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 use serde::{Deserialize, Serialize};
 
 use crate::engine::submit::Verdict;
-use crate::files::{data_file, read_text, remove_if_exists, write_atomic};
+use crate::files::{data_file, read_text, remove_if_exists, write_data};
 use crate::language::Language;
 use crate::log::Log;
 
@@ -69,7 +69,7 @@ impl SubmissionStore {
             .and_then(|mut entries| {
                 entries.insert(0, entry);
                 entries.truncate(KEPT);
-                write_atomic(
+                write_data(
                     &data_file(&self.folder, id)?,
                     &serde_json::to_string(&entries)?,
                 )

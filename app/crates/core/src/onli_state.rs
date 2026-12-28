@@ -4,7 +4,7 @@ use std::env;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
-use crate::files::{read_text, write_atomic};
+use crate::files::{read_text, write_data};
 use crate::json::{self, Object, Value};
 use crate::log::Log;
 
@@ -95,7 +95,7 @@ impl OnliCodeState {
     }
 
     pub fn save(&self) -> io::Result<()> {
-        let result = write_atomic(&self.file, &json::write(&self.to_json()));
+        let result = write_data(&self.file, &json::write(&self.to_json()));
         if let Err(error) = &result {
             self.log
                 .error("No se pudo guardar el estado de OnliCode", error);

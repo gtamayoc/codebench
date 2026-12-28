@@ -165,6 +165,96 @@ fn un_archivo_danado_se_omite_y_se_registra() {
 }
 
 #[test]
+fn una_sesion_con_el_id_de_otra_no_se_abre_ni_la_sustituye() {
+    let temp = Temp::new();
+    let own = fixture(&format!("data/sessions/{}.json", SESSIONS[0]));
+    temp.write(&format!("sessions/{}.json", SESSIONS[0]), &own);
+    temp.write("sessions/copia.json", &own);
+    let store = temp.store();
+    assert!(store.load("copia").is_none());
+    let ids: Vec<String> = store.list().into_iter().map(|s| s.id).collect();
+    assert_eq!(ids, [SESSIONS[0]]);
+    assert!(
+        temp.log().contains("se omite: copia.json"),
+        "{}",
+        temp.log()
+    );
+    assert_eq!(temp.read("sessions/copia.json"), own);
+    // Windows no distingue mayúsculas en los nombres: es el mismo archivo.
+    temp.write("sessions/ABC.json", &own.replace(SESSIONS[0], "abc"));
+    assert!(store.load("abc").is_some());
+    assert_eq!(store.list().len(), 2);
+}
+
+#[test]
+fn guardar_una_sesion_que_no_era_utf8_conserva_el_original() {
+    let temp = Temp::new();
+    let id = SESSIONS[0];
+    let path = format!("sessions/{id}.json");
+    temp.write(&path, "");
+    let file = temp.workspace().join(&path);
+    let copy = |suffix: &str| fs::read(temp.workspace().join(format!("{path}{suffix}")));
+    let mut original = fixture(&format!("data/{path}")).into_bytes();
+    let name = original
+        .windows(8)
+        .position(|w| w == b"\"name\": ")
+        .unwrap()
+        + 9;
+    original.insert(name, 0xF1); // «ñ» en Windows-1252
+    fs::write(&file, &original).unwrap();
+
+    let store = temp.store();
+    let session = store.load(id).unwrap();
+    assert!(session.name.starts_with('\u{FFFD}'), "{}", session.name);
+    assert!(copy(".corrupt").is_err(), "leer no crea copias");
+    store.save(&session).unwrap();
+    store.save(&session).unwrap();
+    assert_eq!(copy(".corrupt").unwrap(), original);
+    assert!(copy(".corrupt-2").is_err());
+    assert!(std::str::from_utf8(&fs::read(&file).unwrap()).is_ok());
+    assert_eq!(store.list().len(), 1);
+
+    // Otro daño distinto no sustituye a la primera copia; el mismo no la repite.
+    let mut second = original.clone();
+    second.insert(name, 0xE1);
+    for bytes in [&second, &original, &second] {
+        fs::write(&file, bytes).unwrap();
+        store.save(&session).unwrap();
+    }
+    assert_eq!(copy(".corrupt").unwrap(), original);
+    assert_eq!(copy(".corrupt-2").unwrap(), second);
+    assert!(copy(".corrupt-3").is_err());
+}
+
+#[test]
+fn un_lenguaje_desconocido_omite_la_sesion_y_no_la_toca() {
+    let temp = Temp::new();
+    let path = format!("sessions/{}.json", SESSIONS[0]);
+    let other = fixture(&format!("data/{path}"))
+        .replace("\"language\": \"JAVA\"", "\"language\": \"SCALA\"");
+    assert!(other.contains("SCALA"));
+    temp.write(&path, &other);
+    assert!(temp.store().list().is_empty());
+    assert!(temp.log().contains("se omite"), "{}", temp.log());
+    assert_eq!(temp.read(&path), other);
+}
+
+#[test]
+fn un_cierre_que_no_fue_limpio_se_distingue_al_volver_a_abrir() {
+    let temp = Temp::new();
+    // Sin archivo, la primera vez que se abre.
+    assert!(temp.store().read_state().clean_exit);
+    for clean_exit in [false, true] {
+        let state = State {
+            clean_exit,
+            last_session_id: Some("x".into()),
+        };
+        temp.store().write_state(&state).unwrap();
+        assert_eq!(temp.store().read_state(), state);
+    }
+}
+
+#[test]
 fn los_restos_de_versiones_anteriores_se_toleran() {
     let temp = Temp::new();
     temp.write("sessions/state.json", "{\"cleanExit\": true}");

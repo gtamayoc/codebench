@@ -5,7 +5,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::files::{data_file, read_text, remove_if_exists, write_atomic};
+use crate::files::{data_file, read_text, remove_if_exists, write_data};
 use crate::json::{self, Object, Value};
 use crate::log::Log;
 use crate::session::Session;
@@ -13,6 +13,7 @@ use crate::session::Session;
 /// Si la app se cerró bien y qué sesión estaba abierta (`state.json`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct State {
+    /// `false` mientras hay una sesión abierta. Si sigue así al arrancar, la app no se cerró bien.
     pub clean_exit: bool,
     pub last_session_id: Option<String>,
 }
@@ -32,7 +33,7 @@ impl SessionStore {
         }
     }
 
-    /// De la más reciente a la más antigua. Las dañadas se omiten y se registran.
+    /// De la más reciente a la más antigua. Las que [`load`](Self::load) no abriría se omiten y se registran.
     pub fn list(&self) -> Vec<Session> {
         let entries = match fs::read_dir(&self.sessions) {
             Ok(entries) => entries,
@@ -54,26 +55,36 @@ impl SessionStore {
         sessions
     }
 
+    /// `None` si no existe, o si está dañada o tiene el id de otra, que además se registra.
     pub fn load(&self, id: &str) -> Option<Session> {
         let file = self.file_of(id).ok()?;
         file.is_file().then(|| self.read(&file))?
     }
 
+    /// Guarda la sesión en el archivo de su id.
+    ///
+    /// # Errors
+    /// Si el id no sirve de nombre de archivo o no se puede escribir. También se registra.
     pub fn save(&self, session: &Session) -> io::Result<()> {
         let result = self
             .file_of(&session.id)
-            .and_then(|file| write_atomic(&file, &json::write(&session.to_json())));
+            .and_then(|file| write_data(&file, &json::write(&session.to_json())));
         self.logged(
             result,
             &format!("No se pudo guardar la sesión {}", session.id),
         )
     }
 
+    /// Borra la sesión. Que no exista no es un error.
+    ///
+    /// # Errors
+    /// Si el id no sirve de nombre de archivo o no se puede borrar. También se registra.
     pub fn delete(&self, id: &str) -> io::Result<()> {
         let result = self.file_of(id).and_then(|file| remove_if_exists(&file));
         self.logged(result, &format!("No se pudo borrar la sesión {id}"))
     }
 
+    /// Sin archivo, o con uno no válido, es un cierre correcto sin ninguna sesión abierta.
     pub fn read_state(&self) -> State {
         let closed = State {
             clean_exit: true,
@@ -92,11 +103,13 @@ impl SessionStore {
         }
     }
 
+    /// # Errors
+    /// Si no se puede escribir. También se registra.
     pub fn write_state(&self, state: &State) -> io::Result<()> {
         let mut map = Object::new();
         map.insert("cleanExit", state.clean_exit);
         map.insert("lastSessionId", state.last_session_id.as_ref());
-        let result = write_atomic(&self.state, &json::write(&map.into()));
+        let result = write_data(&self.state, &json::write(&map.into()));
         self.logged(result, "No se pudo guardar el estado de la aplicación")
     }
 
@@ -108,7 +121,16 @@ impl SessionStore {
         let session = read_text(file)
             .map_err(|e| e.to_string())
             .and_then(|text| json::parse(&text).map_err(|e| e.to_string()))
-            .and_then(|value| Session::from_json(&value).map_err(|e| e.to_string()));
+            .and_then(|value| Session::from_json(&value).map_err(|e| e.to_string()))
+            .and_then(|session| {
+                // Se guarda en el archivo de su id: si es otro, sustituiría a otra sesión.
+                let own = self.file_of(&session.id).map_err(|e| e.to_string())?;
+                if own.as_os_str().eq_ignore_ascii_case(file) {
+                    Ok(session)
+                } else {
+                    Err(format!("tiene el id de otra sesión: {}", session.id))
+                }
+            });
         match session {
             Ok(session) => Some(session),
             Err(error) => {

@@ -186,3 +186,30 @@ fn un_resultado_que_no_toca_no_da_veredicto_ni_detiene_la_app() {
         assert_eq!(result.failed, None);
     }
 }
+
+/// Los nombres de los parámetros son etiquetas de los datos: no llegan al código que se compila.
+#[test]
+fn un_parametro_con_nombre_de_palabra_reservada_no_impide_compilar() {
+    let temp = Temp::new();
+    let mut judge = sums(1);
+    judge.cases = vec![JudgeCase {
+        input: "class = [1,2], int = 3, public = 4".into(),
+        expected: Some("10".into()),
+    }];
+    let result = engine_in(&temp).submit(
+        "class Solution { int f(int[] a, int b, int c) { return a[0] + a[1] + b + c; } }",
+        "Solution",
+        "f",
+        &signature(
+            &["class", "int", "public"],
+            &["int[]", "int", "int"],
+            "int",
+            -1,
+        ),
+        &judge,
+        java_env(&jdk()),
+        &Cancel::default(),
+        |_| {},
+    );
+    assert_eq!(result.verdict, Verdict::Accepted, "{result:?}");
+}
