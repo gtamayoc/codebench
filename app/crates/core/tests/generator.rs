@@ -28,25 +28,18 @@ fn signature(value: &Value) -> Option<Signature> {
         let parsed = json::parse(&value.to_string()).unwrap();
         // Los casos no admitidos incluyen firmas sin parámetros, que no pasan `validate`.
         let map = parsed.as_object().unwrap();
-        let strings = |key: &str| {
+        let strings = |key: &str| -> Vec<&str> {
             let list = map.get(key).and_then(json::Value::as_array).unwrap();
-            list.iter()
-                .map(|v| v.as_str().unwrap().to_owned())
-                .collect()
+            list.iter().map(|v| v.as_str().unwrap()).collect()
         };
-        Signature {
-            names: strings("names"),
-            types: strings("types"),
-            returns: map
-                .get("returns")
-                .and_then(json::Value::as_str)
-                .unwrap()
-                .into(),
-            observed_argument: map
-                .get("observedArgument")
+        common::signature(
+            &strings("names"),
+            &strings("types"),
+            map.get("returns").and_then(json::Value::as_str).unwrap(),
+            map.get("observedArgument")
                 .and_then(json::Value::int_value)
                 .unwrap(),
-        }
+        )
     })
 }
 
@@ -90,12 +83,14 @@ fn las_revisiones_los_limites_y_las_firmas_admitidas_son_los_de_java() {
             max_value: int("maxValue"),
             kinds: serde_json::from_value(case["kinds"].clone()).unwrap(),
         };
-        assert_eq!(settings.validate().err(), case["error"].as_str(), "{case}");
+        let error = settings.validate().err().map(generator::Error::text_key);
+        assert_eq!(error, case["error"].as_str(), "{case}");
     }
     for case in cases("generator.json", "supported") {
         let signature = signature(&case["signature"]);
+        let error = generator::supports(signature.as_ref()).err();
         assert_eq!(
-            generator::supports(signature.as_ref()).err(),
+            error.map(generator::Error::text_key),
             case["error"].as_str(),
             "{case}"
         );
@@ -216,12 +211,7 @@ fn referencia_y_comparacion_de_versiones() {
     let temp = Temp::new();
     let texts = Texts::new("es");
     let engine = Engine::new(temp.0.join("runs"), texts);
-    let signature = Signature {
-        names: vec!["nums".into()],
-        types: vec!["int[]".into()],
-        returns: "int".into(),
-        observed_argument: -1,
-    };
+    let signature = common::signature(&["nums"], &["int[]"], "int", -1);
     let reference =
         "class Solution { int f(int[] nums) { int s = 0; for (int n : nums) s += n; return s; } }";
     let settings = Settings {

@@ -7,7 +7,7 @@ use crate::i18n::Texts;
 use crate::judge::{self, DEFAULT_TIME_LIMIT_MS, FORMAT, Judge, JudgeCase, Reference};
 use crate::judge_cases::{DEFAULT_COUNT, Inputs, shares};
 use crate::limits;
-use crate::problem::{Signature, TestCase};
+use crate::problem::{ParamKind, Signature, TestCase};
 use crate::session::{Session, sample_code};
 
 const SEED: i64 = 1502;
@@ -17,8 +17,8 @@ const MAX_VALUE: i64 = 1_000_000;
 pub fn ready(name: &str, texts: Texts) -> (Session, Judge) {
     let signature = Signature {
         names: vec!["arr".into()],
-        types: vec!["int[]".into()],
-        returns: "boolean".into(),
+        types: vec![ParamKind::IntArray],
+        returns: Some(ParamKind::Boolean),
         observed_argument: -1,
     };
     let mut session = Session::sample(name, texts);
@@ -37,17 +37,18 @@ pub fn ready(name: &str, texts: Texts) -> (Session, Judge) {
         ..TestCase::new(texts.get(name), &format!("arr = {values}"), expected)
     })
     .into();
+    let limits = limits::detect(&signature, CONSTRAINTS);
     let judge = Judge {
         format_version: FORMAT,
         time_limit_ms: DEFAULT_TIME_LIMIT_MS,
-        limits: limits::detect(&signature, CONSTRAINTS),
+        cases: cases(&limits),
+        limits,
         seed: SEED,
         reference: Some(Reference {
             language: "JAVA".into(),
             code: sample_code("JAVA").into(),
         }),
         fingerprint: judge::fingerprint(&signature, CONSTRAINTS),
-        cases: cases(&limits::detect(&signature, CONSTRAINTS)),
     };
     session.signature = Some(signature);
     (session, judge)

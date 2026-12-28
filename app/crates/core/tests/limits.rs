@@ -6,7 +6,8 @@
 )]
 //! Los límites de cada parámetro: lo que se lee de las restricciones y lo que se rechaza.
 
-use codebench_core::limits::{Limits, Range, detect, expand, validate};
+use codebench_core::i18n::Texts;
+use codebench_core::limits::{Limits, Range, Reason, detect, expand, validate};
 use codebench_core::problem::Signature;
 
 fn signature(text: &str) -> Signature {
@@ -149,36 +150,71 @@ fn rechaza_los_limites_imposibles() {
     let reject = |change: &dyn Fn(&mut Limits)| {
         let mut limits = good.clone();
         change(&mut limits);
-        validate(&[limits], &nums).unwrap_err().key
+        validate(&[limits], &nums).unwrap_err().reason
     };
-    assert_eq!(reject(&|l| l.size = range(5, 4)), "judge.error.range");
-    assert_eq!(reject(&|l| l.value = range(0, 1 << 31)), "judge.error.int");
-    assert_eq!(reject(&|l| l.size = range(1, 100_001)), "judge.error.size");
-    assert_eq!(reject(&|l| l.size = range(-1, 3)), "judge.error.size");
+    assert_eq!(reject(&|l| l.size = range(5, 4)), Reason::Range);
+    assert_eq!(reject(&|l| l.value = range(0, 1 << 31)), Reason::Int);
+    assert_eq!(reject(&|l| l.size = range(1, 100_001)), Reason::Size);
+    assert_eq!(reject(&|l| l.size = range(-1, 3)), Reason::Size);
     let crowded = |l: &mut Limits| {
         l.unique = true;
         l.value = range(1, 5);
     };
-    assert_eq!(reject(&crowded), "judge.error.unique");
-    assert_eq!(reject(&|l| l.name = "otro".into()), "judge.error.signature");
-    assert_eq!(
-        validate(&[], &nums).unwrap_err().key,
-        "judge.error.signature"
-    );
+    assert_eq!(reject(&crowded), Reason::Unique);
+    assert_eq!(reject(&|l| l.name = "otro".into()), Reason::Signature);
+    assert_eq!(validate(&[], &nums).unwrap_err().reason, Reason::Signature);
 
     let words = signature("s: String[]\n-> int");
     let mut limits = one("s: String[]\n-> int", "");
     limits.alphabet = Some(String::new());
     assert_eq!(
-        validate(&[limits.clone()], &words).unwrap_err().key,
-        "judge.error.alphabet"
+        validate(&[limits.clone()], &words).unwrap_err().reason,
+        Reason::Alphabet
     );
     limits.alphabet = Some("a-c".into());
     limits.size = range(1, 100_000);
     assert_eq!(
-        validate(&[limits], &words).unwrap_err().key,
-        "judge.error.chars"
+        validate(&[limits], &words).unwrap_err().reason,
+        Reason::Chars
     );
+}
+
+#[test]
+fn una_firma_con_menos_tipos_que_nombres_se_rechaza_sin_panico() {
+    let mut short = signature("nums: int[]\nk: int\n-> int");
+    let limits = detect(&short, "");
+    short.types.pop();
+    assert_eq!(
+        validate(&limits, &short).unwrap_err().reason,
+        Reason::Signature
+    );
+}
+
+#[test]
+fn cada_motivo_tiene_su_aviso() {
+    let texts = Texts::new("es");
+    for reason in [
+        Reason::Range,
+        Reason::Int,
+        Reason::Size,
+        Reason::Chars,
+        Reason::Alphabet,
+        Reason::Unique,
+        Reason::Signature,
+        Reason::Count,
+        Reason::Time,
+    ] {
+        // Una clave sin texto se devuelve tal cual.
+        assert_ne!(texts.get(reason.text_key()), reason.text_key());
+    }
+}
+
+#[test]
+fn un_tipo_desconocido_no_se_lee_como_un_arreglo() {
+    let written = serde_json::to_string(&one("nums: int[]\n-> int", "")).unwrap();
+    assert!(serde_json::from_str::<Limits>(&written).is_ok());
+    let unknown = written.replace("int[]", "long[]");
+    assert!(serde_json::from_str::<Limits>(&unknown).is_err());
 }
 
 #[test]

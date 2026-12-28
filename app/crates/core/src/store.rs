@@ -108,7 +108,7 @@ impl SessionStore {
         let session = read_text(file)
             .map_err(|e| e.to_string())
             .and_then(|text| json::parse(&text).map_err(|e| e.to_string()))
-            .and_then(|value| Session::from_json(&value));
+            .and_then(|value| Session::from_json(&value).map_err(|e| e.to_string()));
         match session {
             Ok(session) => Some(session),
             Err(error) => {

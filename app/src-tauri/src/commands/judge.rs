@@ -199,7 +199,7 @@ fn failure(app: &App, error: BuildError) -> BuildReply {
     let (message, detail) = match error {
         BuildError::Cancelled => return BuildReply::Stopped,
         BuildError::Limits(invalid) => {
-            let text = texts.get(invalid.key);
+            let text = texts.get(invalid.reason.text_key());
             let message = if invalid.name.is_empty() {
                 text.to_owned()
             } else {

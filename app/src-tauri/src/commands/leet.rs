@@ -270,7 +270,8 @@ pub fn read_clipboard() -> Option<String> {
 /// La firma escrita en la ficha, como JSON; `None` si no hay texto.
 #[tauri::command(async)]
 pub fn parse_signature(app: State<App>, text: &str) -> Result<Option<String>, String> {
-    let signature = Signature::parse(text, app.texts.get("leet.signature"))?;
+    let signature = Signature::parse(text, app.texts.get("leet.signature"))
+        .map_err(|error| error.to_string())?;
     Ok(signature.map(|s| json::write(&s.to_json())))
 }
 
@@ -285,7 +286,9 @@ pub fn check_cases(session: &str) -> Vec<(String, String)> {
             return Some(String::new());
         };
         let expected = case.has_expected.then_some(case.expected.as_str());
-        typed::validate(signature, &case.input, expected).err()
+        typed::validate(signature, &case.input, expected)
+            .err()
+            .map(|error| error.to_string())
     };
     let typed_cases = session.cases.iter().filter(|case| case.data);
     typed_cases
@@ -614,10 +617,10 @@ pub fn check_generator(
     settings: Option<generator::Settings>,
 ) -> Option<&'static str> {
     let session = session_of(session).ok()?;
-    if let Err(key) = generator::supports(session.signature.as_ref()) {
-        return Some(key);
+    if let Err(error) = generator::supports(session.signature.as_ref()) {
+        return Some(error.text_key());
     }
-    settings?.validate().err()
+    settings?.validate().err().map(generator::Error::text_key)
 }
 
 #[derive(Serialize)]
@@ -650,7 +653,7 @@ pub async fn generate_cases(
         &reference_code,
         app.texts,
     )
-    .map_err(message)?;
+    .map_err(|error| problem(error.text_key(), ""))?;
     work(handle, &app, move |app, cancel| {
         let tools = Tools::of(app, &session);
         let report = engine(app).run_all(

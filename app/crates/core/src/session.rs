@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::i18n::Texts;
 use crate::json::{Object, Value};
-use crate::problem::{Signature, TestCase, optional, required};
+use crate::problem::{DataError, Signature, TestCase, optional, required};
 
 /// Los ejemplos de `Session.java`: `Run` ejecuta `main` y los casos llaman al método.
 const SAMPLE_JAVA: &str = "// Solución de ejemplo. La clase debe llamarse Solution.\n// Run ejecuta main; Run All llama al método de la tabla de casos.\nimport java.util.*;\npublic class Solution {\n    public boolean canMakeArithmeticProgression(int[] arr) {\n        Arrays.sort(arr);\n        for (int i = 2; i < arr.length; i++) {\n            if (arr[i] - arr[i - 1] != arr[1] - arr[0]) return false;\n        }\n        return true;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Solution().canMakeArithmeticProgression(new int[]{3, 5, 7, 9}));\n        System.err.println(\"Aviso de prueba por stderr\");\n    }\n}\n";
@@ -108,12 +108,16 @@ impl Session {
         }
     }
 
-    pub fn from_json(value: &Value) -> Result<Self, String> {
-        let map = value.as_object().ok_or("no es un objeto")?;
-        let list = |key: &str| {
+    /// La sesión como se guarda. Los campos que no existían en versiones anteriores pueden faltar.
+    ///
+    /// # Errors
+    /// Si falta un campo obligatorio, si alguno no es de su tipo o si la firma o un caso no valen.
+    pub fn from_json(value: &Value) -> Result<Self, DataError> {
+        let map = value.as_object().ok_or(DataError::NotAnObject)?;
+        let list = |key: &'static str| {
             map.get(key)
                 .and_then(Value::as_array)
-                .ok_or_else(|| key.to_owned())
+                .ok_or(DataError::Field(key))
         };
         Ok(Self {
             id: required(map, "id")?,
@@ -177,8 +181,8 @@ impl Session {
 }
 
 impl Version {
-    fn from_json(value: &Value) -> Result<Self, String> {
-        let map = value.as_object().ok_or("versions")?;
+    fn from_json(value: &Value) -> Result<Self, DataError> {
+        let map = value.as_object().ok_or(DataError::Field("versions"))?;
         Ok(Self {
             name: optional(map, "name", "")?,
             saved_at: number(map, "savedAt")?,
@@ -195,8 +199,8 @@ impl Version {
     }
 }
 
-fn number(map: &Object, key: &str) -> Result<i64, String> {
+fn number(map: &Object, key: &'static str) -> Result<i64, DataError> {
     map.get(key)
         .and_then(Value::long_value)
-        .ok_or_else(|| key.to_owned())
+        .ok_or(DataError::Field(key))
 }

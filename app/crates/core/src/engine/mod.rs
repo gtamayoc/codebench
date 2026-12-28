@@ -17,10 +17,10 @@ use uuid::Uuid;
 
 use crate::i18n::{Arg, Texts};
 use crate::json::{self, Object, Value};
-use crate::problem::{Signature, TestCase};
+use crate::problem::{ParamKind, Signature, TestCase};
 use crate::process::{self, Cancel, Spec};
 use crate::tools::{Jdk, Kotlinc};
-use crate::typed;
+use crate::typed::{self, InputError};
 
 include!(concat!(env!("OUT_DIR"), "/helper.rs"));
 
@@ -367,12 +367,12 @@ pub fn node_sources(suite: &Suite, language: Language) -> String {
 
 fn node_classes(source: &str, signature: &Signature, language: Language) -> String {
     let mut out = String::new();
-    for node in ["ListNode", "TreeNode"] {
-        let used = signature.types.iter().any(|t| t == node) || signature.returns == node;
-        if !used || defines_class(source, node) {
+    for node in [ParamKind::ListNode, ParamKind::TreeNode] {
+        let used = signature.types.contains(&node) || signature.returns == Some(node);
+        if !used || defines_class(source, node.name()) {
             continue;
         }
-        let list = node == "ListNode";
+        let list = node == ParamKind::ListNode;
         match language {
             Language::Java => {
                 let members = if list { " next;" } else { " left, right;" };
@@ -594,12 +594,10 @@ impl Engine {
         };
         // Los datos tipados se comprueban antes de compilar nada. Un error aquí es de quien escribió
         // el caso, no de la app: se muestra tal cual, sin el prefijo de error interno.
-        let typed_inputs = || -> Result<_, String> {
+        let typed_inputs = || -> Result<_, InputError> {
             let mut arguments = Vec::new();
             for (i, case) in suite.cases.iter().enumerate().filter(|(_, c)| c.data) {
-                let signature = suite
-                    .signature
-                    .ok_or("Complete signature / complete la firma")?;
+                let signature = suite.signature.ok_or(InputError::NoSignature)?;
                 let expected = case.has_expected.then_some(case.expected.as_str());
                 typed::validate(signature, &case.input, expected)?;
                 arguments.push((i, signature, typed::arguments(signature, &case.input)?));
@@ -608,7 +606,7 @@ impl Engine {
         };
         let arguments = match typed_inputs() {
             Ok(arguments) => arguments,
-            Err(message) => return failed(format!("{message}\n")),
+            Err(error) => return failed(format!("{error}\n")),
         };
         let attempt = || -> Result<TestReport, String> {
             let io = |e: io::Error| e.to_string();
@@ -853,7 +851,7 @@ fn judge(
     if case.data && case.has_expected {
         let actual = json::parse(&actual).ok()?;
         let expected = json::parse(&case.expected).ok()?;
-        same = typed::equal(&actual, &expected, typed::result_type(signature?)).ok()?;
+        same = typed::equal(&actual, &expected, typed::result_type(signature?).ok()?).ok()?;
     }
     // Sin resultado esperado no se puede aprobar.
     let status = if same && case.has_expected {

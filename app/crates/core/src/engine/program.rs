@@ -160,7 +160,8 @@ impl Program<'_> {
         }
         let mut lines = String::new();
         for input in inputs {
-            let values = typed::arguments(self.signature, input).map_err(ProgramError::Internal)?;
+            let values = typed::arguments(self.signature, input)
+                .map_err(|error| ProgramError::Internal(error.to_string()))?;
             lines += &json::write_line(&Value::Array(values));
             lines.push('\n');
         }
@@ -280,8 +281,8 @@ impl Program<'_> {
             .ok()
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();
-        let types = self.signature.types.join(", ");
-        let wanted = format!("{}({types})", self.method);
+        let types: Vec<&str> = self.signature.types.iter().map(|t| t.name()).collect();
+        let wanted = format!("{}({})", self.method, types.join(", "));
         let text = self.engine.texts.format(
             "engine.noMethod",
             &[

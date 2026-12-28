@@ -229,7 +229,7 @@ fn las_firmas_se_validan_con_los_mensajes_de_java() {
         let written = serde_json::to_string(&case["signature"]).unwrap();
         let parsed = Signature::from_json(&json::parse(&written).unwrap());
         match case["error"].as_str() {
-            Some(error) => assert_eq!(parsed.unwrap_err(), error, "{written}"),
+            Some(error) => assert_eq!(parsed.unwrap_err().to_string(), error, "{written}"),
             None => assert!(parsed.is_ok(), "{written}: {parsed:?}"),
         }
     }
@@ -288,7 +288,7 @@ fn los_datos_reales_se_reescriben_sin_cambios() {
         let original = fs::read_to_string(&path).unwrap();
         let session = json::parse(&original)
             .map_err(|e| e.to_string())
-            .and_then(|value| Session::from_json(&value))
+            .and_then(|value| Session::from_json(&value).map_err(|e| e.to_string()))
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         compare(&name, &original, json::write(&session.to_json()));
     }

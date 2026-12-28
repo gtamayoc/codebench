@@ -11,8 +11,8 @@ use crate::judge::{
     self, FORMAT, Judge, JudgeCase, MAX_TIME_LIMIT_MS, MIN_TIME_LIMIT_MS, Reference,
 };
 use crate::judge_cases::{Input, Inputs, MAX_COUNT, MIN_COUNT, shares};
-use crate::limits::{self, Invalid, Limits};
-use crate::problem::{Signature, TestCase};
+use crate::limits::{self, Invalid, Limits, Reason};
+use crate::problem::{Signature, SignatureError, TestCase};
 use crate::process::Cancel;
 use crate::typed;
 
@@ -83,6 +83,25 @@ impl Built {
     }
 }
 
+impl From<Invalid> for BuildError {
+    fn from(invalid: Invalid) -> Self {
+        Self::Limits(invalid)
+    }
+}
+
+impl From<Reason> for BuildError {
+    fn from(reason: Reason) -> Self {
+        Self::Limits(reason.into())
+    }
+}
+
+/// Una firma sin nada que comparar.
+impl From<SignatureError> for BuildError {
+    fn from(error: SignatureError) -> Self {
+        Self::Internal(error.to_string())
+    }
+}
+
 impl From<ProgramError> for BuildError {
     fn from(error: ProgramError) -> Self {
         match error {
@@ -108,18 +127,12 @@ impl Engine {
         cancel: &Cancel,
         mut progress: impl FnMut(usize, usize),
     ) -> Result<Built, BuildError> {
-        let general = |key| {
-            BuildError::Limits(Invalid {
-                name: String::new(),
-                key,
-            })
-        };
-        limits::validate(&request.limits, request.signature).map_err(BuildError::Limits)?;
+        limits::validate(&request.limits, request.signature)?;
         if !(MIN_COUNT..=MAX_COUNT).contains(&request.count) {
-            return Err(general("judge.error.count"));
+            return Err(Reason::Count.into());
         }
         if !(MIN_TIME_LIMIT_MS..=MAX_TIME_LIMIT_MS).contains(&request.time_limit_ms) {
-            return Err(general("judge.error.time"));
+            return Err(Reason::Time.into());
         }
         progress(0, request.count);
         let mut program = self.program(
@@ -228,10 +241,10 @@ impl Engine {
         let own: Vec<&TestCase> = request.own_cases.iter().filter(known).collect();
         for case in &own {
             typed::validate(request.signature, &case.input, Some(&case.expected))
-                .map_err(|error| wrong(case, error))?;
+                .map_err(|error| wrong(case, error.to_string()))?;
         }
         let inputs: Vec<&str> = own.iter().map(|case| case.input.as_str()).collect();
-        let kind = typed::result_type(request.signature);
+        let kind = typed::result_type(request.signature)?;
         let mut failed = None;
         let end = program.run(&inputs, request.reference_limit, true, cancel, |call| {
             let case = own[call.index];
@@ -307,7 +320,7 @@ fn answers(
     mut progress: impl FnMut(usize),
 ) -> Result<(Vec<Option<String>>, Vec<usize>), BuildError> {
     let texts: Vec<&str> = inputs.iter().map(|input| input.text.as_str()).collect();
-    let kind = typed::result_type(request.signature);
+    let kind = typed::result_type(request.signature)?;
     let mut found = vec![None; inputs.len()];
     let mut rejected = Vec::new();
     let mut crash = None;

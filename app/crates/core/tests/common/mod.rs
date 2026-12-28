@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use codebench_core::engine::{Engine, Environment, Language};
 use codebench_core::i18n::Texts;
 use codebench_core::log::Log;
-use codebench_core::problem::Signature;
+use codebench_core::problem::{ParamKind, Signature};
 use codebench_core::store::SessionStore;
 use codebench_core::tools::{self, Jdk, Kotlinc, SystemEnv};
 use uuid::Uuid;
@@ -123,11 +123,14 @@ pub fn kotlin_home(temp: &Temp) -> Kotlinc {
 }
 
 pub fn signature(names: &[&str], types: &[&str], returns: &str, observed: i32) -> Signature {
-    let owned = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect();
     Signature {
-        names: owned(names),
-        types: owned(types),
-        returns: returns.into(),
+        names: names.iter().map(|name| (*name).to_owned()).collect(),
+        types: types.iter().map(|name| kind(name)).collect(),
+        returns: (returns != "void").then(|| kind(returns)),
         observed_argument: observed,
     }
+}
+
+pub fn kind(name: &str) -> ParamKind {
+    ParamKind::from_name(name).unwrap_or_else(|| panic!("tipo desconocido: {name}"))
 }

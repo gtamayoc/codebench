@@ -1,10 +1,11 @@
 //! Límites de cada parámetro: se proponen a partir del texto de restricciones y con ellos se crean los casos juez.
 
 use std::collections::HashMap;
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::problem::Signature;
+use crate::problem::{ParamKind, Signature};
 
 /// Tamaño máximo de un arreglo, una lista, un árbol o un texto.
 pub const MAX_SIZE: i64 = 100_000;
@@ -32,7 +33,7 @@ impl Range {
 #[serde(rename_all = "camelCase")]
 pub struct Limits {
     pub name: String,
-    pub kind: String,
+    pub kind: ParamKind,
     /// Elementos de un arreglo o nodos.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<Range>,
@@ -54,22 +55,84 @@ pub struct Limits {
     pub unconfirmed: Vec<String>,
 }
 
-/// Qué parámetro tiene un límite no válido y por qué, como clave de texto.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+/// Por qué no vale un límite o lo que se pide generar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reason {
+    /// El mínimo supera al máximo.
+    Range,
+    /// Un valor no cabe en un entero de 32 bits.
+    Int,
+    Size,
+    /// Un `String[]` sumaría demasiados caracteres.
+    Chars,
+    Alphabet,
+    /// Sin repetidos hacen falta tantos valores como elementos.
+    Unique,
+    /// Los límites no son los de la firma.
+    Signature,
+    /// Cuántos casos se piden.
+    Count,
+    /// El límite de tiempo.
+    Time,
+}
+
+impl Reason {
+    /// La clave del aviso en `app/i18n`.
+    pub fn text_key(self) -> &'static str {
+        match self {
+            Self::Range => "judge.error.range",
+            Self::Int => "judge.error.int",
+            Self::Size => "judge.error.size",
+            Self::Chars => "judge.error.chars",
+            Self::Alphabet => "judge.error.alphabet",
+            Self::Unique => "judge.error.unique",
+            Self::Signature => "judge.error.signature",
+            Self::Count => "judge.error.count",
+            Self::Time => "judge.error.time",
+        }
+    }
+}
+
+/// Qué parámetro tiene un límite no válido y por qué. El nombre va vacío si el problema es de todos.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Invalid {
     pub name: String,
-    pub key: &'static str,
+    pub reason: Reason,
+}
+
+impl fmt::Display for Invalid {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if !self.name.is_empty() {
+            write!(f, "{}: ", self.name)?;
+        }
+        f.write_str(self.reason.text_key())
+    }
+}
+
+impl std::error::Error for Invalid {}
+
+impl From<Reason> for Invalid {
+    fn from(reason: Reason) -> Self {
+        Self {
+            name: String::new(),
+            reason,
+        }
+    }
 }
 
 impl Limits {
-    fn of(name: &str, kind: &str) -> Self {
-        let has = |kinds: &[&str]| kinds.contains(&kind);
-        let sized = has(&["int[]", "boolean[]", "String[]", "ListNode", "TreeNode"]);
-        let numeric = has(&["int", "int[]", "ListNode", "TreeNode"]);
-        let textual = has(&["String", "String[]"]);
+    fn of(name: &str, kind: ParamKind) -> Self {
+        let (sized, numeric, textual) = match kind {
+            ParamKind::Int => (false, true, false),
+            ParamKind::Boolean => (false, false, false),
+            ParamKind::String => (false, false, true),
+            ParamKind::IntArray | ParamKind::ListNode | ParamKind::TreeNode => (true, true, false),
+            ParamKind::BooleanArray => (true, false, false),
+            ParamKind::StringArray => (true, false, true),
+        };
         Self {
             name: name.to_owned(),
-            kind: kind.to_owned(),
+            kind,
             size: sized.then(|| Range::new(1, 100)),
             value: numeric.then(|| Range::new(-1_000, 1_000)),
             length: textual.then(|| Range::new(1, 100)),
@@ -82,20 +145,20 @@ impl Limits {
 
     /// «Ordenado» y «sin repetidos» solo tienen sentido en una secuencia de enteros.
     pub fn is_sequence(&self) -> bool {
-        self.kind == "int[]" || self.kind == "ListNode"
+        matches!(self.kind, ParamKind::IntArray | ParamKind::ListNode)
     }
 
-    fn check(&self) -> Result<(), &'static str> {
+    fn check(&self) -> Result<(), Reason> {
         let ranges = [self.size, self.value, self.length];
         if ranges.iter().flatten().any(|r| r.min > r.max) {
-            return Err("judge.error.range");
+            return Err(Reason::Range);
         }
         let int = i64::from(i32::MIN)..=i64::from(i32::MAX);
         if self
             .value
             .is_some_and(|r| !int.contains(&r.min) || !int.contains(&r.max))
         {
-            return Err("judge.error.int");
+            return Err(Reason::Int);
         }
         let sizes = [self.size, self.length];
         if sizes
@@ -103,41 +166,47 @@ impl Limits {
             .flatten()
             .any(|r| r.min < 0 || r.max > MAX_SIZE)
         {
-            return Err("judge.error.size");
+            return Err(Reason::Size);
         }
         if let (Some(size), Some(length)) = (self.size, self.length)
             && size.max * length.max > MAX_CHARS
         {
-            return Err("judge.error.chars");
+            return Err(Reason::Chars);
         }
         if self
             .alphabet
             .as_ref()
             .is_some_and(|a| expand(a).is_empty() || a.chars().any(char::is_control))
         {
-            return Err("judge.error.alphabet");
+            return Err(Reason::Alphabet);
         }
         if self.unique
             && let (Some(size), Some(value)) = (self.size, self.value)
             && value.span() < size.max
         {
-            return Err("judge.error.unique");
+            return Err(Reason::Unique);
         }
         Ok(())
     }
 }
 
 /// Los límites tienen que ser los de la firma, en su orden.
+///
+/// # Errors
+/// El primer límite que no corresponde a la firma, que no vale o que pide más de lo que se genera.
 pub fn validate(limits: &[Limits], signature: &Signature) -> Result<(), Invalid> {
-    let invalid = |name: &str, key| Invalid {
-        name: name.to_owned(),
-        key,
-    };
-    if limits.len() != signature.names.len() {
-        return Err(invalid("", "judge.error.signature"));
+    // `zip` se pararía en silencio si la firma tuviera menos tipos que nombres.
+    let sizes = [signature.names.len(), signature.types.len()];
+    if sizes != [limits.len(); 2] {
+        return Err(Reason::Signature.into());
     }
-    for (i, limit) in limits.iter().enumerate() {
-        let expected = Limits::of(&signature.names[i], &signature.types[i]);
+    let parameters = signature.names.iter().zip(&signature.types);
+    for (limit, (name, kind)) in limits.iter().zip(parameters) {
+        let invalid = |reason| Invalid {
+            name: limit.name.clone(),
+            reason,
+        };
+        let expected = Limits::of(name, *kind);
         let same = limit.name == expected.name
             && limit.kind == expected.kind
             && limit.size.is_some() == expected.size.is_some()
@@ -145,9 +214,9 @@ pub fn validate(limits: &[Limits], signature: &Signature) -> Result<(), Invalid>
             && limit.length.is_some() == expected.length.is_some()
             && limit.alphabet.is_some() == expected.alphabet.is_some();
         if !same {
-            return Err(invalid(&limit.name, "judge.error.signature"));
+            return Err(invalid(Reason::Signature));
         }
-        limit.check().map_err(|key| invalid(&limit.name, key))?;
+        limit.check().map_err(invalid)?;
     }
     Ok(())
 }
@@ -190,18 +259,19 @@ pub fn detect(signature: &Signature, constraints: &str) -> Vec<Limits> {
     let params = signature.names.iter().zip(&signature.types);
     params
         .map(|(name, kind)| {
-            let mut limits = Limits::of(name, kind);
-            let nodes = kind == "ListNode" || kind == "TreeNode";
-            let size = [format!("{name}.length"), "#nodes".to_owned()];
-            let size = &size[..if nodes { 2 } else { 1 }];
-            let value = match kind.as_str() {
-                "int" => name.clone(),
-                _ if nodes => "#val".to_owned(),
-                _ => format!("{name}[i]"),
-            };
-            let length = match kind.as_str() {
-                "String" => format!("{name}.length"),
-                _ => format!("{name}[i].length"),
+            let mut limits = Limits::of(name, *kind);
+            // Cómo nombra el enunciado el tamaño, cada valor y la longitud de cada texto.
+            let own = format!("{name}.length");
+            let [size, value, length] = match kind {
+                ParamKind::Int => [vec![], vec![name.clone()], vec![]],
+                ParamKind::Boolean => [vec![], vec![], vec![]],
+                ParamKind::String => [vec![], vec![], vec![own]],
+                ParamKind::IntArray => [vec![own], vec![format!("{name}[i]")], vec![]],
+                ParamKind::BooleanArray => [vec![own], vec![], vec![]],
+                ParamKind::StringArray => [vec![own], vec![], vec![format!("{name}[i].length")]],
+                ParamKind::ListNode | ParamKind::TreeNode => {
+                    [vec![own, "#nodes".into()], vec!["#val".into()], vec![]]
+                }
             };
             let mut unconfirmed = Vec::new();
             let int = Range::new(i32::MIN.into(), i32::MAX.into());
@@ -213,12 +283,12 @@ pub fn detect(signature: &Signature, constraints: &str) -> Vec<Limits> {
                     unconfirmed.push(label.to_owned());
                 }
             };
-            fill(&mut limits.size, "size", size, count);
-            fill(&mut limits.value, "value", &[value], int);
-            fill(&mut limits.length, "length", &[length], count);
+            fill(&mut limits.size, "size", &size, count);
+            fill(&mut limits.value, "value", &value, int);
+            fill(&mut limits.length, "length", &length, count);
 
             // Una frase habla de este parámetro si lo nombra o si no hay otro del mismo tipo.
-            let alone = signature.types.iter().filter(|t| *t == kind).count() == 1;
+            let alone = signature.types.iter().filter(|k| *k == kind).count() == 1;
             let lower = name.to_lowercase();
             let about = |line: &String| alone || mentions(line, &lower);
             if limits.is_sequence() {

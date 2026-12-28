@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use codebench_core::engine::build::{BuildError, Built, Request};
 use codebench_core::engine::submit::Verdict;
 use codebench_core::judge::Reference;
-use codebench_core::limits::detect;
+use codebench_core::limits::{Reason, detect};
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
 use common::{Temp, engine_in, java_env, jdk, signature};
@@ -198,7 +198,7 @@ fn cancelar_o_pedir_mal_no_devuelve_un_juez() {
     let one = signature(&["n"], &["int"], "int", -1);
     let source = "class Solution { int f(int n) { return n; } }";
     let count = build(source, &one, "1 <= n <= 9000", 19, &[]).unwrap_err();
-    assert!(matches!(count, BuildError::Limits(invalid) if invalid.key == "judge.error.count"));
+    assert!(matches!(count, BuildError::Limits(invalid) if invalid.reason == Reason::Count));
 
     let temp = Temp::new();
     let jdk = jdk();

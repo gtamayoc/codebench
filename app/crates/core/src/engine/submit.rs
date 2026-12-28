@@ -107,7 +107,14 @@ impl Engine {
             diagnostics: Vec::new(),
             launches: 0,
         };
-        let kind = typed::result_type(signature);
+        let kind = match typed::result_type(signature) {
+            Ok(kind) => kind,
+            Err(error) => {
+                result.verdict = Verdict::InternalError;
+                result.message = error.to_string();
+                return result;
+            }
+        };
         let inputs: Vec<&str> = judge.cases.iter().map(|c| c.input.as_str()).collect();
         let on_call = |call: Call| {
             let case = &judge.cases[call.index];
