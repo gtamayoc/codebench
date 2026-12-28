@@ -15,6 +15,7 @@ use std::thread;
 use std::time::Duration;
 
 use codebench_core::i18n::Texts;
+use codebench_core::log::Log;
 use codebench_core::onli_run::{Event, FileLanguage, Outcome, Runner, Status};
 use codebench_core::process::{Cancel, Stream};
 use codebench_core::project;
@@ -27,7 +28,8 @@ fn run(
     timeout: Duration,
     cancel: &Cancel,
 ) -> (Outcome, String, String, Vec<&'static str>) {
-    let runner = Runner::new(SystemEnv::current(), Texts::new("es")).with_timeout(timeout);
+    let log = Log::new(file.parent().unwrap());
+    let runner = Runner::new(SystemEnv::current(), Texts::new("es"), log).with_timeout(timeout);
     let (mut out, mut err, mut phases) = (String::new(), String::new(), Vec::new());
     let outcome = runner.run(file, cancel, |event| match event {
         Event::Compiling => phases.push("compila"),
@@ -134,7 +136,7 @@ fn python_entrega_en_vivo_se_detiene_y_agota_el_tiempo() {
 #[test]
 fn sin_interprete_no_hay_ejecucion() {
     let temp = Temp::new();
-    let runner = Runner::new(SystemEnv::default(), Texts::new("es"));
+    let runner = Runner::new(SystemEnv::default(), Texts::new("es"), Log::new(&temp.0));
     for name in ["Main.java", "a.py", "nota.txt"] {
         let file = write(&temp, name, "x");
         let outcome = runner.run(&file, &Cancel::default(), |_| {});

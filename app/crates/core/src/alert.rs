@@ -2,10 +2,11 @@
 
 use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 
+use crate::wide::to_wide;
+
 /// Bloquea hasta que el usuario lo cierra.
 pub fn error(title: &str, text: &str) {
-    let wide = |value: &str| -> Vec<u16> { value.encode_utf16().chain([0]).collect() };
-    let (title, text) = (wide(title), wide(text));
+    let (title, text) = (to_wide(title), to_wide(text));
     // SAFETY: las cadenas terminan en cero y viven hasta que la llamada vuelve.
     unsafe {
         MessageBoxW(

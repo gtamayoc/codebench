@@ -12,10 +12,9 @@ use std::fs;
 use std::time::Duration;
 
 use codebench_core::engine::{
-    self, CaseStatus, Engine, Environment, Language, Progress, RUN_TIMEOUT, Status, Suite,
-    diagnostics, harness,
+    self, CaseStatus, Environment, Language, Progress, RUN_TIMEOUT, Status, Suite, diagnostics,
+    harness,
 };
-use codebench_core::i18n::Texts;
 use codebench_core::json;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
@@ -66,7 +65,7 @@ fn los_imports_y_el_paquete_se_tratan_como_en_java() {
             text(&case["preparedKotlin"])
         );
         let rejected = !text(&case["packageError"]).is_empty();
-        let execution = Engine::new(Temp::new().0.clone(), Texts::new("es")).run(
+        let execution = common::engine_in(&Temp::new()).run(
             source,
             "Solution",
             RUN_TIMEOUT,

@@ -31,6 +31,7 @@ pub mod store;
 pub mod submissions;
 pub mod tools;
 pub mod typed;
+mod wide;
 
 /// Color de fondo de la app (`Theme.BACKGROUND` de la versión Java).
 pub const BACKGROUND: &str = "#191A1C";

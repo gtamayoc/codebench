@@ -9,7 +9,7 @@
 mod common;
 
 use codebench_core::compare::{self, REPETITIONS, Row};
-use codebench_core::engine::{Engine, Environment, Language, RUN_TIMEOUT, Suite};
+use codebench_core::engine::{Environment, Language, RUN_TIMEOUT, Suite};
 use codebench_core::generator::{self, Kind, Random, Settings};
 use codebench_core::i18n::Texts;
 use codebench_core::json;
@@ -210,7 +210,7 @@ fn referencia_y_comparacion_de_versiones() {
     };
     let temp = Temp::new();
     let texts = Texts::new("es");
-    let engine = Engine::new(temp.0.join("runs"), texts);
+    let engine = common::engine_in(&temp);
     let signature = common::signature(&["nums"], &["int[]"], "int", -1);
     let reference =
         "class Solution { int f(int[] nums) { int s = 0; for (int n : nums) s += n; return s; } }";

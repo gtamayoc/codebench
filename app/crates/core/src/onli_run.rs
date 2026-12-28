@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::engine::{self, Language, UTF8_OUTPUT};
 use crate::i18n::Texts;
+use crate::log::Log;
 use crate::process::{self, Cancel, Spec, Stream};
 use crate::tools::{self, SystemEnv};
 
@@ -79,14 +80,16 @@ pub enum Event<'a> {
 pub struct Runner {
     env: SystemEnv,
     texts: Texts,
+    log: Log,
     timeout: Duration,
 }
 
 impl Runner {
-    pub fn new(env: SystemEnv, texts: Texts) -> Self {
+    pub fn new(env: SystemEnv, texts: Texts, log: Log) -> Self {
         Self {
             env,
             texts,
+            log,
             timeout: RUN_TIMEOUT,
         }
     }
@@ -137,6 +140,7 @@ impl Runner {
             listener(Event::Running);
             let mut spec = spec;
             spec.stream_only = true;
+            spec.log = Some(self.log.clone());
             // Python: salida en UTF-8 y sin búfer, para verla según se imprime.
             spec.env = vec![
                 ("PYTHONIOENCODING".into(), "utf-8".into()),
@@ -186,12 +190,13 @@ impl Runner {
         let temp = TempFolder::new()?;
         let source = String::from_utf8_lossy(&fs::read(file)?).into_owned();
         fs::write(temp.0.join(name), engine::prepare(&source, Language::Java))?;
-        let spec = Spec::new(javac, &temp.0, COMPILE_TIMEOUT)
+        let mut spec = Spec::new(javac, &temp.0, COMPILE_TIMEOUT)
             .args(["-J-Dfile.encoding=UTF-8", "-encoding", "UTF-8", "-cp"])
             .args([folder.as_os_str()])
             .args(["-d"])
             .args([folder.as_os_str()])
             .args([name]);
+        spec.log = Some(self.log.clone());
         let output = process::run(&spec, cancel)?;
         let messages = format!("{}{}", output.stderr, output.stdout);
         Ok(if output.timed_out {

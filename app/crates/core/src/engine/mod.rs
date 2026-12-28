@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 use crate::i18n::{Arg, Texts};
 use crate::json::{self, Object, Value};
+use crate::log::Log;
 use crate::problem::{ParamKind, Signature, TestCase};
 use crate::process::{self, Cancel, Spec};
 use crate::tools::{Jdk, Kotlinc};
@@ -338,6 +339,7 @@ impl Drop for Workdir {
 pub struct Engine {
     runs_root: PathBuf,
     texts: Texts,
+    log: Log,
 }
 
 /// Si el código declara un paquete, por qué no se admite.
@@ -431,10 +433,11 @@ fn classpath(entries: &[&Path]) -> String {
 }
 
 impl Engine {
-    pub fn new(runs_root: impl Into<PathBuf>, texts: Texts) -> Self {
+    pub fn new(runs_root: impl Into<PathBuf>, texts: Texts, log: Log) -> Self {
         Self {
             runs_root: runs_root.into(),
             texts,
+            log,
         }
     }
 
@@ -831,6 +834,7 @@ impl Engine {
 
     fn spawn(&self, mut spec: Spec, cancel: &Cancel) -> io::Result<process::Output> {
         spec.truncation_mark = self.texts.get("engine.outputTruncated").into();
+        spec.log = Some(self.log.clone());
         process::run(&spec, cancel)
     }
 }

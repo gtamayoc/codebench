@@ -134,6 +134,32 @@ fn si_termina_solo_lo_que_dejo_en_marcha_sigue() {
     assert!(temp.0.join("marca.txt").exists());
 }
 
+/// Un servidor cierra su salida y sigue: hay que esperarlo igual, hasta su final o hasta el límite.
+#[test]
+fn se_espera_a_un_programa_que_cierra_su_salida_y_sigue() {
+    let temp = Temp::new();
+    fs::write(
+        temp.0.join("Callado.java"),
+        "class Callado { public static void main(String[] a) throws Exception { \
+         System.out.print(\"listo\"); System.out.close(); System.err.close(); \
+         Thread.sleep(Long.parseLong(a[0])); System.exit(7); } }",
+    )
+    .unwrap();
+    let java = common::jdk().home.join("bin").join("java.exe");
+    let mut spec = Spec::new(java, &temp.0, Duration::from_secs(20)).args(["Callado.java", "400"]);
+    let output = run(&spec);
+    assert_eq!((output.exit_code, output.stdout.as_str()), (7, "listo"));
+    assert!(
+        !output.timed_out && output.nanos > 400_000_000,
+        "{output:?}"
+    );
+
+    spec.args[1] = "30000".into();
+    spec.timeout = Duration::from_secs(4);
+    let output = run(&spec);
+    assert!(output.timed_out && output.exit_code == -1, "{output:?}");
+}
+
 #[test]
 fn la_salida_se_limita_a_64_kib() {
     let temp = Temp::new();

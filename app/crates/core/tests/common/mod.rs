@@ -93,7 +93,7 @@ pub fn kotlin_compiler() -> Jdk {
 }
 
 pub fn engine_in(temp: &Temp) -> Engine {
-    Engine::new(temp.0.join("runs"), Texts::new("es"))
+    Engine::new(temp.0.join("runs"), Texts::new("es"), Log::new(&temp.0))
 }
 
 pub fn java_env(jdk: &Jdk) -> Environment<'_> {

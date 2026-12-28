@@ -4,7 +4,7 @@
 use std::ffi::OsString;
 use std::io::{self, Read};
 use std::os::windows::io::AsRawHandle;
-use std::os::windows::process::CommandExt;
+use std::os::windows::process::{ChildExt, CommandExt};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
@@ -13,24 +13,23 @@ use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
-use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
-};
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
     SetInformationJobObject, TerminateJobObject,
 };
-use windows_sys::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CREATE_SUSPENDED, OpenThread, ResumeThread, THREAD_SUSPEND_RESUME,
-};
+use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED, ResumeThread};
+
+use crate::log::Log;
 
 /// Bytes de cada flujo que se conservan.
 pub const MAX_OUTPUT: usize = 64 * 1024;
 /// Cuánto se espera a que terminen de leerse las salidas.
 const GRACE: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
+/// La primera espera a que conste como terminado un programa que ya cerró su salida.
+const FIRST_PAUSE: Duration = Duration::from_millis(1);
 
 /// Orden de detener, compartida entre quien ejecuta y quien la pide.
 #[derive(Clone, Debug, Default)]
@@ -57,6 +56,8 @@ pub struct Spec {
     pub stream_only: bool,
     /// Se añade al final de un flujo recortado.
     pub truncation_mark: String,
+    /// Dónde quedan los fallos que no impiden la ejecución.
+    pub log: Option<Log>,
 }
 
 impl Spec {
@@ -69,6 +70,7 @@ impl Spec {
             timeout,
             stream_only: false,
             truncation_mark: "[output truncated]".into(),
+            log: None,
         }
     }
 
@@ -99,11 +101,18 @@ pub enum Stream {
 }
 
 /// Ejecuta y devuelve la salida completa.
+///
+/// # Errors
+/// Los de [`run_streaming`].
 pub fn run(spec: &Spec, cancel: &Cancel) -> io::Result<Output> {
     run_streaming(spec, cancel, |_, _| {})
 }
 
 /// Igual que [`run`], entregando además cada fragmento según llega.
+///
+/// # Errors
+/// Si Windows no puede crear el proceso, meterlo en su job o ponerlo en marcha. Que el programa falle, agote el
+/// tiempo o se detenga no es un error: va en [`Output`].
 pub fn run_streaming(
     spec: &Spec,
     cancel: &Cancel,
@@ -128,7 +137,7 @@ pub fn run_streaming(
         // Suspendido: entra en el job antes de poder crear otros procesos.
         .creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED)
         .spawn()?;
-    if let Err(error) = job.assign(&child).and_then(|()| resume(child.id())) {
+    if let Err(error) = job.assign(&child).and_then(|()| resume(&child)) {
         let _ = child.kill();
         let _ = child.wait();
         return Err(error);
@@ -151,6 +160,7 @@ pub fn run_streaming(
     };
     // `Some` cuando el programa ya terminó o se ha matado: hasta cuándo seguir leyendo.
     let mut drain_until: Option<Instant> = None;
+    let mut pause = FIRST_PAUSE;
     loop {
         let mut closed = false;
         match chunks.recv_timeout(POLL) {
@@ -162,10 +172,7 @@ pub fn run_streaming(
                 capture.push(&bytes, |text| on_output(stream, text));
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => {
-                closed = true;
-                thread::sleep(POLL);
-            }
+            Err(RecvTimeoutError::Disconnected) => closed = true,
         }
         match drain_until {
             Some(deadline) => {
@@ -177,12 +184,18 @@ pub fn run_streaming(
                 output.cancelled = cancel.is_cancelled();
                 output.timed_out = !output.cancelled && start.elapsed() >= spec.timeout;
                 if output.cancelled || output.timed_out {
-                    job.terminate();
+                    job.terminate(spec.log.as_ref());
                     let _ = child.kill();
                     let _ = child.wait();
                 } else if let Some(status) = child.try_wait()? {
                     output.exit_code = status.code().unwrap_or(-1);
                 } else {
+                    if closed {
+                        // Un programa cierra su salida al terminar, instantes antes de constar como terminado. Si es
+                        // que sigue en marcha sin ella, se pregunta cada vez menos.
+                        thread::sleep(pause);
+                        pause = (pause * 2).min(POLL);
+                    }
                     continue;
                 }
                 output.nanos = start.elapsed().as_nanos() as u64;
@@ -192,7 +205,7 @@ pub fn run_streaming(
     }
     if !output.timed_out && !output.cancelled {
         // Terminó solo: lo que haya dejado en marcha (un navegador, un servidor) sigue vivo.
-        job.keep_alive();
+        job.keep_alive(spec.log.as_ref());
     }
     stdout.finish(|text| on_output(Stream::Stdout, text));
     stderr.finish(|text| on_output(Stream::Stderr, text));
@@ -201,11 +214,14 @@ pub fn run_streaming(
     Ok(output)
 }
 
+/// Lee un flujo en su propio hilo hasta que se cierra.
 fn pump(
     mut pipe: impl Read + Send + 'static,
     stream: Stream,
     sender: SyncSender<(Stream, Vec<u8>)>,
 ) {
+    // Nadie espera a este hilo: si el programa deja algo en marcha con su salida (un servidor), sigue leyendo
+    // mientras viva. Medido: dos hilos y dos handles por ejecución, que se liberan en cuanto eso termina.
     thread::spawn(move || {
         let mut chunk = [0; 4096];
         while let Ok(n @ 1..) = pipe.read(&mut chunk) {
@@ -270,12 +286,12 @@ impl Capture {
         if complete == 0 {
             return;
         }
-        let text = String::from_utf8_lossy(&self.pending[..complete]).into_owned();
-        self.pending.drain(..complete);
+        let text = String::from_utf8_lossy(&self.pending[..complete]);
         if !self.stream_only {
             self.text.push_str(&text);
         }
         emit(&text);
+        self.pending.drain(..complete);
     }
 }
 
@@ -341,13 +357,24 @@ impl Job {
         Ok(())
     }
 
-    fn terminate(&self) {
+    /// Mata el programa y todo lo que haya abierto.
+    fn terminate(&self, log: Option<&Log>) {
         // SAFETY: el handle está abierto.
-        unsafe { TerminateJobObject(self.0, 1) };
+        if unsafe { TerminateJobObject(self.0, 1) } == 0 {
+            let error = io::Error::last_os_error();
+            report(
+                log,
+                "No se pudo detener todo lo que abrió el programa",
+                &error,
+            );
+        }
     }
 
-    fn keep_alive(&self) {
-        let _ = self.set_limits(0);
+    /// Lo que el programa haya dejado en marcha sobrevive al job.
+    fn keep_alive(&self, log: Option<&Log>) {
+        if let Err(error) = self.set_limits(0) {
+            report(log, "Se cierra lo que el programa dejó en marcha", &error);
+        }
     }
 }
 
@@ -358,35 +385,78 @@ impl Drop for Job {
     }
 }
 
-/// Reanuda un proceso recién creado con `CREATE_SUSPENDED`: la biblioteca estándar no expone su hilo.
-fn resume(process_id: u32) -> io::Result<()> {
-    // SAFETY: la instantánea y cada hilo abierto se cierran; la estructura lleva su tamaño.
-    unsafe {
-        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-        if snapshot == INVALID_HANDLE_VALUE {
-            return Err(io::Error::last_os_error());
-        }
-        let mut entry = THREADENTRY32 {
-            dwSize: size_of::<THREADENTRY32>() as u32,
-            ..THREADENTRY32::default()
-        };
-        let mut resumed = false;
-        let mut more = Thread32First(snapshot, &mut entry);
-        while more != 0 {
-            if entry.th32OwnerProcessID == process_id {
-                let thread = OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID);
-                if !thread.is_null() {
-                    resumed |= ResumeThread(thread) != u32::MAX;
-                    CloseHandle(thread);
-                }
+fn report(log: Option<&Log>, message: &str, error: &io::Error) {
+    if let Some(log) = log {
+        log.error(message, error);
+    }
+}
+
+/// Pone en marcha un proceso creado con `CREATE_SUSPENDED`.
+fn resume(child: &Child) -> io::Result<()> {
+    // SAFETY: el hilo principal está abierto mientras viva `child`, que aún no se ha esperado.
+    let suspended = unsafe { ResumeThread(child.main_thread_handle().as_raw_handle()) };
+    if suspended == u32::MAX {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn un_caracter_a_medias_espera_al_siguiente_fragmento() {
+        assert_eq!(complete_length(b""), 0);
+        for character in ["é", "€", "😀"] {
+            let bytes = character.as_bytes();
+            for end in 1..bytes.len() {
+                let cut = [b"ab", &bytes[..end]].concat();
+                assert_eq!(complete_length(&cut), 2, "{character} con {end} bytes");
             }
-            more = Thread32Next(snapshot, &mut entry);
+            assert_eq!(complete_length(bytes), bytes.len(), "{character}");
         }
-        CloseHandle(snapshot);
-        if resumed {
-            Ok(())
-        } else {
-            Err(io::Error::other("no se pudo iniciar el proceso"))
+    }
+
+    #[test]
+    fn la_salida_no_depende_de_como_se_parta() {
+        let outputs: [&[u8]; 8] = [
+            "ñandú €1 😀\r\n".as_bytes(),
+            // Lo que no es UTF-8: bytes sueltos, de más, a medias y formas prohibidas.
+            b"\xFF\xFEa",
+            b"\xC3",
+            b"\xE2\x82a",
+            b"a\xF0\x9F\x98",
+            b"\x80\x80\x80\x80b",
+            b"\xE0\x80\x80\xC0\xAF",
+            b"\xF5\x80\x80\xC3\xA9",
+        ];
+        for bytes in outputs {
+            let whole = String::from_utf8_lossy(bytes);
+            for size in 1..=bytes.len() {
+                let mut capture = Capture::new(&Spec::new("", "", Duration::ZERO));
+                let mut heard = String::new();
+                for piece in bytes.chunks(size) {
+                    capture.push(piece, |text| heard.push_str(text));
+                }
+                capture.finish(|text| heard.push_str(text));
+                assert_eq!(capture.text, whole, "{bytes:x?} de {size} en {size}");
+                assert_eq!(heard, whole, "{bytes:x?} de {size} en {size}");
+            }
         }
+    }
+
+    #[test]
+    fn un_fallo_de_windows_queda_en_el_registro_con_su_codigo() {
+        let folder = std::env::temp_dir().join(format!("codebench-job-{}", std::process::id()));
+        let log = Log::new(&folder);
+        // Sin job, Windows rechaza las dos llamadas: «controlador no válido» es el error 6.
+        let job = Job(std::ptr::null_mut());
+        job.keep_alive(Some(&log));
+        job.terminate(Some(&log));
+        job.keep_alive(None);
+        let written = std::fs::read_to_string(folder.join("logs/codebench.log")).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(written.matches("(os error 6)").count(), 2, "{written}");
     }
 }

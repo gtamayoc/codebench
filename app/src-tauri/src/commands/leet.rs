@@ -442,7 +442,11 @@ impl Tools {
 }
 
 pub(super) fn engine(app: &App) -> Engine {
-    Engine::new(app.data.workspace().join("runs"), app.texts)
+    Engine::new(
+        app.data.workspace().join("runs"),
+        app.texts,
+        app.log.clone(),
+    )
 }
 
 fn suite<'a>(session: &'a Session, source: &'a str, cases: &'a [TestCase]) -> Suite<'a> {

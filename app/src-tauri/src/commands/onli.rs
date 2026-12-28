@@ -305,7 +305,7 @@ fn flush(outbox: &Outbox, channel: &Channel<RunEvent>) {
 fn execute(app: &App, file: &Path, cancel: &Cancel, channel: &Channel<RunEvent>) -> RunResult {
     let outbox = Outbox::default();
     let done = AtomicBool::new(false);
-    let runner = Runner::new(SystemEnv::current(), app.texts);
+    let runner = Runner::new(SystemEnv::current(), app.texts, app.log.clone());
     let outcome = thread::scope(|scope| {
         scope.spawn(|| {
             while !done.load(Ordering::Acquire) {
