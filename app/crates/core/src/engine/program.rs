@@ -7,9 +7,13 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
 
+use thiserror::Error;
+
 use super::{
-    Engine, Environment, HEAP_LIMIT, HELPER_CLASSES, UTF8_OUTPUT, Workdir, classpath,
+    Engine, Environment, HEAP_LIMIT, HELPER_CLASSES, UTF8_OUTPUT, Workdir, check_class_name,
+    classpath,
     diagnostics::{self, Diagnostic},
+    error::EngineError,
     is_java_identifier, node_classes, prepare,
 };
 use crate::i18n::Arg;
@@ -38,6 +42,8 @@ pub enum CallStatus {
 /// Lo que pasó con una entrada.
 #[derive(Clone, Debug)]
 pub struct Call {
+    /// Posición en las entradas que se pidieron. [`Program::run`] comprueba que existe y que es la que tocaba, así que
+    /// sirve para indexarlas.
     pub index: usize,
     pub status: CallStatus,
     /// La respuesta, si la hubo.
@@ -47,15 +53,24 @@ pub struct Call {
     pub message: String,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, Error)]
 pub enum ProgramError {
     /// No compila, o no tiene el método de la firma.
+    #[error("no compila: {output}")]
     Compile {
         output: String,
         diagnostics: Vec<Diagnostic>,
     },
+    #[error("se detuvo")]
     Cancelled,
-    Internal(String),
+    #[error(transparent)]
+    Internal(#[from] EngineError),
+}
+
+impl From<io::Error> for ProgramError {
+    fn from(error: io::Error) -> Self {
+        Self::Internal(error.into())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,6 +98,10 @@ pub struct Program<'a> {
 
 impl Engine {
     /// Compila `source` una vez para probar después las entradas que hagan falta.
+    ///
+    /// # Errors
+    /// Si falta alguna herramienta, si el código no compila o declara un paquete, si el método o la clase no pueden
+    /// llamarse así, si se cancela, o si no se puede escribir en la carpeta temporal.
     pub fn program<'a>(
         &'a self,
         source: &str,
@@ -97,7 +116,6 @@ impl Engine {
             diagnostics: diagnostics::errors_for(&output, &file_name),
             output,
         };
-        let internal = |error: io::Error| ProgramError::Internal(self.internal(error));
         if let Some(problem) = self.package_error(source) {
             return Err(failed(problem));
         }
@@ -107,13 +125,13 @@ impl Engine {
                 .format("engine.invalidMethod", &[Arg::Text(method)]);
             return Err(failed(format!("{message}\n")));
         }
+        check_class_name(class_name)?;
         let (jdk, compiler, kotlinc) = env.resolve(self.texts).map_err(failed)?;
-        let dir = Workdir::create(&self.runs_root, "judge").map_err(internal)?;
+        let dir = self.workdir("judge")?;
         let code = prepare(source, env.language) + &node_classes(source, signature, env.language);
-        let sources = [dir.write(&file_name, code.as_bytes()).map_err(internal)?];
-        let (ok, messages, compile_nanos) = self
-            .compile(compiler, jdk, kotlinc, &dir.0, &sources, cancel)
-            .map_err(internal)?;
+        let sources = [dir.write(&file_name, code.as_bytes())?];
+        let (ok, messages, compile_nanos) =
+            self.compile(compiler, jdk, kotlinc, &dir.path, &sources, cancel)?;
         if cancel.is_cancelled() {
             return Err(ProgramError::Cancelled);
         }
@@ -121,11 +139,10 @@ impl Engine {
             return Err(failed(messages));
         }
         for (name, bytes) in HELPER_CLASSES {
-            dir.write(&format!("helper/{name}"), bytes)
-                .map_err(internal)?;
+            dir.write(&format!("helper/{name}"), bytes)?;
         }
-        let helper = dir.0.join("helper");
-        let mut entries: Vec<&Path> = vec![&dir.0, &helper];
+        let helper = dir.path.join("helper");
+        let mut entries: Vec<&Path> = vec![&dir.path, &helper];
         if let Some(kotlinc) = kotlinc {
             entries.push(&kotlinc.stdlib_jar);
         }
@@ -147,6 +164,11 @@ impl Engine {
 impl Program<'_> {
     /// Prueba `inputs` en orden y entrega cada resultado en cuanto está. Con `keep_going` sigue tras un fallo; un
     /// caso sin fin obliga entonces a lanzar otro proceso para los siguientes.
+    ///
+    /// # Errors
+    /// Si una entrada no encaja con la firma, si la solución no tiene el método, si no se puede escribir o ejecutar, o
+    /// si los resultados no son los de estas entradas y en su orden. Que la solución falle no es un error: va en
+    /// [`Call`]. Cancelar tampoco: va en [`RunEnd`].
     pub fn run(
         &mut self,
         inputs: &[&str],
@@ -160,8 +182,7 @@ impl Program<'_> {
         }
         let mut lines = String::new();
         for input in inputs {
-            let values = typed::arguments(self.signature, input)
-                .map_err(|error| ProgramError::Internal(error.to_string()))?;
+            let values = typed::arguments(self.signature, input).map_err(EngineError::from)?;
             lines += &json::write_line(&Value::Array(values));
             lines.push('\n');
         }
@@ -170,20 +191,18 @@ impl Program<'_> {
         suite.insert("method", &self.method);
         suite.insert("signature", self.signature.to_json());
         suite.insert("limitMs", limit.as_millis() as i64);
-        let io = |error: io::Error| ProgramError::Internal(self.engine.internal(error));
         self.dir
-            .write("suite.json", json::write(&suite.into()).as_bytes())
-            .and_then(|_| self.dir.write("inputs.txt", lines.as_bytes()))
-            .map_err(io)?;
+            .write("suite.json", json::write(&suite.into()).as_bytes())?;
+        self.dir.write("inputs.txt", lines.as_bytes())?;
         drop(lines);
 
         let mut next = 0;
         while next < inputs.len() {
             self.launches += 1;
-            let results = self.dir.0.join(format!("results-{}.txt", self.launches));
+            let results = self.dir.path.join(format!("results-{}.txt", self.launches));
             let remaining = u32::try_from(inputs.len() - next).unwrap_or(u32::MAX);
             let total = Duration::from_secs(30) + (limit + CASE_MARGIN).saturating_mul(remaining);
-            let spec = Spec::new(self.jdk.javaw(), &self.dir.0, total)
+            let spec = Spec::new(self.jdk.javaw(), &self.dir.path, total)
                 .args([HEAP_LIMIT, STACK])
                 .args(UTF8_OUTPUT)
                 .args(["-cp", &self.classes, "codebench.engine.JudgeRuntime"])
@@ -194,18 +213,15 @@ impl Program<'_> {
             let mut stopped = false;
             let mut setup = None;
             let mut failed = false;
-            let output = thread::scope(|scope| {
+            let output = thread::scope(|scope| -> Result<_, EngineError> {
                 let worker = scope.spawn(|| self.engine.spawn(spec, &child));
                 let mut tail = Tail::new(results.clone());
-                let mut follow = || -> io::Result<()> {
+                let mut follow = || -> Result<(), EngineError> {
                     loop {
                         // Antes de leer: así la última lectura ve todo lo que escribió.
                         let finished = worker.is_finished();
                         for line in tail.lines()? {
-                            let call = parse(&line).ok_or_else(|| {
-                                io::Error::other(self.engine.texts.get("engine.unreadable"))
-                            })?;
-                            let Some(call) = call else {
+                            let Some(call) = parse(&line).ok_or(EngineError::Unreadable)? else {
                                 setup =
                                     Some(line.rsplit('\t').next().unwrap_or_default().to_owned());
                                 break;
@@ -213,7 +229,12 @@ impl Program<'_> {
                             if stopped {
                                 break;
                             }
-                            next = call.index + 1;
+                            // El arnés prueba las entradas en orden. Otra línea la escribió la propia solución, que
+                            // comparte carpeta con este archivo: ya no se sabe qué respondió.
+                            if call.index != next || next == inputs.len() {
+                                return Err(EngineError::Unreadable);
+                            }
+                            next += 1;
                             failed = call.status != CallStatus::Ok;
                             stopped = on_call(call).is_break();
                         }
@@ -230,12 +251,12 @@ impl Program<'_> {
                 if followed.is_err() {
                     child.cancel();
                 }
-                worker
+                let output = worker
                     .join()
-                    .unwrap_or_else(|_| Err(io::Error::other("process")))
-                    .and_then(|output| followed.map(|()| output))
-            });
-            let output = output.map_err(io)?;
+                    .unwrap_or_else(|_| Err(io::Error::other("process")))?;
+                followed?;
+                Ok(output)
+            })?;
             if let Some(message) = setup {
                 return Err(self.no_method(&message));
             }

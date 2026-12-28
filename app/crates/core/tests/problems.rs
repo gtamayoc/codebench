@@ -10,6 +10,7 @@ mod common;
 
 use codebench_core::json::{self, Value};
 use codebench_core::judge::{Judge, JudgeCase, Reference};
+use codebench_core::language::Language;
 use codebench_core::limits::detect;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::problem_file::{self, FetchError};
@@ -170,7 +171,7 @@ fn shared() -> (Session, Judge) {
         limits: detect(&signature, &session.constraints),
         seed: 9,
         reference: Some(Reference {
-            language: "JAVA".into(),
+            language: Language::Java,
             code: "class Solution { /* secreta */ }".into(),
         }),
         fingerprint: String::new(),

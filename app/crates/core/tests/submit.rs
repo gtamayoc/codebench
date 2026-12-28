@@ -166,3 +166,23 @@ fn kotlin_recibe_los_mismos_veredictos() {
     );
     assert_eq!((bad.verdict, bad.passed), (Verdict::WrongAnswer, 9));
 }
+
+/// La solución comparte carpeta con el archivo de resultados y puede escribir en él, a propósito o por error.
+#[test]
+fn un_resultado_que_no_toca_no_da_veredicto_ni_detiene_la_app() {
+    let judge = sums(3);
+    let line = |text: &str| {
+        format!(
+            "try (var out = new java.io.FileOutputStream(\"results-1.txt\", true)) {{ \
+             out.write(\"{text}\\n\".getBytes()); }} catch (java.io.IOException e) {{}} \
+             try {{ Thread.sleep(300); }} catch (InterruptedException e) {{}} {SUM} return s;"
+        )
+    };
+    // Uno que no existe, y dos veces el primero.
+    for forged in [r"99\tOK\t1\t1\t1", r"0\tOK\t1\t1\t1\n0\tOK\t1\t1\t1"] {
+        let result = submit(&line(forged), &judge);
+        assert_eq!(result.verdict, Verdict::InternalError, "{result:?}");
+        assert_eq!(result.message, "Error interno: Resultado ilegible");
+        assert_eq!(result.failed, None);
+    }
+}

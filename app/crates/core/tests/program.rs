@@ -196,7 +196,7 @@ fn quien_recibe_puede_parar_y_el_usuario_cancelar() {
         seen += 1;
         ControlFlow::Break(())
     });
-    assert_eq!((end, seen), (Ok(RunEnd::Stopped), 1));
+    assert_eq!((end.unwrap(), seen), (RunEnd::Stopped, 1));
 
     let start = Instant::now();
     let stop = cancel.clone();
@@ -206,7 +206,7 @@ fn quien_recibe_puede_parar_y_el_usuario_cancelar() {
         }
         ControlFlow::Continue(())
     });
-    assert_eq!(end, Ok(RunEnd::Cancelled));
+    assert_eq!(end.unwrap(), RunEnd::Cancelled);
     assert!(start.elapsed() < Duration::from_secs(10));
 }
 

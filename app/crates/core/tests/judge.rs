@@ -9,6 +9,7 @@
 mod common;
 
 use codebench_core::judge::{self, Judge, JudgeCase, JudgeStore, Reference};
+use codebench_core::language::Language;
 use codebench_core::limits;
 use codebench_core::log::Log;
 use codebench_core::problem::Signature;
@@ -32,7 +33,7 @@ fn sample() -> Judge {
         limits: limits::detect(&signature, "1 <= nums.length <= 9"),
         seed: 7,
         reference: Some(Reference {
-            language: "KOTLIN".into(),
+            language: Language::Kotlin,
             code: "class Solution { /* ñ \" \\ */ }".into(),
         }),
         fingerprint: judge::fingerprint(&signature, "1 <= nums.length <= 9").unwrap(),

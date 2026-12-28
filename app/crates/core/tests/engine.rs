@@ -9,6 +9,7 @@
 mod common;
 
 use std::fs;
+use std::os::windows::fs::OpenOptionsExt;
 use std::time::Duration;
 
 use codebench_core::engine::{
@@ -23,7 +24,7 @@ use common::{
 };
 
 fn language(value: &serde_json::Value) -> Language {
-    Language::from_name(text(value))
+    Language::from_name(text(value)).unwrap()
 }
 
 #[test]
@@ -179,7 +180,7 @@ fn case(input: &str, expected: &str) -> TestCase {
         example: false,
         data: false,
         has_expected: true,
-        language: "JAVA".into(),
+        language: Language::Java,
         provenance: String::new(),
     }
 }
@@ -452,7 +453,7 @@ fn sin_jdk_17_para_kotlin_se_explica_con_el_boton_de_jdk() {
     let jdk = jdk();
     // Las rutas no se abren: el error aparece antes de compilar, así que no hace falta el compilador.
     let kotlinc = codebench_core::tools::Kotlinc {
-        compiler_jar: "kotlin-compiler.jar".into(),
+        lib: "lib".into(),
         stdlib_jar: "kotlin-stdlib.jar".into(),
     };
     let env = Environment {
@@ -520,4 +521,66 @@ fn un_dato_tipado_mal_escrito_no_se_presenta_como_error_interno() {
         "{}",
         report.compile_output
     );
+}
+
+#[test]
+fn una_carpeta_temporal_que_no_se_puede_borrar_queda_en_el_registro() {
+    let temp = Temp::new();
+    let cases = [case("1", "1")];
+    let suite = Suite {
+        source: "class Solution { int f(int x) { return x; } }",
+        class_name: "Solution",
+        method: "f",
+        signature: None,
+        cases: &cases,
+    };
+    let mut held = None;
+    let report = engine_in(&temp).run_all(
+        &suite,
+        RUN_TIMEOUT,
+        java_env(&jdk()),
+        &Cancel::default(),
+        |_| {
+            let folder = fs::read_dir(temp.0.join("runs")).unwrap().next().unwrap();
+            let file = folder.unwrap().path().join("Solution.java");
+            // Abierto sin compartirlo: Windows no deja borrarlo.
+            held.get_or_insert_with(|| {
+                let mut options = fs::OpenOptions::new();
+                options.read(true).share_mode(0).open(file).unwrap()
+            });
+        },
+    );
+    assert_eq!(statuses(&report), [CaseStatus::Passed]);
+    let left = fs::read_dir(temp.0.join("runs")).unwrap().next().unwrap();
+    let left = left.unwrap().path().display().to_string();
+    assert!(temp.log().contains(&left), "{}", temp.log());
+    drop(held);
+}
+
+#[test]
+fn un_nombre_de_clase_que_no_lo_es_no_llega_a_compilar() {
+    let one = signature(&["x"], &["int"], "int", -1);
+    let cases = [case("1", "1")];
+    let jdk = jdk();
+    for class_name in ["1X", "a b", "", "A{}class B", "../A"] {
+        let temp = Temp::new();
+        let engine = engine_in(&temp);
+        let (env, cancel) = (java_env(&jdk), Cancel::default());
+        let ran = engine.run("class A {}", class_name, RUN_TIMEOUT, env, &cancel);
+        assert_eq!(ran.status, Status::InternalError, "{class_name}");
+        assert!(ran.message.contains(class_name), "{}", ran.message);
+        let suite = Suite {
+            source: "class A { int f(int x) { return x; } }",
+            class_name,
+            method: "f",
+            signature: None,
+            cases: &cases,
+        };
+        let report = engine.run_all(&suite, RUN_TIMEOUT, env, &cancel, |_| {});
+        assert!(!report.compiled);
+        assert!(report.compile_output.starts_with("Error interno"));
+        let program = engine.program("class A {}", class_name, "f", &one, env, &cancel);
+        assert!(program.is_err());
+        assert!(!temp.0.join("runs").exists(), "{class_name}");
+    }
 }

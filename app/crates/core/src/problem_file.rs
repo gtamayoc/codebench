@@ -14,7 +14,7 @@ use crate::files::write_atomic;
 use crate::json::{self, Object, Value};
 use crate::judge::{self, FORMAT, Judge, JudgeCase, MAX_TIME_LIMIT_MS, MIN_TIME_LIMIT_MS};
 use crate::limits::{self, Limits};
-use crate::problem::{DataError, Signature, TestCase, optional, required};
+use crate::problem::{self, DataError, Signature, TestCase, optional, required};
 use crate::session::Session;
 use crate::typed::{self, InputError, java_trim};
 
@@ -85,7 +85,7 @@ fn card(session: &Session) -> Object {
     map.insert("formatVersion", 1);
     map.insert("title", &session.name);
     map.insert("method", &session.method);
-    map.insert("language", &session.language);
+    map.insert("language", session.language.name());
     map.insert("statement", &session.statement);
     map.insert("constraints", &session.constraints);
     map.insert("origin", &session.origin);
@@ -190,10 +190,7 @@ fn read_card(map: &Object) -> Result<Session, Error> {
     }
     let mut session = Session::blank(&title);
     session.method = optional(map, "method", "")?;
-    session.language = optional(map, "language", "JAVA")?;
-    if session.language != "JAVA" && session.language != "KOTLIN" {
-        return Err(DataError::Language.into());
-    }
+    session.language = problem::language(map)?;
     session.statement = optional(map, "statement", "")?;
     session.constraints = optional(map, "constraints", "")?;
     session.origin = optional(map, "origin", "")?;

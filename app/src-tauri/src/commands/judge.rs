@@ -148,7 +148,7 @@ pub async fn build_judge(
         let Some(signature) = &session.signature else {
             return Err(problem("judge.noSignature", ""));
         };
-        let tools = Tools::in_language(app, &session, &reference.language);
+        let tools = Tools::in_language(app, &session, reference.language);
         let request = Request {
             class_name: MAIN_CLASS,
             method: session.method.trim(),
@@ -161,7 +161,7 @@ pub async fn build_judge(
             reference,
             reference_limit: REFERENCE_LIMIT,
             own_cases: &session.cases,
-            own_language: &session.language,
+            own_language: session.language,
         };
         let built =
             engine(app).build_judge(&request, tools.environment(), cancel, |done, total| {
@@ -224,7 +224,7 @@ fn failure(app: &App, error: BuildError) -> BuildReply {
             format!("{message}\n\n{input}"),
         ),
         BuildError::Rejected => (texts.get("judge.rejected").to_owned(), String::new()),
-        BuildError::Internal(message) => (message, String::new()),
+        BuildError::Internal(error) => (engine(app).explain(&error), String::new()),
     };
     BuildReply::Failed { message, detail }
 }
@@ -293,7 +293,7 @@ pub async fn submit_solution(
 fn keep(app: &App, session: &Session, result: &Submission) {
     let entry = Entry {
         at: now_ms(),
-        language: session.language.clone(),
+        language: session.language,
         verdict: result.verdict,
         passed: result.passed,
         total: result.total,
@@ -350,7 +350,7 @@ pub fn fill_from_reference(
     let key = |input: &str| {
         let mut hasher = DefaultHasher::new();
         let signature = json::write(&signature.to_json());
-        (&reference.language, &reference.code, &session.method).hash(&mut hasher);
+        (reference.language, &reference.code, &session.method).hash(&mut hasher);
         (signature, input).hash(&mut hasher);
         hasher.finish()
     };
@@ -365,7 +365,7 @@ pub fn fill_from_reference(
     }
     if !asked.is_empty() {
         let inputs: Vec<&str> = asked.iter().map(|&i| cases[i].input.as_str()).collect();
-        let tools = Tools::in_language(app, session, &reference.language);
+        let tools = Tools::in_language(app, session, reference.language);
         let engine = engine(app);
         let program = engine.program(
             &reference.code,
@@ -390,8 +390,7 @@ pub fn fill_from_reference(
             })
         });
         if let Err(error) = ran {
-            app.log
-                .error("La referencia no pudo responder", format!("{error:?}"));
+            app.log.error("La referencia no pudo responder", error);
         }
     }
     for (&i, answer) in &found {

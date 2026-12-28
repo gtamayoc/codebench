@@ -14,6 +14,7 @@ pub mod i18n;
 pub mod json;
 pub mod judge;
 pub mod judge_cases;
+pub mod language;
 pub mod limits;
 pub mod log;
 pub mod markdown;

@@ -1,6 +1,8 @@
 //! Programas auxiliares de cada ejecución, idénticos a los de `Harness.java`:
 //! uno llama al `main` y escribe las métricas; otro llama al método con la entrada de un caso.
 
+use std::fmt::Write as _;
+
 pub const CLASS: &str = "CodeBenchHarness";
 pub const METRICS_FILE: &str = "metrics.txt";
 pub const RESULT_FILE: &str = "result.txt";
@@ -31,10 +33,12 @@ fn java_tests(class_name: &str, method: &str, cases: &[Option<&str>]) -> String 
         "public final class {CLASS} {{\n    static String show(Object o) {{\n        if (o == null) return \"null\";\n        if (!o.getClass().isArray()) return String.valueOf(o);\n        StringBuilder b = new StringBuilder(\"[\");\n        int n = java.lang.reflect.Array.getLength(o);\n        for (int i = 0; i < n; i++) {{\n            if (i > 0) b.append(\", \");\n            b.append(show(java.lang.reflect.Array.get(o, i)));\n        }}\n        return b.append(\"]\").toString();\n    }}\n    public static void main(String[] args) throws Exception {{\n        int idx = Integer.parseInt(args[0]);\n        String out;\n        long start = System.nanoTime();\n        switch (idx) {{\n"
     );
     for (i, input) in cases.iter().enumerate() {
-        out += &match input {
-            None => format!("case {i}: out = \"\"; break;\n"),
-            Some(input) => format!(
-                "            case {i}: out = show(new {class_name}().{method}({input})); break;\n"
+        // Escribir en un `String` no falla.
+        let _ = match input {
+            None => writeln!(out, "case {i}: out = \"\"; break;"),
+            Some(input) => writeln!(
+                out,
+                "            case {i}: out = show(new {class_name}().{method}({input})); break;"
             ),
         };
     }
@@ -48,11 +52,13 @@ fn kotlin_tests(class_name: &str, method: &str, cases: &[Option<&str>]) -> Strin
         "object {CLASS} {{\n    fun show(o: Any?): String = when (o) {{\n        null -> \"null\"\n        is IntArray -> o.joinToString(\", \", \"[\", \"]\")\n        is LongArray -> o.joinToString(\", \", \"[\", \"]\")\n        is DoubleArray -> o.joinToString(\", \", \"[\", \"]\")\n        is BooleanArray -> o.joinToString(\", \", \"[\", \"]\")\n        is Array<*> -> o.joinToString(\", \", \"[\", \"]\") {{ show(it) }}\n        is Collection<*> -> o.joinToString(\", \", \"[\", \"]\") {{ show(it) }}\n        else -> o.toString()\n    }}\n    @JvmStatic\n    fun main(args: Array<String>) {{\n        val idx = args[0].toInt()\n        val start = System.nanoTime()\n        val out: String = when (idx) {{\n"
     );
     for (i, input) in cases.iter().enumerate() {
-        out += &match input {
-            None => format!("{i} -> \"\"\n"),
-            Some(input) => {
-                format!("            {i} -> show({class_name}().{method}({input}))\n")
-            }
+        // Escribir en un `String` no falla.
+        let _ = match input {
+            None => writeln!(out, "{i} -> \"\""),
+            Some(input) => writeln!(
+                out,
+                "            {i} -> show({class_name}().{method}({input}))"
+            ),
         };
     }
     out + &format!(

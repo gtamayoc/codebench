@@ -3,10 +3,12 @@
 
 pub mod build;
 pub mod diagnostics;
+pub mod error;
 pub mod harness;
 pub mod program;
 pub mod submit;
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,8 +17,10 @@ use std::time::Duration;
 use serde::Serialize;
 use uuid::Uuid;
 
+use self::error::EngineError;
 use crate::i18n::{Arg, Texts};
 use crate::json::{self, Object, Value};
+pub use crate::language::Language;
 use crate::log::Log;
 use crate::problem::{ParamKind, Signature, TestCase};
 use crate::process::{self, Cancel, Spec};
@@ -38,30 +42,6 @@ pub const UTF8_OUTPUT: [&str; 4] = [
 ];
 pub(crate) const JAVA_DEFAULT_IMPORTS: &str = "import java.util.*; import java.util.function.*; \
 import java.util.stream.*; import java.io.*; import java.math.*; ";
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Language {
-    Java,
-    Kotlin,
-}
-
-impl Language {
-    /// El nombre guardado; Java si no se reconoce.
-    pub fn from_name(name: &str) -> Self {
-        if name.eq_ignore_ascii_case("KOTLIN") {
-            Language::Kotlin
-        } else {
-            Language::Java
-        }
-    }
-
-    pub fn extension(self) -> &'static str {
-        match self {
-            Language::Java => ".java",
-            Language::Kotlin => ".kt",
-        }
-    }
-}
 
 /// Lo que necesita una ejecución: lenguaje y herramientas instaladas.
 #[derive(Clone, Copy, Debug)]
@@ -165,7 +145,7 @@ pub enum Status {
 }
 
 /// Medido dentro de la JVM; -1 es «no disponible».
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Metrics {
     pub elapsed_nanos: i64,
@@ -293,7 +273,7 @@ pub enum Progress<'a> {
 }
 
 /// Qué se prueba: la clase, el método, su firma (para los casos tipados) y los casos.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Suite<'a> {
     pub source: &'a str,
     pub class_name: &'a str,
@@ -303,18 +283,14 @@ pub struct Suite<'a> {
 }
 
 /// Carpeta temporal de una ejecución; se borra al soltarla.
-struct Workdir(PathBuf);
+struct Workdir {
+    path: PathBuf,
+    log: Log,
+}
 
 impl Workdir {
-    fn create(runs_root: &Path, prefix: &str) -> io::Result<Self> {
-        let folder =
-            std::path::absolute(runs_root)?.join(format!("{prefix}-{}", Uuid::new_v4().simple()));
-        fs::create_dir_all(&folder)?;
-        Ok(Self(folder))
-    }
-
     fn write(&self, name: &str, content: &[u8]) -> io::Result<PathBuf> {
-        let file = self.0.join(name);
+        let file = self.path.join(name);
         if let Some(folder) = file.parent() {
             fs::create_dir_all(folder)?;
         }
@@ -325,11 +301,17 @@ impl Workdir {
 
 impl Drop for Workdir {
     fn drop(&mut self) {
-        // Windows puede tardar un instante en soltar los archivos de un proceso recién cerrado.
-        for _ in 0..5 {
-            if fs::remove_dir_all(&self.0).is_ok() || !self.0.exists() {
+        let mut attempts = 5;
+        while let Err(error) = fs::remove_dir_all(&self.path) {
+            attempts -= 1;
+            if !self.path.exists() {
                 return;
             }
+            if attempts == 0 {
+                let message = format!("No se pudo borrar {}", self.path.display());
+                return self.log.error(&message, error);
+            }
+            // Windows puede tardar un instante en soltar los archivos de un proceso recién cerrado.
             std::thread::sleep(Duration::from_millis(100));
         }
     }
@@ -368,6 +350,7 @@ pub fn node_sources(suite: &Suite, language: Language) -> String {
 }
 
 fn node_classes(source: &str, signature: &Signature, language: Language) -> String {
+    // Escribir en un `String` no falla.
     let mut out = String::new();
     for node in [ParamKind::ListNode, ParamKind::TreeNode] {
         let used = signature.types.contains(&node) || signature.returns == Some(node);
@@ -378,15 +361,16 @@ fn node_classes(source: &str, signature: &Signature, language: Language) -> Stri
         match language {
             Language::Java => {
                 let members = if list { " next;" } else { " left, right;" };
-                out += &format!(
-                    "\nclass {node} {{ public int val; public {node}{members} public {node}(int val) {{ this.val = val; }} }}\n"
+                let _ = writeln!(
+                    out,
+                    "\nclass {node} {{ public int val; public {node}{members} public {node}(int val) {{ this.val = val; }} }}"
                 );
             }
             Language::Kotlin => {
-                out += &format!("\nclass {node}(@JvmField var `val`: Int) {{\n");
+                let _ = writeln!(out, "\nclass {node}(@JvmField var `val`: Int) {{");
                 let members: &[&str] = if list { &["next"] } else { &["left", "right"] };
                 for member in members {
-                    out += &format!("@JvmField var {member}: {node}? = null\n");
+                    let _ = writeln!(out, "@JvmField var {member}: {node}? = null");
                 }
                 out += "}\n";
             }
@@ -419,6 +403,16 @@ pub fn case_file(suite: &Suite, signature: &Signature, arguments: Vec<Value>) ->
     json::write(&data.into())
 }
 
+/// El nombre se escribe en el código que se genera y en nombres de archivo. La regla de Java sirve para Kotlin: lo que
+/// acepta de más, `$`, no abre ni cierra nada; como mucho, no compila.
+fn check_class_name(name: &str) -> Result<(), EngineError> {
+    if is_java_identifier(name) {
+        Ok(())
+    } else {
+        Err(EngineError::ClassName(name.to_owned()))
+    }
+}
+
 fn is_java_identifier(name: &str) -> bool {
     let start = |c: char| c.is_ascii_alphabetic() || c == '_' || c == '$';
     name.starts_with(start) && name.chars().all(|c| start(c) || c.is_ascii_digit())
@@ -445,6 +439,16 @@ impl Engine {
         self.texts
     }
 
+    fn workdir(&self, prefix: &str) -> io::Result<Workdir> {
+        let name = format!("{prefix}-{}", Uuid::new_v4().simple());
+        let path = std::path::absolute(&self.runs_root)?.join(name);
+        fs::create_dir_all(&path)?;
+        Ok(Workdir {
+            path,
+            log: self.log.clone(),
+        })
+    }
+
     fn package_error(&self, source: &str) -> Option<String> {
         declares_package(source).then(|| format!("{}\n", self.texts.get("engine.package")))
     }
@@ -457,9 +461,12 @@ impl Engine {
         messages
     }
 
-    fn internal(&self, error: impl std::fmt::Display) -> String {
-        let error = error.to_string();
-        self.texts.format("error.internal", &[Arg::Text(&error)])
+    /// Lo que se enseña de un fallo. Si es de la app, queda además en el registro.
+    pub fn explain(&self, error: &EngineError) -> String {
+        if !error.is_about_data() {
+            self.log.error("El motor no pudo terminar", error);
+        }
+        error.message(self.texts)
     }
 
     /// Compila `source` como `class_name` y llama a su `main`. Los fallos van en el resultado.
@@ -487,8 +494,9 @@ impl Engine {
             Ok(tools) => tools,
             Err(problem) => return compile_error(problem, 0, &file_name),
         };
-        let attempt = || -> io::Result<Execution> {
-            let dir = Workdir::create(&self.runs_root, "exec")?;
+        let attempt = || -> Result<Execution, EngineError> {
+            check_class_name(class_name)?;
+            let dir = self.workdir("exec")?;
             let kotlin = env.language == Language::Kotlin;
             let harness_name = format!("{}{}", harness::CLASS, env.language.extension());
             let sources = [
@@ -499,7 +507,7 @@ impl Engine {
                 )?,
             ];
             let (ok, messages, compile_nanos) =
-                self.compile(compiler, jdk, kotlinc, &dir.0, &sources, cancel)?;
+                self.compile(compiler, jdk, kotlinc, &dir.path, &sources, cancel)?;
             if cancel.is_cancelled() {
                 return Ok(Execution::new(
                     Status::Stopped,
@@ -514,10 +522,10 @@ impl Engine {
                 ));
             }
             let classes = match kotlinc {
-                Some(kotlinc) => classpath(&[&dir.0, &kotlinc.stdlib_jar]),
-                None => classpath(&[&dir.0]),
+                Some(kotlinc) => classpath(&[&dir.path, &kotlinc.stdlib_jar]),
+                None => classpath(&[&dir.path]),
             };
-            let spec = Spec::new(jdk.javaw(), &dir.0, timeout)
+            let spec = Spec::new(jdk.javaw(), &dir.path, timeout)
                 .args([HEAP_LIMIT])
                 .args(UTF8_OUTPUT)
                 .args(["-cp", &classes, harness::CLASS]);
@@ -538,7 +546,7 @@ impl Engine {
                     .texts
                     .format("engine.timeout", &[Arg::Int(timeout.as_millis() as i64)]);
             } else {
-                execution.metrics = Metrics::read(&dir.0.join(harness::METRICS_FILE));
+                execution.metrics = Metrics::read(&dir.path.join(harness::METRICS_FILE));
                 let inside = u64::try_from(execution.metrics.elapsed_nanos).ok();
                 execution.run_nanos = inside.unwrap_or(output.nanos);
                 execution.jvm_nanos =
@@ -560,7 +568,7 @@ impl Engine {
             Ok(execution)
         };
         attempt()
-            .unwrap_or_else(|error| Execution::new(Status::InternalError, self.internal(error)))
+            .unwrap_or_else(|error| Execution::new(Status::InternalError, self.explain(&error)))
     }
 
     /// Compila una vez y ejecuta los casos, cada uno en su proceso. Al cancelar no empieza los siguientes.
@@ -611,15 +619,14 @@ impl Engine {
             Ok(arguments) => arguments,
             Err(error) => return failed(format!("{error}\n")),
         };
-        let attempt = || -> Result<TestReport, String> {
-            let io = |e: io::Error| e.to_string();
-            let dir = Workdir::create(&self.runs_root, "tests").map_err(io)?;
+        let attempt = || -> Result<TestReport, EngineError> {
+            check_class_name(suite.class_name)?;
+            let dir = self.workdir("tests")?;
             let kotlin = env.language == Language::Kotlin;
             let code = prepare(suite.source, env.language) + &node_sources(suite, env.language);
             for (i, signature, values) in arguments {
                 let content = case_file(suite, signature, values);
-                dir.write(&format!("case-{i}.json"), content.as_bytes())
-                    .map_err(io)?;
+                dir.write(&format!("case-{i}.json"), content.as_bytes())?;
             }
             let inputs: Vec<Option<&str>> = suite
                 .cases
@@ -630,13 +637,11 @@ impl Engine {
             let harness_source =
                 harness::test_source(kotlin, suite.class_name, suite.method, &inputs);
             let sources = [
-                dir.write(&file_name, code.as_bytes()).map_err(io)?,
-                dir.write(&harness_name, harness_source.as_bytes())
-                    .map_err(io)?,
+                dir.write(&file_name, code.as_bytes())?,
+                dir.write(&harness_name, harness_source.as_bytes())?,
             ];
-            let (ok, messages, _) = self
-                .compile(compiler, jdk, kotlinc, &dir.0, &sources, cancel)
-                .map_err(io)?;
+            let (ok, messages, _) =
+                self.compile(compiler, jdk, kotlinc, &dir.path, &sources, cancel)?;
             if cancel.is_cancelled() {
                 return Ok(failed(format!(
                     "{}\n",
@@ -647,7 +652,7 @@ impl Engine {
                 return Ok(failed(self.with_harness_hint(messages)));
             }
             for (name, bytes) in HELPER_CLASSES {
-                dir.write(&format!("helper/{name}"), bytes).map_err(io)?;
+                dir.write(&format!("helper/{name}"), bytes)?;
             }
             let mut results = Vec::new();
             for (index, case) in suite.cases.iter().enumerate() {
@@ -655,18 +660,16 @@ impl Engine {
                     break;
                 }
                 progress(Progress::Started(index));
-                let result = self
-                    .run_case(
-                        jdk,
-                        kotlinc,
-                        &dir.0,
-                        index,
-                        case,
-                        suite.signature,
-                        timeout,
-                        cancel,
-                    )
-                    .map_err(io)?;
+                let result = self.run_case(
+                    jdk,
+                    kotlinc,
+                    &dir.path,
+                    index,
+                    case,
+                    suite.signature,
+                    timeout,
+                    cancel,
+                )?;
                 progress(Progress::Finished(&result));
                 results.push(result);
             }
@@ -677,7 +680,7 @@ impl Engine {
                 results,
             })
         };
-        attempt().unwrap_or_else(|error| failed(format!("{}\n", self.internal(error))))
+        attempt().unwrap_or_else(|error| failed(format!("{}\n", self.explain(&error))))
     }
 
     #[expect(
@@ -792,22 +795,20 @@ impl Engine {
             .args(["-Dfile.encoding=UTF-8"])
             .args(UTF8_OUTPUT);
         spec = match kotlinc {
-            Some(kotlinc) => {
-                let lib = kotlinc.compiler_jar.parent().unwrap_or(dir).join("*");
-                spec.args(kotlin_jvm_arg(compiler))
-                    .args(["-Xmx512m", "-cp"])
-                    .args([lib.as_os_str()])
-                    .args([
-                        "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
-                        "-no-stdlib",
-                        "-no-reflect",
-                        "-jdk-home",
-                    ])
-                    .args([compiler.home.as_os_str()])
-                    .args(kotlin_release_arg(run, compiler))
-                    .args(["-cp"])
-                    .args([kotlinc.stdlib_jar.as_os_str()])
-            }
+            Some(kotlinc) => spec
+                .args(kotlin_jvm_arg(compiler))
+                .args(["-Xmx512m", "-cp"])
+                .args([kotlinc.lib.join("*")])
+                .args([
+                    "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+                    "-no-stdlib",
+                    "-no-reflect",
+                    "-jdk-home",
+                ])
+                .args([compiler.home.as_os_str()])
+                .args(kotlin_release_arg(run, compiler))
+                .args(["-cp"])
+                .args([kotlinc.stdlib_jar.as_os_str()]),
             None => spec.args([
                 "-m",
                 "jdk.compiler/com.sun.tools.javac.Main",

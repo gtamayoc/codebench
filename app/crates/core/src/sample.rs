@@ -6,6 +6,7 @@ use crate::generator::Random;
 use crate::i18n::Texts;
 use crate::judge::{self, DEFAULT_TIME_LIMIT_MS, FORMAT, Judge, JudgeCase, Reference};
 use crate::judge_cases::{DEFAULT_COUNT, Inputs, shares};
+use crate::language::Language;
 use crate::limits;
 use crate::problem::{ParamKind, Signature, TestCase};
 use crate::session::{Session, sample_code};
@@ -45,8 +46,8 @@ pub fn ready(name: &str, texts: Texts) -> (Session, Judge) {
         limits,
         seed: SEED,
         reference: Some(Reference {
-            language: "JAVA".into(),
-            code: sample_code("JAVA").into(),
+            language: Language::Java,
+            code: sample_code(Language::Java).into(),
         }),
         // Sin huella, el ejemplo se daría por anticuado y habría que preparar otra vez sus casos.
         fingerprint: judge::fingerprint(&signature, CONSTRAINTS).unwrap_or_default(),

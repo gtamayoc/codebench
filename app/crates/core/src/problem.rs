@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::json::{Object, Value};
+use crate::language::Language;
 
 /// Tipo de un parámetro o del resultado. El nombre es el de la ficha y el del archivo guardado.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -272,8 +273,7 @@ pub struct TestCase {
     /// La entrada son datos tipados, no código.
     pub data: bool,
     pub has_expected: bool,
-    /// `JAVA` o `KOTLIN`.
-    pub language: String,
+    pub language: Language,
     pub provenance: String,
 }
 
@@ -287,7 +287,7 @@ impl TestCase {
             example: false,
             data: false,
             has_expected: true,
-            language: "JAVA".into(),
+            language: Language::Java,
             provenance: String::new(),
         }
     }
@@ -299,7 +299,7 @@ impl TestCase {
     pub fn from_json(value: &Value) -> Result<Self, DataError> {
         let map = value.as_object().ok_or(DataError::Field("case"))?;
         let flag = |key: &str| map.get(key) == Some(&Value::Bool(true));
-        let case = Self {
+        Ok(Self {
             name: required(map, "name")?,
             input: required(map, "input")?,
             expected: required(map, "expected")?,
@@ -310,13 +310,9 @@ impl TestCase {
             example: flag("example"),
             data: flag("data"),
             has_expected: map.get("hasExpected") != Some(&Value::Bool(false)),
-            language: optional(map, "language", "JAVA")?,
             provenance: optional(map, "provenance", "")?,
-        };
-        if case.language != "JAVA" && case.language != "KOTLIN" {
-            return Err(DataError::Language);
-        }
-        Ok(case)
+            language: language(map)?,
+        })
     }
 
     pub fn to_json(&self) -> Value {
@@ -328,10 +324,15 @@ impl TestCase {
         map.insert("example", self.example);
         map.insert("data", self.data);
         map.insert("hasExpected", self.has_expected);
-        map.insert("language", &self.language);
+        map.insert("language", self.language.name());
         map.insert("provenance", &self.provenance);
         map.into()
     }
+}
+
+/// El lenguaje de un caso, una ficha o una sesión; Java si no lo dice.
+pub(crate) fn language(map: &Object) -> Result<Language, DataError> {
+    Language::from_name(&optional(map, "language", "JAVA")?).ok_or(DataError::Language)
 }
 
 /// Texto obligatorio.

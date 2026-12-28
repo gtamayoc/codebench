@@ -174,12 +174,42 @@ impl Engine {
                 result.message = output;
                 result.diagnostics = diagnostics;
             }
-            Err(ProgramError::Internal(message)) => {
+            Err(ProgramError::Internal(error)) => {
                 result.verdict = Verdict::InternalError;
-                result.message = message;
+                result.failed = None;
+                result.message = self.explain(&error);
             }
             Ok(RunEnd::Finished | RunEnd::Stopped) => {}
         }
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::iter;
+
+    use super::Verdict;
+
+    /// La siguiente variante. Si se añade otra, no compila hasta que esté aquí.
+    fn next(verdict: Verdict) -> Option<Verdict> {
+        match verdict {
+            Verdict::Accepted => Some(Verdict::WrongAnswer),
+            Verdict::WrongAnswer => Some(Verdict::TimeLimit),
+            Verdict::TimeLimit => Some(Verdict::MemoryLimit),
+            Verdict::MemoryLimit => Some(Verdict::RuntimeError),
+            Verdict::RuntimeError => Some(Verdict::CompileError),
+            Verdict::CompileError => Some(Verdict::Stopped),
+            Verdict::Stopped => Some(Verdict::InternalError),
+            Verdict::InternalError => None,
+        }
+    }
+
+    #[test]
+    fn el_nombre_de_cada_veredicto_es_el_que_se_guarda() {
+        for verdict in iter::successors(Some(Verdict::Accepted), |verdict| next(*verdict)) {
+            let saved = serde_json::to_string(&verdict).unwrap();
+            assert_eq!(saved, format!("\"{}\"", verdict.name()));
+        }
     }
 }

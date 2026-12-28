@@ -76,7 +76,7 @@ fn el_codigo_de_ejemplo_se_acepta_y_una_variante_incorrecta_no() {
     assert_eq!(submit(&session.code, java_env(&jdk)), Verdict::Accepted);
     let unsorted = session.code.replace("Arrays.sort(arr);", "");
     assert_eq!(submit(&unsorted, java_env(&jdk)), Verdict::WrongAnswer);
-    let kotlin = sample_code("KOTLIN");
+    let kotlin = sample_code(Language::Kotlin);
     let kotlinc = kotlin_home(&temp);
     let compiler = kotlin_compiler();
     let env = Environment {

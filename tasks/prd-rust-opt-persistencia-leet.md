@@ -70,10 +70,10 @@ Reglas adicionales:
 **Description:** As a mantenedor, I want the problem and session language to be the same closed type as in the engine so that the two cannot disagree.
 
 **Acceptance Criteria:**
-- [ ] Usar el tipo `Language` definido en `motor` (`tasks/prd-rust-opt-motor.md`, US-005). No se crea un segundo tipo.
-- [ ] `problem.rs`, `problem_file.rs` y `session.rs` dejan de comparar el idioma como `String`.
-- [ ] Los ficheros de problema y de sesión existentes (fixtures) se leen igual.
-- [ ] Este cambio no se hace antes que US-005 del motor.
+- [x] Usar el tipo `Language` definido en `motor` (`tasks/prd-rust-opt-motor.md`, US-005). No se crea un segundo tipo.
+- [x] `problem.rs`, `problem_file.rs` y `session.rs` dejan de comparar el idioma como `String`.
+- [x] Los ficheros de problema y de sesión existentes (fixtures) se leen igual.
+- [x] Este cambio no se hace antes que US-005 del motor (se hizo en el mismo commit).
 
 ### US-006: Codificador JSON de `problem_file` sin doble viaje (DOM-14, solo si se toca)
 **Description:** As a mantenedor, I want to know if the serde-to-`json` round trip in `problem_file` costs anything.

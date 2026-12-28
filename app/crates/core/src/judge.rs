@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 
 use crate::files::{data_file, read_text, remove_if_exists, write_atomic};
 use crate::json;
+use crate::language::Language;
 use crate::limits::Limits;
 use crate::log::Log;
 use crate::problem::Signature;
@@ -24,7 +25,7 @@ pub const MAX_TIME_LIMIT_MS: u64 = 15_000;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Reference {
     /// `JAVA` o `KOTLIN`.
-    pub language: String,
+    pub language: Language,
     pub code: String,
 }
 

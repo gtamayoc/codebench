@@ -163,7 +163,7 @@ pub fn new_session(app: State<App>, sample: bool) -> String {
 }
 
 #[tauri::command(async)]
-pub fn sample_of(app: State<App>, language: &str) -> (String, Vec<CaseInput>) {
+pub fn sample_of(app: State<App>, language: Language) -> (String, Vec<CaseInput>) {
     let cases = session::default_cases(language, app.texts);
     let cases = cases
         .iter()
@@ -412,14 +412,13 @@ pub(super) struct Tools {
 
 impl Tools {
     pub(super) fn of(app: &App, session: &Session) -> Self {
-        Self::in_language(app, session, &session.language)
+        Self::in_language(app, session, session.language)
     }
 
     /// La referencia puede estar escrita en otro lenguaje que la solución.
-    pub(super) fn in_language(app: &App, session: &Session, language: &str) -> Self {
+    pub(super) fn in_language(app: &App, session: &Session, language: Language) -> Self {
         let found = jdks(app);
         let (jdk, _) = tools::pick_jdk(&found, session.jdk_home.as_deref());
-        let language = Language::from_name(language);
         let kotlinc = (language == Language::Kotlin)
             .then(|| tools::find_kotlinc(&SystemEnv::current()))
             .flatten();

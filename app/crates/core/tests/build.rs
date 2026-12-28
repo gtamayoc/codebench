@@ -10,6 +10,7 @@ mod common;
 
 use std::time::{Duration, Instant};
 
+use codebench_core::engine::Language;
 use codebench_core::engine::build::{BuildError, Built, Request};
 use codebench_core::engine::submit::Verdict;
 use codebench_core::judge::Reference;
@@ -43,12 +44,12 @@ fn build(
         seed: 11,
         time_limit_ms: 2_000,
         reference: Reference {
-            language: "JAVA".into(),
+            language: Language::Java,
             code: source.into(),
         },
         reference_limit: Duration::from_millis(1_500),
         own_cases: own,
-        own_language: "JAVA",
+        own_language: Language::Java,
     };
     let mut last = 0;
     let built = engine_in(&temp).build_judge(
@@ -136,12 +137,17 @@ fn una_referencia_que_falla_un_caso_propio_no_sirve() {
         (own("Mío", "new int[]{2, 7}, 9", "[0, 1]", false), "[0, 0]"),
     ] {
         let error = build(zero, &signature, TWO_SUM, 20, std::slice::from_ref(&case)).unwrap_err();
-        let expected = BuildError::OwnCase {
-            name: "Mío".into(),
-            expected: case.expected,
-            actual: actual.into(),
-        };
-        assert_eq!(error, expected);
+        match error {
+            BuildError::OwnCase {
+                name,
+                expected,
+                actual: found,
+            } => assert_eq!(
+                (name.as_str(), expected, found.as_str()),
+                ("Mío", case.expected, actual)
+            ),
+            other => panic!("{other:?}"),
+        }
     }
 }
 
@@ -159,10 +165,10 @@ fn los_errores_de_la_referencia_se_explican() {
         }
         other => panic!("{other:?}"),
     }
-    assert_eq!(
+    assert!(matches!(
         build("throw new IllegalArgumentException();"),
         BuildError::Rejected
-    );
+    ));
     assert!(
         matches!(build("return m;"), BuildError::Compile { diagnostics, .. } if diagnostics.len() == 1)
     );
@@ -214,19 +220,50 @@ fn cancelar_o_pedir_mal_no_devuelve_un_juez() {
         seed: 1,
         time_limit_ms: 2_000,
         reference: Reference {
-            language: "JAVA".into(),
+            language: Language::Java,
             code:
                 "class Solution { int f(int n) throws Exception { Thread.sleep(300); return n; } }"
                     .into(),
         },
         reference_limit: Duration::from_millis(1_500),
         own_cases: &[],
-        own_language: "JAVA",
+        own_language: Language::Java,
     };
     let result = engine_in(&temp).build_judge(&request, java_env(&jdk), &cancel, |done, _| {
         if done == 2 {
             stop.cancel();
         }
     });
-    assert_eq!(result.unwrap_err(), BuildError::Cancelled);
+    assert!(matches!(result, Err(BuildError::Cancelled)));
+}
+
+/// Los casos escritos como expresión solo se prueban si la referencia está en el lenguaje de la sesión.
+#[test]
+fn el_lenguaje_de_la_referencia_se_reconoce_en_minusculas() {
+    let one = signature(&["n"], &["int"], "int", -1);
+    let temp = Temp::new();
+    let jdk = jdk();
+    let request = Request {
+        class_name: "Solution",
+        method: "f",
+        signature: &one,
+        constraints: "",
+        limits: detect(&one, ""),
+        count: 20,
+        seed: 1,
+        time_limit_ms: 2_000,
+        reference: serde_json::from_str(
+            r#"{"language":"java","code":"class Solution { int f(int n) { return n; } }"}"#,
+        )
+        .unwrap(),
+        reference_limit: Duration::from_millis(1_500),
+        own_cases: &[own("Mío", "1 + 1", "3", false)],
+        own_language: Language::Java,
+    };
+    let result =
+        engine_in(&temp).build_judge(&request, java_env(&jdk), &Cancel::default(), |_, _| {});
+    assert!(
+        matches!(&result, Err(BuildError::OwnCase { actual, .. }) if actual == "2"),
+        "{result:?}"
+    );
 }

@@ -4,8 +4,9 @@ use std::ops::ControlFlow;
 use std::time::Duration;
 
 use super::diagnostics::Diagnostic;
+use super::error::EngineError;
 use super::program::{Call, CallStatus, Program, ProgramError, RunEnd};
-use super::{CaseStatus, Engine, Environment, RUN_TIMEOUT, Suite};
+use super::{CaseStatus, Engine, Environment, Language, RUN_TIMEOUT, Suite};
 use crate::json;
 use crate::judge::{
     self, FORMAT, Judge, JudgeCase, MAX_TIME_LIMIT_MS, MIN_TIME_LIMIT_MS, Reference,
@@ -39,10 +40,10 @@ pub struct Request<'a> {
     /// Los casos del usuario: la referencia tiene que acertar los que tengan esperado.
     pub own_cases: &'a [TestCase],
     /// Lenguaje de los casos escritos como expresión.
-    pub own_language: &'a str,
+    pub own_language: Language,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug)]
 pub enum BuildError {
     Limits(Invalid),
     Compile {
@@ -63,7 +64,7 @@ pub enum BuildError {
     /// La referencia no aceptó ninguna entrada.
     Rejected,
     Cancelled,
-    Internal(String),
+    Internal(EngineError),
 }
 
 #[derive(Clone, Debug)]
@@ -95,10 +96,9 @@ impl From<Reason> for BuildError {
     }
 }
 
-/// Una firma sin nada que comparar.
 impl From<SignatureError> for BuildError {
     fn from(error: SignatureError) -> Self {
-        Self::Internal(error.to_string())
+        Self::Internal(error.into())
     }
 }
 
@@ -113,13 +113,17 @@ impl From<ProgramError> for BuildError {
                 diagnostics,
             },
             ProgramError::Cancelled => Self::Cancelled,
-            ProgramError::Internal(message) => Self::Internal(message),
+            ProgramError::Internal(error) => Self::Internal(error),
         }
     }
 }
 
 impl Engine {
     /// `env` es el de la referencia. No guarda nada: un fallo deja intacto el juez anterior.
+    ///
+    /// # Errors
+    /// Si los límites, la cantidad o el tiempo no valen, si la referencia no compila, falla un caso del usuario, lanza
+    /// una excepción o rechaza todas las entradas, si se cancela, o si falla el propio motor.
     pub fn build_judge(
         &self,
         request: &Request,
@@ -210,7 +214,7 @@ impl Engine {
             reduced = true;
         }
         let fingerprint = judge::fingerprint(request.signature, request.constraints)
-            .map_err(|error| BuildError::Internal(self.internal(error)))?;
+            .map_err(|error| BuildError::Internal(error.into()))?;
         Ok(Built {
             requested: request.count,
             discarded,

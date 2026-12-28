@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::engine::submit::Verdict;
 use crate::files::{data_file, read_text, remove_if_exists, write_atomic};
+use crate::language::Language;
 use crate::log::Log;
 
 pub const KEPT: usize = 50;
@@ -21,7 +22,7 @@ static CHANGING: Mutex<()> = Mutex::new(());
 pub struct Entry {
     /// Milisegundos desde la época Unix.
     pub at: i64,
-    pub language: String,
+    pub language: Language,
     pub verdict: Verdict,
     pub passed: usize,
     pub total: usize,

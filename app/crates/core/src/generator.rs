@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::engine::{CaseStatus, TestReport};
 use crate::i18n::{Arg, Texts};
+use crate::language::Language;
 use crate::problem::{ParamKind, Signature, TestCase};
 
 pub const MAX_COUNT: i32 = 50;
@@ -277,7 +278,7 @@ pub fn generate(
             example: false,
             data: true,
             has_expected: false,
-            language: "JAVA".into(),
+            language: Language::Java,
             provenance: provenance.clone(),
         }
     });

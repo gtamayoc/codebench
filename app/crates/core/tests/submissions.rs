@@ -9,6 +9,7 @@
 mod common;
 
 use codebench_core::engine::submit::Verdict;
+use codebench_core::language::Language;
 use codebench_core::log::Log;
 use codebench_core::submissions::{Entry, KEPT, SubmissionStore};
 use common::Temp;
@@ -16,7 +17,7 @@ use common::Temp;
 fn entry(at: i64) -> Entry {
     Entry {
         at,
-        language: "JAVA".into(),
+        language: Language::Java,
         verdict: Verdict::WrongAnswer,
         passed: 87,
         total: 145,

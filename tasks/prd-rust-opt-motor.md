@@ -29,93 +29,112 @@ Reglas adicionales:
 - Si toca `app/i18n/` o `crates/core/tests/fixtures/`: regenerar con `tools/GoldenDump.java` (instrucciones en su cabecera) y revisar el diff. Ningún formato en disco cambia sin decisión explícita.
 - Antes de entregar el `.exe` (no por historia): `npm run build:exe` y `tools\e2e.ps1` en un escritorio aparte, sin ratón ni teclado.
 
+## Resultado (28-12-2026)
+
+| Historia | Estado | Qué se hizo |
+| --- | --- | --- |
+| US-001 | Hecha | `Program::run` exige que cada resultado sea el de la entrada que tocaba. Una solución que escribía en `results-1.txt` provocaba un pánico en `submit.rs`; ahora el veredicto es «error interno: resultado ilegible» |
+| US-002 | Hecha | Una carpeta temporal que no se puede borrar queda en el registro. Un `PATH` con una carpeta no Unicode ya no se pierde entero. El `unwrap_or(dir)` ya no existe: `Kotlinc` guarda la carpeta `lib` |
+| US-003 | Hecha | Una prueba compara `name()` con lo que se guarda, y no compila si falta una variante |
+| US-004 | Hecha | `class_name` se valida antes de escribir ningún archivo |
+| US-005 | Hecha | `Language` (`language.rs`) sustituye a los textos en casos, sesiones, fichas, referencias y envíos |
+| US-006 | Hecha | `EngineError` con `thiserror`. Los mensajes son los mismos, y los fallos de la app quedan además en el registro |
+| US-007 | Hecha | `Metrics` (48 bytes) y `Suite` (72) dejan de ser `Copy`. Ningún uso los copiaba |
+| US-008 | Cerrada sin cambio, por medición | Los dos clones de 64 KiB cuestan 21 µs por caso, frente a unos 230 ms del proceso Java |
+| US-009 | Hecha | `writeln!` en `engine/mod.rs` y `harness.rs` |
+| US-010 | Hecha | `# Errors` en `program`, `run` y `build_judge` |
+
+Diferencias con la app Java, a propósito:
+- Una sesión con un lenguaje desconocido se omite y queda en el registro; el archivo no se toca. Java la abre y la ejecuta como Java.
+- Una ficha o un caso con `kotlin` en minúsculas se acepta y se guarda como `KOTLIN`. Java los rechaza.
+
 ## User Stories
 
 ### US-001: Índices de llamada comprobados
 **Description:** As a mantenedor, I want an out-of-range call index to return an error so that a corrupt harness result cannot panic a Tauri command.
 
 **Acceptance Criteria:**
-- [ ] Antes de cambiar, confirmar de dónde llega `call.index` en `engine/build.rs` (`own[call.index]` ~237, `found[call.index]` ~323), `engine/program.rs` (~215) y `engine/submit.rs` (`judge.cases[call.index]` ~113). Anotar la fuente en el mensaje del commit.
-- [ ] Cada indexación queda como `get()` con error descriptivo, o como invariante documentada con un comentario si se demuestra que el índice es válido por construcción.
-- [ ] Prueba roja→verde: un resultado de arnés con índice fuera de rango devuelve error y no provoca pánico.
-- [ ] Las pruebas existentes de `crates/core/tests/engine.rs` y `program.rs` pasan sin cambios.
+- [x] Antes de cambiar, confirmar de dónde llega `call.index`: de `results-N.txt`, que escribe `JudgeRuntime.java` en la misma carpeta en la que corre la solución. Escribe una línea por entrada y en orden.
+- [x] Cada indexación queda como invariante documentada en `Call::index`, que `Program::run` comprueba en un solo sitio.
+- [x] Prueba roja→verde: un resultado con un índice que no existe, o repetido, devuelve error y no provoca pánico.
+- [x] Las pruebas existentes de `crates/core/tests/engine.rs` y `program.rs` pasan. Solo cambia cómo comparan los errores, que ya no son textos.
 
 ### US-002: Fallbacks y limpieza que se registran
 **Description:** As a mantenedor, I want cleanup and fallback failures logged so that a broken temporary folder or PATH is visible in `logs/`.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `engine/mod.rs` el borrado de la carpeta temporal tras 5 intentos y el `unwrap_or(dir)`; y en `tools.rs` el PATH no Unicode que se vacía (ENG-12, ENG-13).
-- [ ] Cada fallo final de limpieza se registra con `Log`, con la ruta y el error.
-- [ ] En `tools.rs`, un PATH no Unicode se registra antes de descartarlo; la lista de JDK detectada no cambia.
-- [ ] Verificación: prueba de que el fallo llega al registro, o inspección documentada si no es reproducible de forma estable en Windows.
+- [x] Confirmar en `engine/mod.rs` el borrado de la carpeta temporal tras 5 intentos y el `unwrap_or(dir)`; y en `tools.rs` el PATH no Unicode que se vacía (ENG-12, ENG-13).
+- [x] Cada fallo final de limpieza se registra con `Log`, con la ruta y el error.
+- [x] En `tools.rs`, un PATH no Unicode no se descarta: se buscan las demás carpetas. Con un PATH normal, la lista de JDK detectada no cambia.
+- [x] Verificación: prueba con un archivo de la carpeta abierto sin compartir, que Windows no deja borrar.
 
 ### US-003: Nombre de veredicto con una sola fuente
 **Description:** As a mantenedor, I want `Verdict::name()` derived from the serde mapping so that the two lists cannot drift apart.
 
 **Acceptance Criteria:**
-- [ ] Confirmar ENG-16 en `engine/submit.rs`: `Verdict::name()` y los `serde` de `Verdict` son dos listas.
-- [ ] Queda una sola fuente, o una prueba que recorre todas las variantes y compara `name()` con la cadena serializada.
-- [ ] El texto guardado en disco no cambia (fixtures de juez y de sesión sin diferencias).
-- [ ] El consumidor de `src-tauri/src/commands/judge.rs` sigue compilando sin cambio de comportamiento (coordinar con `tasks/prd-rust-opt-ipc-leet-juez.md`).
+- [x] Confirmar ENG-16 en `engine/submit.rs`: `Verdict::name()` y los `serde` de `Verdict` son dos listas.
+- [x] Queda una sola fuente, o una prueba que recorre todas las variantes y compara `name()` con la cadena serializada.
+- [x] El texto guardado en disco no cambia (fixtures de juez y de sesión sin diferencias).
+- [x] El consumidor de `src-tauri/src/commands/judge.rs` sigue compilando sin cambio de comportamiento (coordinar con `tasks/prd-rust-opt-ipc-leet-juez.md`).
 
 ### US-004: `class_name` validado como identificador
 **Description:** As a mantenedor, I want the class name validated like the method name so that no unvalidated text is interpolated into harness code.
 
 **Acceptance Criteria:**
-- [ ] Confirmar ENG-17: `method` se valida con `is_java_identifier`; `class_name` no, y se interpola en `engine/mod.rs`, `program.rs` y `harness.rs`.
-- [ ] `class_name` usa la misma validación antes de cualquier interpolación.
-- [ ] Prueba roja→verde: `class_name` = `1X` o `a b` devuelve error sin compilar; `Solution` sigue funcionando.
-- [ ] Para Kotlin, la regla se comprueba con un caso de la suite de Kotlin, o se documenta por qué basta la regla de Java.
+- [x] Confirmar ENG-17: `method` se valida con `is_java_identifier`; `class_name` no, y se interpola en `engine/mod.rs`, `program.rs` y `harness.rs`.
+- [x] `class_name` usa la misma validación antes de cualquier interpolación.
+- [x] Prueba roja→verde: `class_name` = `1X` o `a b` devuelve error sin compilar; `Solution` sigue funcionando.
+- [x] Para Kotlin basta la regla de Java: lo único que acepta de más es `$`, que no abre ni cierra nada en el código generado. Documentado en `check_class_name`.
 
 ### US-005: Idioma como tipo cerrado
 **Description:** As a mantenedor, I want the language to be a closed type so that an unknown language cannot silently run as Java.
 
 **Acceptance Criteria:**
-- [ ] Confirmar ENG-03 y DOM-07: `Language::from_name` en `engine/mod.rs` (~49), y el idioma como `String` en `judge.rs`, `build.rs`, `problem.rs`, `problem_file.rs`, `session.rs`.
-- [ ] Un idioma desconocido devuelve error; deja de caer a Java.
-- [ ] Una sola comparación, sin distinción de mayúsculas en un único sitio. Confirmar antes con `src/codebench/engine/Language.java` cómo escribe la app Java el idioma (ENG-03 tiene confianza media).
-- [ ] Prueba roja→verde: una referencia guardada como `kotlin` en minúsculas no omite los casos de expresión.
-- [ ] El cambio de firma se coordina con `tasks/prd-rust-opt-juez.md` y `tasks/prd-rust-opt-persistencia-leet.md` (mismo commit o posterior a ambos).
+- [x] Confirmar ENG-03 y DOM-07: `Language::from_name` en `engine/mod.rs` (~49), y el idioma como `String` en `judge.rs`, `build.rs`, `problem.rs`, `problem_file.rs`, `session.rs`.
+- [x] Un idioma desconocido devuelve error; deja de caer a Java.
+- [x] Una sola comparación, sin distinción de mayúsculas, en `Language::from_name`. La app Java escribe `JAVA` o `KOTLIN` y compara con `equalsIgnoreCase`.
+- [x] Prueba roja→verde: una referencia guardada en minúsculas no omite los casos de expresión (con `java`, para no depender de `kotlinc`).
+- [x] El cambio de firma abarca el juez y la persistencia de Leet: US-005 de `tasks/prd-rust-opt-persistencia-leet.md` queda hecha en este commit.
 
 ### US-006: Error tipado del motor (BLOQUEADA por DOM-01)
 **Description:** As a mantenedor, I want engine errors typed so that `io::ErrorKind` is not lost (ENG-04).
 
 **Acceptance Criteria:**
-- [ ] No empezar hasta decidir DOM-01 (`docs/RUST_AUDIT_REPORT.md`, sección 5, punto 3).
-- [ ] Cuando se desbloquee: `EngineError` con `thiserror` conserva `io::ErrorKind`, y su `Display` es idéntico al texto actual (goldens de `tools/GoldenDump.java`).
+- [x] No empezar hasta decidir DOM-01. Decidido: errores con tipo por módulo (`tasks/rust-optimizacion-indice.md`, sección 3).
+- [x] `EngineError` conserva el `io::Error` entero, y lo que se enseña no cambia.
 
 ### US-007: `Copy` solo en tipos pequeños
 **Description:** As a mantenedor, I want `Copy` removed from large types so that by-value copies are not hidden (ENG-11).
 
 **Acceptance Criteria:**
-- [ ] Medir `size_of::<Metrics>()` (~48 B) y `size_of::<Suite>()` (~72 B) con un test temporal, y anotar el resultado.
-- [ ] Quitar `Copy` de `Metrics` y `Suite` en `engine/mod.rs` (~169 y ~296) si los usos por valor pasan a referencia (capítulo 1: los `Copy` por encima de 24 B se pasan por referencia).
-- [ ] Sin avisos nuevos de clippy; los tests no cambian de resultado.
+- [x] Medir `size_of::<Metrics>()` (48 B) y `size_of::<Suite>()` (72 B).
+- [x] Quitar `Copy` de `Metrics` y `Suite` en `engine/mod.rs` (~169 y ~296) si los usos por valor pasan a referencia (capítulo 1: los `Copy` por encima de 24 B se pasan por referencia).
+- [x] Sin avisos nuevos de clippy; los tests no cambian de resultado.
 
 ### US-008: Clon de `stdout` medido antes de tocar (ENG-09)
 **Description:** As a mantenedor, I want the cost of the double `stdout` clone measured so that the change is made only if it matters.
 
 **Acceptance Criteria:**
-- [ ] Medir con `--release` el coste de un caso con 64 KiB de salida, antes de cambiar nada.
-- [ ] Si el coste no es medible frente al arranque de la JVM, ENG-09 se cierra como «descartado por medición» en el informe.
-- [ ] Si es medible, se elimina el segundo clon y se vuelve a medir.
-- [ ] La medición queda anotada en `docs/RUST_AUDIT_REPORT.md` (capítulo 3).
+- [x] Medir con `--release` el coste de un caso con 64 KiB de salida, antes de cambiar nada.
+- [x] Si el coste no es medible frente al arranque de la JVM, ENG-09 se cierra como «descartado por medición» en el informe.
+- [ ] Si es medible, se elimina el segundo clon y se vuelve a medir. No lo es.
+- [x] La medición queda anotada en `docs/RUST_AUDIT_REPORT.md` (capítulo 3).
 
 ### US-009: Formato sin asignaciones intermedias (UTL-10, parte del motor)
 **Description:** As a mantenedor, I want harness text built with `write!` so that clippy's `format_push_string` stops reporting it.
 
 **Acceptance Criteria:**
-- [ ] Sustituir en `engine/mod.rs` y `engine/harness.rs` los `push_str(&format!(…))` y `+= &format!(…)` que marca `clippy::format_push_string` por `write!` (`std::fmt::Write`).
-- [ ] `clippy::format_push_string` sin avisos en estos dos ficheros.
-- [ ] `fixtures/harness.json` y `fixtures/diagnostics.json` pasan sin cambios.
+- [x] Sustituir en `engine/mod.rs` y `engine/harness.rs` los `push_str(&format!(…))` y `+= &format!(…)` que marca `clippy::format_push_string` por `write!` (`std::fmt::Write`).
+- [x] `clippy::format_push_string` sin avisos en estos dos ficheros.
+- [x] `fixtures/harness.json` y `fixtures/diagnostics.json` pasan sin cambios.
 
 ### US-010: `# Errors` en las APIs del motor (DOC-01, parte del motor)
 **Description:** As a mantenedor, I want the error contract of engine APIs documented.
 
 **Acceptance Criteria:**
-- [ ] Al inicio de la historia, listar con `cargo clippy -p codebench-core -- -W clippy::missing_errors_doc` las funciones públicas de `engine/` que devuelven `Result`.
-- [ ] Cada una tiene sección `# Errors` con los casos reales de error.
-- [ ] `cargo doc --workspace --no-deps --locked` sin avisos.
+- [x] Al inicio de la historia, listar con `cargo clippy -p codebench-core -- -W clippy::missing_errors_doc` las funciones públicas de `engine/` que devuelven `Result`.
+- [x] Cada una tiene sección `# Errors` con los casos reales de error.
+- [x] `cargo doc --workspace --no-deps --locked` sin avisos.
 
 ## Functional Requirements
 - FR-1: La salida de compilación, los diagnósticos y los veredictos son idénticos a los actuales en todos los fixtures.
@@ -126,7 +145,7 @@ Reglas adicionales:
 ## Non-Goals
 - Reescribir el motor, cambiar los flags de `javac`/`kotlinc` o el orden de búsqueda de JDK.
 - Cambiar textos de `app/i18n/` (solo se usan claves que ya existen).
-- Añadir dependencias.
+- Añadir dependencias (`thiserror` ya estaba en el núcleo).
 - Tocar `process.rs` (está en `tasks/prd-rust-opt-procesos-ffi.md`).
 - Adoptar `clippy::pedantic` en bloque (decisión CFG-08 del informe).
 
@@ -137,12 +156,12 @@ Reglas adicionales:
 - `Language.java` (`src/codebench/engine/`) es la referencia de comportamiento para el idioma.
 
 ## Success Metrics
-- `grep "\[call.index\]"` en las rutas de caso sin indexación sin comprobar.
+- Cada `[call.index]` descansa en la comprobación de `Program::run`.
 - Los fixtures de `crates/core/tests/fixtures/` (harness, diagnostics, generator, typed) sin cambios.
 - Cero avisos de clippy con la política del workspace en `engine/` y `tools.rs`.
 - ENG-09 cerrado con medición (implementado o descartado).
 
 ## Open Questions
-- ¿Cómo escribe la app Java el idioma en `Language.java` (mayúsculas o minúsculas)? Determina la comparación de ENG-03.
-- ¿La regla de identificador de Java basta para `class_name` en Kotlin?
-- ENG-04 (US-006): ¿se planifica después de DOM-01 o solo para `engine/`?
+- Resuelta: `Language.java` escribe el idioma en mayúsculas y lo lee sin distinguirlas.
+- Resuelta: la regla de identificador de Java basta para `class_name` en Kotlin.
+- Resuelta: ENG-04 (US-006) se hizo en este módulo, con DOM-01 decidido.
