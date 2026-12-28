@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # Crates de Rust (workspace en app/).
+  - package-ecosystem: "cargo"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Paquetes npm de la interfaz Svelte (app/package.json).
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Dependencias de la app Java (tools/dependencies/pom.xml).
+  - package-ecosystem: "maven"
+    directory: "/tools/dependencies"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

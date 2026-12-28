@@ -1,0 +1,61 @@
+{
+  "id": "00000000-0000-4000-8000-000000000002",
+  "name": "Sesión nueva",
+  "method": "canMakeArithmeticProgression",
+  "code": "// Solución de ejemplo. La clase debe llamarse Solution.\n// Run ejecuta main; Run All llama al método de la tabla de casos.\nimport java.util.*;\npublic class Solution {\n    public boolean canMakeArithmeticProgression(int[] arr) {\n        Arrays.sort(arr);\n        for (int i = 2; i < arr.length; i++) {\n            if (arr[i] - arr[i - 1] != arr[1] - arr[0]) return false;\n        }\n        return true;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Solution().canMakeArithmeticProgression(new int[]{3, 5, 7, 9}));\n        System.err.println(\"Aviso de prueba por stderr\");\n    }\n}\n",
+  "createdAt": 1797900000000,
+  "updatedAt": 1797900000000,
+  "language": "JAVA",
+  "jdkHome": null,
+  "statement": "",
+  "constraints": "",
+  "origin": "",
+  "notes": "",
+  "cases": [
+    {
+      "id": "caso-java-0",
+      "name": "Progresión 3, 5, 7, 9",
+      "input": "new int[]{3, 5, 7, 9}",
+      "expected": "true",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "JAVA",
+      "provenance": ""
+    },
+    {
+      "id": "caso-java-1",
+      "name": "Sin progresión",
+      "input": "new int[]{1, 2, 4, 8}",
+      "expected": "false",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "JAVA",
+      "provenance": ""
+    },
+    {
+      "id": "caso-java-2",
+      "name": "Valores iguales",
+      "input": "new int[]{5, 5, 5, 5}",
+      "expected": "true",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "JAVA",
+      "provenance": ""
+    },
+    {
+      "id": "caso-java-3",
+      "name": "Descendente",
+      "input": "new int[]{20, 15, 10, 5}",
+      "expected": "true",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "JAVA",
+      "provenance": ""
+    }
+  ],
+  "versions": []
+}

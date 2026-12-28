@@ -1,0 +1,347 @@
+/* Paleta y tipografía de Theme.java. */
+@font-face {
+  font-family: 'CodeBench Sans';
+  src: url('../../../assets/fonts/CodeBenchSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: 'CodeBench Sans';
+  src: url('../../../assets/fonts/CodeBenchSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+}
+
+:root {
+  --background: #191a1c;
+  --surface: #202225;
+  --surface-high: #282b2f;
+  --surface-hover: #303439;
+  --surface-pressed: #373c42;
+  --ghost-hover: #24272b;
+  --outline: #363a3f;
+  --control-border: #828c97;
+  --text: #dadde1;
+  --text-muted: #a8b0b9;
+  --accent: #8a9fb6;
+  --accent-fill: #415973;
+  --accent-hover: #4a627d;
+  --accent-pressed: #384e65;
+  --accent-text: #a4b7cb;
+  --on-accent: #eef0f2;
+  --success: #95b39d;
+  --error: #cb9797;
+  --warning: #baa47e;
+  --success-fill: #25312b;
+  --error-fill: #32282b;
+  --selection: #334052;
+  --disabled-fill: #222428;
+  --disabled-text: #838b94;
+  --ui-font: 'CodeBench Sans', Inter, 'Segoe UI', sans-serif;
+  --mono-font: 'JetBrains Mono', Consolas, monospace;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+}
+
+body {
+  color: var(--text);
+  font: 13px var(--ui-font);
+  user-select: none;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Botones: primario, secundario y detener. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.btn:active {
+  background: var(--surface-pressed);
+}
+
+.btn.primary {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn.primary:active {
+  background: var(--accent-pressed);
+}
+
+.btn.primary:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--background);
+}
+
+.btn.stop {
+  background: var(--surface-high);
+  color: var(--error);
+}
+
+.btn.stop:hover {
+  background: var(--surface-pressed);
+}
+
+.btn.small {
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.btn:disabled {
+  background: transparent;
+  color: var(--disabled-text);
+  cursor: default;
+}
+
+.btn.primary:disabled,
+.btn.stop:disabled {
+  background: var(--disabled-fill);
+}
+
+input[type='text'],
+input[type='number'],
+input[type='search'],
+select,
+textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  background: var(--background);
+  user-select: text;
+}
+
+select {
+  padding: 4px 6px;
+  background: var(--surface-high);
+  border-color: var(--outline);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.mono {
+  font-family: var(--mono-font);
+}
+
+.error-text {
+  color: var(--error);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Vista de Markdown: notas y ficha del problema. Los colores de las notas, si están, mandan. */
+.markdown {
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.markdown p {
+  margin: 4px 0 8px;
+}
+
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 12px 0 6px;
+  color: var(--notes-heading, var(--on-accent));
+}
+
+.markdown h1 {
+  font-size: 22px;
+}
+
+.markdown h2 {
+  font-size: 18px;
+}
+
+.markdown h3 {
+  font-size: 16px;
+}
+
+.markdown h4 {
+  font-size: 14px;
+}
+
+.markdown h5 {
+  font-size: 13px;
+}
+
+.markdown h6 {
+  font-size: 12px;
+}
+
+.markdown a {
+  color: var(--notes-link, var(--accent-text));
+  cursor: pointer;
+}
+
+/* Las casillas llegan como enlaces `task:N` con el texto [ ] o [x]. */
+.markdown a[href^='task:'] {
+  margin-right: 2px;
+  color: var(--notes-caret, var(--accent));
+  font-family: var(--mono-font);
+  text-decoration: none;
+}
+
+.markdown code {
+  background: var(--notes-code, var(--surface-high));
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+
+.markdown pre {
+  overflow-x: auto;
+  margin: 6px 0 10px;
+  padding: 8px 12px;
+  background: var(--notes-code, var(--surface-high));
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.markdown blockquote {
+  margin: 4px 0 8px 18px;
+  color: var(--notes-muted, var(--text-muted));
+}
+
+.markdown :is(ul, ol) {
+  margin: 4px 0 8px;
+  padding-left: 32px;
+}
+
+.markdown li :is(ul, ol) {
+  margin: 0;
+}
+
+.markdown table {
+  margin: 4px 0 8px;
+  border-collapse: collapse;
+}
+
+.markdown :is(th, td) {
+  padding: 3px 8px;
+  border: 1px solid var(--notes-rule, var(--outline));
+  text-align: left;
+}
+
+.markdown hr {
+  border: 0;
+  border-top: 1px solid var(--notes-rule, var(--outline));
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-pressed);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--control-border);
+  background-clip: padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

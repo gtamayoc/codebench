@@ -1,0 +1,109 @@
+{
+  "imports": [
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": "{\n  \"formatVersion\": 1,\n  \"title\": \"T\",\n  \"method\": \"m\",\n  \"language\": \"JAVA\",\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"signature\": {\n    \"names\": [\n      \"n\"\n    ],\n    \"types\": [\n      \"int\"\n    ],\n    \"returns\": \"boolean\",\n    \"observedArgument\": -1\n  },\n  \"examples\": [\n    {\n      \"name\": \"e\",\n      \"input\": \"n = 1\",\n      \"expected\": \"true\",\n      \"example\": true,\n      \"data\": true,\n      \"hasExpected\": true,\n      \"language\": \"JAVA\"\n    }\n  ]\n}\n",
+      "error": null
+    },
+    {
+      "input": "{\"formatVersion\":1.0,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": "{\n  \"formatVersion\": 1,\n  \"title\": \"T\",\n  \"method\": \"m\",\n  \"language\": \"JAVA\",\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"signature\": {\n    \"names\": [\n      \"n\"\n    ],\n    \"types\": [\n      \"int\"\n    ],\n    \"returns\": \"boolean\",\n    \"observedArgument\": -1\n  },\n  \"examples\": [\n    {\n      \"name\": \"e\",\n      \"input\": \"n = 1\",\n      \"expected\": \"true\",\n      \"example\": true,\n      \"data\": true,\n      \"hasExpected\": true,\n      \"language\": \"JAVA\"\n    }\n  ]\n}\n",
+      "error": null
+    },
+    {
+      "input": "{\"formatVersion\":2,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": null,
+      "error": "Unsupported format / formato incompatible"
+    },
+    {
+      "input": "{\"formatVersion\":\"1\",\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": null,
+      "error": "Unsupported format / formato incompatible"
+    },
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"  \",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": null,
+      "error": "Title / título"
+    },
+    {
+      "input": "{\"formatVersion\":1,\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": null,
+      "error": "title"
+    },
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"T\",\"language\":\"SCALA\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": null,
+      "error": "Language / lenguaje"
+    },
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = x\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": null,
+      "error": "n: JSON no válido en la posición 1: valor no válido"
+    },
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[]}",
+      "exported": "{\n  \"formatVersion\": 1,\n  \"title\": \"T\",\n  \"method\": \"m\",\n  \"language\": \"JAVA\",\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"signature\": {\n    \"names\": [\n      \"n\"\n    ],\n    \"types\": [\n      \"int\"\n    ],\n    \"returns\": \"boolean\",\n    \"observedArgument\": -1\n  },\n  \"examples\": []\n}\n",
+      "error": null
+    },
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\"}",
+      "exported": null,
+      "error": "NullPointerException"
+    },
+    {
+      "input": "{\"formatVersion\":1,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"judge\":{\"timeLimitMs\":2000,\"cases\":[{\"input\":\"n = 1\",\"expected\":\"true\"}]},\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
+      "exported": "{\n  \"formatVersion\": 1,\n  \"title\": \"T\",\n  \"method\": \"m\",\n  \"language\": \"JAVA\",\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"signature\": {\n    \"names\": [\n      \"n\"\n    ],\n    \"types\": [\n      \"int\"\n    ],\n    \"returns\": \"boolean\",\n    \"observedArgument\": -1\n  },\n  \"examples\": [\n    {\n      \"name\": \"e\",\n      \"input\": \"n = 1\",\n      \"expected\": \"true\",\n      \"example\": true,\n      \"data\": true,\n      \"hasExpected\": true,\n      \"language\": \"JAVA\"\n    }\n  ]\n}\n",
+      "error": null
+    }
+  ],
+  "urls": [
+    {
+      "url": "https://leetcode.com/problems/two-sum/",
+      "canonical": "https://leetcode.com/problems/two-sum/"
+    },
+    {
+      "url": "  HTTPS://LeetCode.com/problems/two-sum/description/  ",
+      "canonical": "https://leetcode.com/problems/two-sum/"
+    },
+    {
+      "url": "https://leetcode.com/problems/two-sum?envType=x#a",
+      "canonical": "https://leetcode.com/problems/two-sum/"
+    },
+    {
+      "url": "https://leetcode.com:443/problems/a1",
+      "canonical": "https://leetcode.com/problems/a1/"
+    },
+    {
+      "url": "http://leetcode.com/problems/two-sum/",
+      "canonical": null
+    },
+    {
+      "url": "https://user@leetcode.com/problems/two-sum/",
+      "canonical": null
+    },
+    {
+      "url": "https://www.leetcode.com/problems/two-sum/",
+      "canonical": null
+    },
+    {
+      "url": "https://leetcode.com/problems/Two-Sum/",
+      "canonical": null
+    },
+    {
+      "url": "https://leetcode.com/problems/two-sum/solutions/",
+      "canonical": null
+    },
+    {
+      "url": "https://leetcode.com/",
+      "canonical": null
+    },
+    {
+      "url": "leetcode.com/problems/x",
+      "canonical": null
+    },
+    {
+      "url": "https://leetcode.com/problems/a b",
+      "canonical": null
+    }
+  ]
+}

@@ -1,0 +1,1310 @@
+{
+  "revisions": [
+    {
+      "code": "",
+      "revision": "e3b0c442"
+    },
+    {
+      "code": "class Solution {}",
+      "revision": "4e2b740a"
+    },
+    {
+      "code": "// ñ á 😀\r\nclass Solution {}\n",
+      "revision": "b04a357c"
+    }
+  ],
+  "validations": [
+    {
+      "count": 6,
+      "minSize": 2,
+      "maxSize": 20,
+      "minValue": -1000000,
+      "maxValue": 1000000,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": null
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 1,
+      "minValue": 0,
+      "maxValue": 0,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": null
+    },
+    {
+      "count": 50,
+      "minSize": 1000,
+      "maxSize": 1000,
+      "minValue": -1000000000,
+      "maxValue": 1000000000,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": null
+    },
+    {
+      "count": 0,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.count"
+    },
+    {
+      "count": 51,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.count"
+    },
+    {
+      "count": 1,
+      "minSize": 0,
+      "maxSize": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.size"
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 1001,
+      "minValue": 0,
+      "maxValue": 1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.size"
+    },
+    {
+      "count": 1,
+      "minSize": 3,
+      "maxSize": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.order"
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": -1000000001,
+      "maxValue": 1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.value"
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": 0,
+      "maxValue": 1000000001,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.value"
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": 5,
+      "maxValue": 4,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": "gen.error.order"
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": -2147483648,
+      "maxValue": 0,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "error": null
+    },
+    {
+      "count": 1,
+      "minSize": 1,
+      "maxSize": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "kinds": [],
+      "error": "gen.error.kinds"
+    }
+  ],
+  "supported": [
+    {
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "error": null
+    },
+    {
+      "signature": {
+        "names": [
+          "n"
+        ],
+        "types": [
+          "int"
+        ],
+        "returns": "boolean",
+        "observedArgument": -1
+      },
+      "error": null
+    },
+    {
+      "signature": {
+        "names": [
+          "a",
+          "b"
+        ],
+        "types": [
+          "int[]",
+          "int[]"
+        ],
+        "returns": "void",
+        "observedArgument": 0
+      },
+      "error": null
+    },
+    {
+      "signature": {
+        "names": [
+          "s"
+        ],
+        "types": [
+          "String"
+        ],
+        "returns": "int",
+        "observedArgument": -1
+      },
+      "error": "gen.unsupported"
+    },
+    {
+      "signature": {
+        "names": [],
+        "types": [],
+        "returns": "int",
+        "observedArgument": -1
+      },
+      "error": "gen.unsupported"
+    },
+    {
+      "signature": null,
+      "error": "gen.unsupported"
+    }
+  ],
+  "runs": [
+    {
+      "language": "es",
+      "seed": 1,
+      "count": 12,
+      "minSize": 2,
+      "maxSize": 8,
+      "minValue": -20,
+      "maxValue": 20,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Repetidos · semilla 1 #1",
+          "input": "nums = [-19,-19,-19,-4,-4,-19], target = -14",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 1 #2",
+          "input": "nums = [-2,10], target = -6",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 1 #3",
+          "input": "nums = [11,7,0,-16], target = -14",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Repetidos · semilla 1 #4",
+          "input": "nums = [16,16,-2,-2,16,-2,-2,16], target = -9",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Repetidos · semilla 1 #5",
+          "input": "nums = [-12,3,-12,3], target = -14",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 1 #6",
+          "input": "nums = [-20,20,-20,20,20,20,20,-20], target = -12",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 1 #7",
+          "input": "nums = [16,4,-11,-19], target = 6",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 1 #8",
+          "input": "nums = [20,6,-2,-2,-5,-7,-12], target = 0",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla 1 #9",
+          "input": "nums = [-8,-3,0,0,5,17], target = 9",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Repetidos · semilla 1 #10",
+          "input": "nums = [-11,-11,-6,-11], target = 1",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 1 #11",
+          "input": "nums = [-7,4,-7,-13,9,19], target = 6",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 1 #12",
+          "input": "nums = [-20,20], target = -12",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 1 · 2 a 8 elementos · valores de -20 a 20 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 42,
+      "count": 6,
+      "minSize": 2,
+      "maxSize": 20,
+      "minValue": -1000000,
+      "maxValue": 1000000,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Invertidos · semilla 42 #1",
+          "input": "nums = [838656,806745,565804,366447,331098,-72693,-127018,-262434,-382561,-445843,-448504], target = 499813",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 42 · 2 a 20 elementos · valores de -1000000 a 1000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 42 #2",
+          "input": "nums = [-790233,825966,587428,571041,-248720,594350,-822622,-827783], target = -601837",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 42 · 2 a 20 elementos · valores de -1000000 a 1000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 42 #3",
+          "input": "nums = [-466992,-780475,873452,595884,-230465,80655], target = -279490",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 42 · 2 a 20 elementos · valores de -1000000 a 1000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla 42 #4",
+          "input": "nums = [-697937,-641453,-608072,-438856,-85366,-79387,-61955,-54623,654645,667733,731374], target = -26819",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 42 · 2 a 20 elementos · valores de -1000000 a 1000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla 42 #5",
+          "input": "nums = [265740,399717,-369343,143241,-257976,743630,611462,232427,-251281,394498,817230,-607706,618250,255867], target = -73201",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 42 · 2 a 20 elementos · valores de -1000000 a 1000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 42 #6",
+          "input": "nums = [-516157,36485,-604234,497327,-460091,655054,-972686,635112,-873743], target = 788086",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 42 · 2 a 20 elementos · valores de -1000000 a 1000000 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": -7,
+      "count": 8,
+      "minSize": 1,
+      "maxSize": 6,
+      "minValue": -1000000000,
+      "maxValue": 1000000000,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "a",
+          "b"
+        ],
+        "types": [
+          "int[]",
+          "int[]"
+        ],
+        "returns": "void",
+        "observedArgument": 0
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Negativos y positivos · semilla -7 #1",
+          "input": "a = [-326818810,85744653,-148121770,521489638], b = [-827676721,586907404]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla -7 #2",
+          "input": "a = [-984324120,-701698289,-446469932,743045489], b = [-744161799,-601507674]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla -7 #3",
+          "input": "a = [-564015732,-112828694,322962556,620930689], b = [379205938,853736081,940050670]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla -7 #4",
+          "input": "a = [333203063], b = [840903638,16772192,-725259800,-799106051]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla -7 #5",
+          "input": "a = [-767909490,50572024,-611974612,-620414069,174396681], b = [-726101809]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla -7 #6",
+          "input": "a = [-157368146,-797862153], b = [-308336104,-892557480,-197809656,172726599,-261859493]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla -7 #7",
+          "input": "a = [-861442397,-143899163,-97717065,204956266,275347275,866265896], b = [-791499365,-331692970,-315026908,-176002073,81589217]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla -7 #8",
+          "input": "a = [-1000000000,-1000000000,-1000000000,1000000000,1000000000,-1000000000], b = [1000000000,-1000000000,1000000000,1000000000,1000000000,1000000000]",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla -7 · 1 a 6 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 9223372036854775807,
+      "count": 5,
+      "minSize": 1,
+      "maxSize": 1,
+      "minValue": 0,
+      "maxValue": 0,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Extremos · semilla 9223372036854775807 #1",
+          "input": "nums = [0], target = 0",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 9223372036854775807 · 1 a 1 elementos · valores de 0 a 0 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla 9223372036854775807 #2",
+          "input": "nums = [0], target = 0",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 9223372036854775807 · 1 a 1 elementos · valores de 0 a 0 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 9223372036854775807 #3",
+          "input": "nums = [0], target = 0",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 9223372036854775807 · 1 a 1 elementos · valores de 0 a 0 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 9223372036854775807 #4",
+          "input": "nums = [0], target = 0",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 9223372036854775807 · 1 a 1 elementos · valores de 0 a 0 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 9223372036854775807 #5",
+          "input": "nums = [0], target = 0",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 9223372036854775807 · 1 a 1 elementos · valores de 0 a 0 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 0,
+      "count": 6,
+      "minSize": 1,
+      "maxSize": 1,
+      "minValue": -5,
+      "maxValue": 5,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "n"
+        ],
+        "types": [
+          "int"
+        ],
+        "returns": "boolean",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Aleatorios · semilla 0 #1",
+          "input": "n = 4",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 0 · 1 a 1 elementos · valores de -5 a 5 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 0 #2",
+          "input": "n = 2",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 0 · 1 a 1 elementos · valores de -5 a 5 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 0 #3",
+          "input": "n = -4",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 0 · 1 a 1 elementos · valores de -5 a 5 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 0 #4",
+          "input": "n = -2",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 0 · 1 a 1 elementos · valores de -5 a 5 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 0 #5",
+          "input": "n = 1",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 0 · 1 a 1 elementos · valores de -5 a 5 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 0 #6",
+          "input": "n = 4",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 0 · 1 a 1 elementos · valores de -5 a 5 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 99,
+      "count": 4,
+      "minSize": 3,
+      "maxSize": 9,
+      "minValue": 1,
+      "maxValue": 50,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Ordenados · semilla 99 #1",
+          "input": "nums = [13,18,18,18,28,36,39,41,44], target = 45",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de 1 a 50 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla 99 #2",
+          "input": "nums = [8,47,32], target = 27",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de 1 a 50 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 99 #3",
+          "input": "nums = [45,35,17,16,16,7], target = 40",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de 1 a 50 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 99 #4",
+          "input": "nums = [32,13,10], target = 12",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de 1 a 50 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 99,
+      "count": 4,
+      "minSize": 3,
+      "maxSize": 9,
+      "minValue": -50,
+      "maxValue": -1,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Ordenados · semilla 99 #1",
+          "input": "nums = [-38,-33,-33,-33,-23,-15,-12,-10,-7], target = -6",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de -50 a -1 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla 99 #2",
+          "input": "nums = [-43,-4,-19], target = -24",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de -50 a -1 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 99 #3",
+          "input": "nums = [-6,-16,-34,-35,-35,-44], target = -11",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de -50 a -1 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 99 #4",
+          "input": "nums = [-19,-38,-41], target = -39",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 99 · 3 a 9 elementos · valores de -50 a -1 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 2026,
+      "count": 3,
+      "minSize": 2,
+      "maxSize": 10,
+      "minValue": -100,
+      "maxValue": 100,
+      "kinds": [
+        "RANDOM"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Aleatorios · semilla 2026 #1",
+          "input": "nums = [70,58,6,69,-71,69], target = 17",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla 2026 #2",
+          "input": "nums = [43,8,-44,-89,-98,-29], target = 50",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Aleatorios · semilla 2026 #3",
+          "input": "nums = [-50,8,9,-83,-50], target = -48",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 2026,
+      "count": 3,
+      "minSize": 2,
+      "maxSize": 10,
+      "minValue": -100,
+      "maxValue": 100,
+      "kinds": [
+        "SORTED"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Ordenados · semilla 2026 #1",
+          "input": "nums = [-71,6,58,69,69,70], target = 17",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla 2026 #2",
+          "input": "nums = [-98,-89,-44,-29,8,43], target = 50",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Ordenados · semilla 2026 #3",
+          "input": "nums = [-83,-50,-50,8,9], target = -48",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 2026,
+      "count": 3,
+      "minSize": 2,
+      "maxSize": 10,
+      "minValue": -100,
+      "maxValue": 100,
+      "kinds": [
+        "REVERSED"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Invertidos · semilla 2026 #1",
+          "input": "nums = [70,69,69,58,6,-71], target = 17",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 2026 #2",
+          "input": "nums = [43,8,-29,-44,-89,-98], target = 50",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Invertidos · semilla 2026 #3",
+          "input": "nums = [9,8,-50,-50,-83], target = -48",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 2026,
+      "count": 3,
+      "minSize": 2,
+      "maxSize": 10,
+      "minValue": -100,
+      "maxValue": 100,
+      "kinds": [
+        "REPEATED"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Repetidos · semilla 2026 #1",
+          "input": "nums = [-65,-65,22,-65,-65,-65], target = -33",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Repetidos · semilla 2026 #2",
+          "input": "nums = [8,8,8,8,8,-44,-44,8], target = 16",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Repetidos · semilla 2026 #3",
+          "input": "nums = [-57,59,52,52,52,52,52,59,52,-57], target = -72",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 2026,
+      "count": 3,
+      "minSize": 2,
+      "maxSize": 10,
+      "minValue": -100,
+      "maxValue": 100,
+      "kinds": [
+        "SIGNS"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Negativos y positivos · semilla 2026 #1",
+          "input": "nums = [85,-48,80,85,-86,-16], target = -38",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 2026 #2",
+          "input": "nums = [15,-27], target = -29",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Negativos y positivos · semilla 2026 #3",
+          "input": "nums = [26,55,-47,-43], target = 77",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 2026,
+      "count": 3,
+      "minSize": 2,
+      "maxSize": 10,
+      "minValue": -100,
+      "maxValue": 100,
+      "kinds": [
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Extremos · semilla 2026 #1",
+          "input": "nums = [-100,100,-100,100,-100,-100,-100,100,100,-100], target = 69",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 2026 #2",
+          "input": "nums = [100,100,-100,100,-100,100,100,-100,100,100], target = -98",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        },
+        {
+          "name": "Extremos · semilla 2026 #3",
+          "input": "nums = [-100,100], target = 16",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 2026 · 2 a 10 elementos · valores de -100 a 100 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "seed": 5,
+      "count": 1,
+      "minSize": 300,
+      "maxSize": 300,
+      "minValue": -1000000000,
+      "maxValue": 1000000000,
+      "kinds": [
+        "RANDOM"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Aleatorios · semilla 5 #1",
+          "input": "nums = [-823483181,-22190900,-76325571,-102803218,395424687,-444465389,519921656,-561510996,840828024,772111575,-555996796,767757119,-121068826,-214247118,989464005,763001597,-433702121,-504349260,187128559,23697570,-845584973,-919679453,366135175,-98531858,-290895709,-396312312,-749131975,-300516141,384636332,-594956526,-931785932,-613404001,-535329879,-923114171,368085920,166353640,666903847,235051805,301168838,-452307202,405590846,998438650,-48635003,-816770770,715838785,121002445,-13577016,672724278,-634124292,-943388086,-631242043,773436320,-681766219,887727305,159481945,-984290849,148064716,-988236117,552179844,-408709558,286568884,754390667,188982768,-436486825,-970215743,-333094623,540005139,942614387,-862252821,-834782383,668228628,976105377,546303553,-619137721,-944569179,-876751146,-776387198,619856466,-669228249,614338646,525654851,663103307,-277830728,-760381527,-460186290,-707562807,841606222,69316957,-147120848,-110704950,19032136,175416185,939571385,728389106,815533878,107412462,939960981,-323352536,-425031316,868468216,-21079226,-591920736,914265685,444994152,-621986563,-41888650,906120515,561842365,119981880,-533664897,373820573,266931045,-251722426,294491326,-803544319,193261743,518826452,356913152,-186215054,-97067696,-931503134,463536197,223543935,586886751,-875498164,-249023303,-320004956,575786791,-148769148,865069127,31036612,-388472184,-684225444,458644351,172204427,-364435507,-749330623,781220926,449412733,969351141,-197844050,662672971,8299467,-806157753,-725489617,-969172375,-933445673,-220859744,15772796,-746663487,-123374816,572016697,-462536170,57056288,749713442,618175646,-279355059,553563598,927984067,-522233724,532943900,987320382,320433151,186795081,65932860,-776603330,-841130233,-676274502,-100487888,-295452117,483985212,-740302909,-190282783,632834744,-962500760,602433215,658634418,468864478,-385113385,-911949931,939873377,492122459,224204923,731618201,900313417,128754118,500058335,-83530305,418602946,28547885,-262250218,-716115970,893160044,460759760,-358812725,-221073192,-722814788,-501188137,419127699,14855618,95465266,676786667,-782144292,237648511,787510617,-673969253,-955588127,-396149502,-956163910,638070608,312999241,229075102,-63040745,650435766,-61786665,-478862986,-404043046,-185126408,502256526,-319065037,933186167,-417168974,439312512,-64158452,-495960083,-469029981,-591226742,-935499811,-34623198,-50127220,-929974047,-921431919,-204474364,531984689,325022548,-453914523,948534436,-179767486,-239128770,-27207927,-62402054,416646613,503204328,901852335,477362415,-399293499,-17908266,949090962,262074461,-29980389,-784213195,859982027,716303522,-8666316,-866395249,856274536,-372764534,-62226335,-812248536,34278642,-547700812,588585425,44934545,383476873,793153935,280558193,-497894962,-886734373,-963168982,425688684,936693613,-592727240,487088895,447540870,580220462,-531162176,443806605,239145405,-304825933,777881344,-364494932,-291826451,338569379,848531916,-830146698,750511140,811611812,-541481507,-260719519,-918751359,-876591199,315477133,203580904,-247505576,-162313561,431961928,-131334489,900307642,-475015517,-899910311], target = -209622801",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generado · semilla 5 · 300 a 300 elementos · valores de -1000000000 a 1000000000 · referencia Referencia · revisión fc95fec8"
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "seed": 1,
+      "count": 6,
+      "minSize": 2,
+      "maxSize": 8,
+      "minValue": -20,
+      "maxValue": 20,
+      "kinds": [
+        "RANDOM",
+        "SORTED",
+        "REVERSED",
+        "REPEATED",
+        "SIGNS",
+        "EXTREME"
+      ],
+      "signature": {
+        "names": [
+          "nums",
+          "target"
+        ],
+        "types": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int[]",
+        "observedArgument": -1
+      },
+      "referenceName": "Referencia",
+      "referenceCode": "class Solution { }\n",
+      "cases": [
+        {
+          "name": "Repeated · seed 1 #1",
+          "input": "nums = [-19,-19,-19,-4,-4,-19], target = -14",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generated · seed 1 · 2 to 8 items · values from -20 to 20 · reference Referencia · revision fc95fec8"
+        },
+        {
+          "name": "Negative and positive · seed 1 #2",
+          "input": "nums = [-2,10], target = -6",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generated · seed 1 · 2 to 8 items · values from -20 to 20 · reference Referencia · revision fc95fec8"
+        },
+        {
+          "name": "Reversed · seed 1 #3",
+          "input": "nums = [11,7,0,-16], target = -14",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generated · seed 1 · 2 to 8 items · values from -20 to 20 · reference Referencia · revision fc95fec8"
+        },
+        {
+          "name": "Repeated · seed 1 #4",
+          "input": "nums = [16,16,-2,-2,16,-2,-2,16], target = -9",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generated · seed 1 · 2 to 8 items · values from -20 to 20 · reference Referencia · revision fc95fec8"
+        },
+        {
+          "name": "Repeated · seed 1 #5",
+          "input": "nums = [-12,3,-12,3], target = -14",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generated · seed 1 · 2 to 8 items · values from -20 to 20 · reference Referencia · revision fc95fec8"
+        },
+        {
+          "name": "Extreme · seed 1 #6",
+          "input": "nums = [-20,20,-20,20,20,20,20,-20], target = -12",
+          "expected": "",
+          "data": true,
+          "hasExpected": false,
+          "provenance": "Generated · seed 1 · 2 to 8 items · values from -20 to 20 · reference Referencia · revision fc95fec8"
+        }
+      ]
+    }
+  ]
+}

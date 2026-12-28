@@ -1,0 +1,191 @@
+//! JDK, `kotlinc` y Python instalados en el equipo.
+
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use crate::process::{self, Cancel, Spec};
+
+/// Variables de entorno que deciden dónde se busca.
+#[derive(Clone, Debug, Default)]
+pub struct SystemEnv {
+    pub path: String,
+    pub java_home: Option<String>,
+    pub kotlin_home: Option<String>,
+}
+
+impl SystemEnv {
+    pub fn current() -> Self {
+        let set = |name: &str| env::var(name).ok().filter(|v| !v.trim().is_empty());
+        Self {
+            path: env::var("PATH").unwrap_or_default(),
+            java_home: set("JAVA_HOME"),
+            kotlin_home: set("KOTLIN_HOME"),
+        }
+    }
+
+    fn path_entries(&self) -> impl Iterator<Item = PathBuf> {
+        self.path
+            .split(';')
+            .map(|entry| entry.trim().trim_matches('"'))
+            .filter(|entry| !entry.is_empty())
+            .map(PathBuf::from)
+    }
+}
+
+/// Un JDK: su carpeta y la versión de su archivo `release` (`?` si no la dice).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Jdk {
+    pub home: PathBuf,
+    pub version: String,
+}
+
+impl Jdk {
+    pub fn is_jdk(home: &Path) -> bool {
+        home.join("bin").join("javac.exe").is_file() && home.join("bin").join("java.exe").is_file()
+    }
+
+    pub fn at(home: &Path) -> Option<Self> {
+        if !Self::is_jdk(home) {
+            return None;
+        }
+        let version = fs::read_to_string(home.join("release"))
+            .ok()
+            .and_then(|release| {
+                let (_, rest) = release.split_once("JAVA_VERSION=\"")?;
+                Some(rest.split_once('"')?.0.to_owned())
+            });
+        Some(Self {
+            home: home.to_path_buf(),
+            version: version.unwrap_or_else(|| "?".into()),
+        })
+    }
+
+    pub fn javac(&self) -> PathBuf {
+        self.home.join("bin").join("javac.exe")
+    }
+
+    /// `javaw` no abre ventanas de consola; `java` si no existe.
+    pub fn javaw(&self) -> PathBuf {
+        let javaw = self.home.join("bin").join("javaw.exe");
+        if javaw.is_file() {
+            javaw
+        } else {
+            self.home.join("bin").join("java.exe")
+        }
+    }
+
+    fn key(&self) -> String {
+        crate::onli_state::project_key(&self.home.to_string_lossy())
+    }
+}
+
+/// Los JDK en orden de preferencia: `PATH`, `JAVA_HOME` y las carpetas añadidas
+/// (que pueden ser un JDK o contener varios). El primero es el predeterminado.
+pub fn find_jdks(env: &SystemEnv, extra_folders: &[String]) -> Vec<Jdk> {
+    let mut found: Vec<Jdk> = Vec::new();
+    let mut add = |home: &Path| {
+        if let Some(jdk) = Jdk::at(home)
+            && !found.iter().any(|other| other.key() == jdk.key())
+        {
+            found.push(jdk);
+        }
+    };
+    for entry in env.path_entries() {
+        let is_bin = entry
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("bin"));
+        if is_bin && let Some(home) = entry.parent() {
+            add(home);
+        }
+    }
+    if let Some(home) = &env.java_home {
+        add(Path::new(home.trim()));
+    }
+    for folder in extra_folders.iter().map(Path::new) {
+        if Jdk::is_jdk(folder) {
+            add(folder);
+            continue;
+        }
+        let Ok(entries) = fs::read_dir(folder) else {
+            continue;
+        };
+        let mut children: Vec<PathBuf> = entries.filter_map(Result::ok).map(|e| e.path()).collect();
+        children.sort();
+        children.iter().for_each(|child| add(child));
+    }
+    found
+}
+
+/// El JDK de una sesión. Si ya no está, el predeterminado; el segundo valor avisa de ello.
+pub fn pick_jdk<'a>(jdks: &'a [Jdk], wanted: Option<&str>) -> (Option<&'a Jdk>, bool) {
+    let Some(wanted) = wanted else {
+        return (jdks.first(), false);
+    };
+    let key = crate::onli_state::project_key(wanted);
+    match jdks.iter().find(|jdk| jdk.key() == key) {
+        Some(jdk) => (Some(jdk), false),
+        None => (jdks.first(), true),
+    }
+}
+
+/// `javac` y `java` para OnliCode: primero `JAVA_HOME` y después `PATH`.
+pub fn find_onlicode_java(env: &SystemEnv) -> Option<(PathBuf, PathBuf)> {
+    let find = |name: &str| {
+        let home = env
+            .java_home
+            .iter()
+            .map(|home| Path::new(home.trim()).join("bin"));
+        home.chain(env.path_entries())
+            .map(|folder| folder.join(name))
+            .find(|file| file.is_file())
+    };
+    Some((find("javac.exe")?, find("java.exe")?))
+}
+
+/// Compilador de Kotlin instalado.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Kotlinc {
+    pub compiler_jar: PathBuf,
+    pub stdlib_jar: PathBuf,
+}
+
+impl Kotlinc {
+    pub fn at(home: &Path) -> Option<Self> {
+        let jar = |name: &str| Some(home.join("lib").join(name)).filter(|jar| jar.is_file());
+        Some(Self {
+            compiler_jar: jar("kotlin-compiler.jar")?,
+            stdlib_jar: jar("kotlin-stdlib.jar")?,
+        })
+    }
+}
+
+/// `KOTLIN_HOME` y después el `kotlinc` del `PATH`.
+pub fn find_kotlinc(env: &SystemEnv) -> Option<Kotlinc> {
+    let from_home = env
+        .kotlin_home
+        .as_ref()
+        .and_then(|home| Kotlinc::at(Path::new(home.trim())));
+    from_home.or_else(|| {
+        env.path_entries()
+            .filter(|folder| {
+                folder.join("kotlinc.bat").is_file() || folder.join("kotlinc").is_file()
+            })
+            .find_map(|folder| Kotlinc::at(folder.parent()?))
+    })
+}
+
+/// El primero de `python3`, `python` y `py` que responde. Los accesos vacíos de Microsoft Store fallan y se saltan.
+pub fn find_python(env: &SystemEnv) -> Option<PathBuf> {
+    ["python3", "python", "py"].into_iter().find_map(|name| {
+        env.path_entries()
+            .map(|folder| folder.join(format!("{name}.exe")))
+            .find(|file| file.exists() && answers(file))
+    })
+}
+
+fn answers(program: &Path) -> bool {
+    let spec = Spec::new(program, env::temp_dir(), Duration::from_secs(5)).args(["--version"]);
+    process::run(&spec, &Cancel::default()).is_ok_and(|output| output.exit_code == 0)
+}

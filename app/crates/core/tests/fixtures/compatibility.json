@@ -1,0 +1,117 @@
+{
+  "sessions": [
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"createdAt\":1,\"updatedAt\":2,\"cases\":[],\"versions\":[]}",
+      "rewritten": "{\n  \"id\": \"x\",\n  \"name\": \"n\",\n  \"method\": \"m\",\n  \"code\": \"c\",\n  \"createdAt\": 1,\n  \"updatedAt\": 2,\n  \"language\": \"JAVA\",\n  \"jdkHome\": null,\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"notes\": \"\",\n  \"cases\": [],\n  \"versions\": []\n}\n"
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"createdAt\":1,\"updatedAt\":2,\"cases\":[],\"versions\":[],\"desconocida\":1,\"language\":\"KOTLIN\"}",
+      "rewritten": "{\n  \"id\": \"x\",\n  \"name\": \"n\",\n  \"method\": \"m\",\n  \"code\": \"c\",\n  \"createdAt\": 1,\n  \"updatedAt\": 2,\n  \"language\": \"KOTLIN\",\n  \"jdkHome\": null,\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"notes\": \"\",\n  \"cases\": [],\n  \"versions\": []\n}\n"
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"createdAt\":1,\"updatedAt\":2,\"cases\":[{\"name\":\"a\",\"input\":\"1\",\"expected\":\"1\",\"id\":\"i\"}],\"versions\":[]}",
+      "rewritten": "{\n  \"id\": \"x\",\n  \"name\": \"n\",\n  \"method\": \"m\",\n  \"code\": \"c\",\n  \"createdAt\": 1,\n  \"updatedAt\": 2,\n  \"language\": \"JAVA\",\n  \"jdkHome\": null,\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"notes\": \"\",\n  \"cases\": [\n    {\n      \"id\": \"i\",\n      \"name\": \"a\",\n      \"input\": \"1\",\n      \"expected\": \"1\",\n      \"example\": false,\n      \"data\": false,\n      \"hasExpected\": true,\n      \"language\": \"JAVA\",\n      \"provenance\": \"\"\n    }\n  ],\n  \"versions\": []\n}\n"
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"createdAt\":1.9,\"updatedAt\":2,\"cases\":[],\"versions\":[]}",
+      "rewritten": "{\n  \"id\": \"x\",\n  \"name\": \"n\",\n  \"method\": \"m\",\n  \"code\": \"c\",\n  \"createdAt\": 1,\n  \"updatedAt\": 2,\n  \"language\": \"JAVA\",\n  \"jdkHome\": null,\n  \"statement\": \"\",\n  \"constraints\": \"\",\n  \"origin\": \"\",\n  \"notes\": \"\",\n  \"cases\": [],\n  \"versions\": []\n}\n"
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"updatedAt\":2,\"cases\":[],\"versions\":[]}",
+      "rewritten": null
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"createdAt\":1,\"updatedAt\":2,\"versions\":[]}",
+      "rewritten": null
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"n\",\"method\":\"m\",\"code\":\"c\",\"createdAt\":1,\"updatedAt\":2,\"cases\":[{\"name\":\"a\",\"input\":\"1\"}],\"versions\":[]}",
+      "rewritten": null
+    },
+    {
+      "input": "no es json",
+      "rewritten": null
+    }
+  ],
+  "states": [
+    {
+      "input": "{}",
+      "cleanExit": false,
+      "lastSessionId": null
+    },
+    {
+      "input": "{\"cleanExit\":false}",
+      "cleanExit": false,
+      "lastSessionId": null
+    },
+    {
+      "input": "{\"cleanExit\":\"false\",\"lastSessionId\":\"a\"}",
+      "cleanExit": false,
+      "lastSessionId": "a"
+    },
+    {
+      "input": "{\"cleanExit\":true,\"lastSessionId\":null}",
+      "cleanExit": true,
+      "lastSessionId": null
+    },
+    {
+      "input": "[]",
+      "cleanExit": true,
+      "lastSessionId": null
+    },
+    {
+      "input": "{\"lastSessionId\":1}",
+      "cleanExit": true,
+      "lastSessionId": null
+    },
+    {
+      "input": "",
+      "cleanExit": true,
+      "lastSessionId": null
+    }
+  ],
+  "configs": [
+    {
+      "input": "{}",
+      "rewritten": "{\n  \"language\": \"es\",\n  \"theme\": \"dark\",\n  \"editorFontSize\": 13,\n  \"tabSize\": 4,\n  \"wordWrap\": false,\n  \"extraJdkFolders\": []\n}\n"
+    },
+    {
+      "input": "{\"language\":\"fr\",\"theme\":\"azul\",\"editorFontSize\":100,\"tabSize\":1}",
+      "rewritten": "{\n  \"language\": \"es\",\n  \"theme\": \"dark\",\n  \"editorFontSize\": 32,\n  \"tabSize\": 2,\n  \"wordWrap\": false,\n  \"extraJdkFolders\": []\n}\n"
+    },
+    {
+      "input": "{\"editorFontSize\":7.9,\"tabSize\":\"4\",\"wordWrap\":\"true\",\"extraJdkFolders\":[\"C:\\\\a\"]}",
+      "rewritten": "{\n  \"language\": \"es\",\n  \"theme\": \"dark\",\n  \"editorFontSize\": 8,\n  \"tabSize\": 4,\n  \"wordWrap\": false,\n  \"extraJdkFolders\": [\n    \"C:\\\\a\"\n  ]\n}\n"
+    },
+    {
+      "input": "{\"language\":\"en\",\"theme\":\"light\",\"sobra\":1}",
+      "rewritten": "{\n  \"language\": \"en\",\n  \"theme\": \"light\",\n  \"editorFontSize\": 13,\n  \"tabSize\": 4,\n  \"wordWrap\": false,\n  \"extraJdkFolders\": []\n}\n"
+    },
+    {
+      "input": "roto",
+      "rewritten": "{\n  \"language\": \"es\",\n  \"theme\": \"dark\",\n  \"editorFontSize\": 13,\n  \"tabSize\": 4,\n  \"wordWrap\": false,\n  \"extraJdkFolders\": []\n}\n"
+    }
+  ],
+  "onlicode": [
+    {
+      "input": "{}",
+      "rewritten": "{\n  \"lastMode\": \"leet\",\n  \"lastProjectPath\": null,\n  \"activeFile\": null,\n  \"cursorPosition\": 0,\n  \"notesLight\": false,\n  \"notesEditorFont\": null,\n  \"notesViewFont\": null,\n  \"recentProjects\": [],\n  \"projectPanels\": {}\n}\n"
+    },
+    {
+      "input": "{\"lastMode\":\"otro\",\"explorerVisible\":false,\"cursorPosition\":2.7,\"notesEditorFont\":3}",
+      "rewritten": "{\n  \"lastMode\": \"otro\",\n  \"lastProjectPath\": null,\n  \"activeFile\": null,\n  \"cursorPosition\": 2,\n  \"notesLight\": false,\n  \"notesEditorFont\": null,\n  \"notesViewFont\": null,\n  \"recentProjects\": [],\n  \"projectPanels\": {}\n}\n"
+    },
+    {
+      "input": "{\"recentProjects\":[{\"name\":\"a\"},{\"name\":\"b\",\"path\":\"C:\\\\b\"},7],\"projectPanels\":{\"c:\\\\z\":{},\"c:\\\\a\":{\"explorer\":false,\"notes\":\"true\"},\"mal\":1}}",
+      "rewritten": "{\n  \"lastMode\": \"leet\",\n  \"lastProjectPath\": null,\n  \"activeFile\": null,\n  \"cursorPosition\": 0,\n  \"notesLight\": false,\n  \"notesEditorFont\": null,\n  \"notesViewFont\": null,\n  \"recentProjects\": [\n    {\n      \"name\": \"b\",\n      \"path\": \"C:\\\\b\"\n    }\n  ],\n  \"projectPanels\": {\n    \"c:\\\\z\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\a\": {\n      \"explorer\": false,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    }\n  }\n}\n"
+    },
+    {
+      "input": "{\"lastProjectPath\":5}",
+      "rewritten": "{\n  \"lastMode\": \"leet\",\n  \"lastProjectPath\": null,\n  \"activeFile\": null,\n  \"cursorPosition\": 0,\n  \"notesLight\": false,\n  \"notesEditorFont\": null,\n  \"notesViewFont\": null,\n  \"recentProjects\": [],\n  \"projectPanels\": {}\n}\n"
+    },
+    {
+      "input": "roto",
+      "rewritten": "{\n  \"lastMode\": \"leet\",\n  \"lastProjectPath\": null,\n  \"activeFile\": null,\n  \"cursorPosition\": 0,\n  \"notesLight\": false,\n  \"notesEditorFont\": null,\n  \"notesViewFont\": null,\n  \"recentProjects\": [],\n  \"projectPanels\": {}\n}\n"
+    }
+  ]
+}

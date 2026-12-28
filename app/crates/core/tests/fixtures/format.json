@@ -1,0 +1,192 @@
+[
+  {
+    "language": "es",
+    "key": "engine.timeout",
+    "args": [
+      5000
+    ],
+    "result": "Tiempo agotado (5,000 ms)"
+  },
+  {
+    "language": "es",
+    "key": "engine.timeout",
+    "args": [
+      30000
+    ],
+    "result": "Tiempo agotado (30,000 ms)"
+  },
+  {
+    "language": "es",
+    "key": "engine.timeout",
+    "args": [
+      999
+    ],
+    "result": "Tiempo agotado (999 ms)"
+  },
+  {
+    "language": "es",
+    "key": "engine.runtimeError",
+    "args": [
+      -1073741510,
+      ""
+    ],
+    "result": "Error en ejecución (código -1,073,741,510)"
+  },
+  {
+    "language": "es",
+    "key": "engine.runtimeError",
+    "args": [
+      1,
+      " · x"
+    ],
+    "result": "Error en ejecución (código 1) · x"
+  },
+  {
+    "language": "es",
+    "key": "engine.ok",
+    "args": [
+      ""
+    ],
+    "result": "Ejecución correcta"
+  },
+  {
+    "language": "es",
+    "key": "onlicode.finished",
+    "args": [
+      1234567
+    ],
+    "result": "Terminado en 1,234,567 ms"
+  },
+  {
+    "language": "es",
+    "key": "compare.progress",
+    "args": [
+      "v{1}",
+      1,
+      3
+    ],
+    "result": "Ejecutando v{1} (1/3)…"
+  },
+  {
+    "language": "es",
+    "key": "tests.passed",
+    "args": [
+      1000,
+      1200
+    ],
+    "result": "Aprobados 1,000/1,200"
+  },
+  {
+    "language": "es",
+    "key": "engine.invalidMethod",
+    "args": [
+      "a'b {0}"
+    ],
+    "result": "Nombre de método no válido: 'a'b {0}'."
+  },
+  {
+    "language": "es",
+    "key": "gen.caseName",
+    "args": [
+      "Aleatorio",
+      "1234567",
+      "1000"
+    ],
+    "result": "Aleatorio · semilla 1234567 #1000"
+  },
+  {
+    "language": "en",
+    "key": "engine.timeout",
+    "args": [
+      5000
+    ],
+    "result": "Timed out (5,000 ms)"
+  },
+  {
+    "language": "en",
+    "key": "engine.timeout",
+    "args": [
+      30000
+    ],
+    "result": "Timed out (30,000 ms)"
+  },
+  {
+    "language": "en",
+    "key": "engine.timeout",
+    "args": [
+      999
+    ],
+    "result": "Timed out (999 ms)"
+  },
+  {
+    "language": "en",
+    "key": "engine.runtimeError",
+    "args": [
+      -1073741510,
+      ""
+    ],
+    "result": "Runtime error (exit code -1,073,741,510)"
+  },
+  {
+    "language": "en",
+    "key": "engine.runtimeError",
+    "args": [
+      1,
+      " · x"
+    ],
+    "result": "Runtime error (exit code 1) · x"
+  },
+  {
+    "language": "en",
+    "key": "engine.ok",
+    "args": [
+      ""
+    ],
+    "result": "Run successful"
+  },
+  {
+    "language": "en",
+    "key": "onlicode.finished",
+    "args": [
+      1234567
+    ],
+    "result": "Finished in 1,234,567 ms"
+  },
+  {
+    "language": "en",
+    "key": "compare.progress",
+    "args": [
+      "v{1}",
+      1,
+      3
+    ],
+    "result": "Running v{1} (1/3)…"
+  },
+  {
+    "language": "en",
+    "key": "tests.passed",
+    "args": [
+      1000,
+      1200
+    ],
+    "result": "Passed 1,000/1,200"
+  },
+  {
+    "language": "en",
+    "key": "engine.invalidMethod",
+    "args": [
+      "a'b {0}"
+    ],
+    "result": "Invalid method name: 'a'b {0}'."
+  },
+  {
+    "language": "en",
+    "key": "gen.caseName",
+    "args": [
+      "Aleatorio",
+      "1234567",
+      "1000"
+    ],
+    "result": "Aleatorio · seed 1234567 #1000"
+  }
+]

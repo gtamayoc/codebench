@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar una vulnerabilidad de seguridad
+    url: https://github.com/gtamayoc/codebench/security/advisories/new
+    about: No abras un issue público para vulnerabilidades. Usa el reporte privado.
+  - name: Guía de uso y documentación
+    url: https://github.com/gtamayoc/codebench/tree/main/docs
+    about: Consulta primero la guía de uso y la documentación antes de abrir un issue.

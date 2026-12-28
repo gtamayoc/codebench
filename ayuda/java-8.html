@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Java 8 (LTS)</title>
+</head>
+<body>
+<h1>Java 8 (LTS)</h1>
+<p>Java 8 trajo las expresiones lambda, la API de streams, <code>Optional</code>, la API de fecha y hora <code>java.time</code> y los métodos por defecto en interfaces. Los ejemplos de esta página compilan con <code>--release 8</code>.</p>
+
+<h2>Expresiones lambda y streams</h2>
+<p>Una lambda es una función escrita en línea. Un stream procesa una colección en una cadena de pasos: filtrar, transformar y recoger el resultado.</p>
+<pre class="ejemplo" data-release="8">import java.util.*;
+import java.util.stream.*;
+public class Ejemplo {
+    public static void main(String[] args) {
+        List&lt;String&gt; nombres = Arrays.asList("ana", "luis", "eva", "marta");
+        List&lt;String&gt; largos = nombres.stream()
+                .filter(n -&gt; n.length() &gt; 3)
+                .map(String::toUpperCase)
+                .collect(Collectors.toList());
+        System.out.println(largos);
+    }
+}</pre>
+<pre class="salida">[LUIS, MARTA]</pre>
+
+<h2>Optional</h2>
+<p><code>Optional</code> representa un valor que puede no existir, sin usar <code>null</code>.</p>
+<pre class="ejemplo" data-release="8">import java.util.*;
+public class Ejemplo {
+    public static void main(String[] args) {
+        Optional&lt;String&gt; primero = Optional.of("hola");
+        Optional&lt;String&gt; vacio = Optional.empty();
+        System.out.println(primero.map(s -&gt; s + "!").orElse("sin valor"));
+        System.out.println(vacio.map(s -&gt; s + "!").orElse("sin valor"));
+    }
+}</pre>
+<pre class="salida">hola!
+sin valor</pre>
+
+<h2>java.time</h2>
+<p>La API <code>java.time</code> reemplaza a <code>Date</code> y <code>Calendar</code> para fechas y horas.</p>
+<pre class="ejemplo" data-release="8">import java.time.*;
+public class Ejemplo {
+    public static void main(String[] args) {
+        LocalDate fecha = LocalDate.of(2024, 2, 28);
+        System.out.println(fecha.plusDays(2));
+        System.out.println(fecha.getDayOfWeek());
+    }
+}</pre>
+<pre class="salida">2024-03-01
+WEDNESDAY</pre>
+
+<h2>Métodos por defecto en interfaces</h2>
+<p>Una interfaz puede dar una implementación por defecto a un método. Las clases que la implementan lo heredan.</p>
+<pre class="ejemplo" data-release="8">interface Saludo {
+    String nombre();
+    default String saludar() {
+        return "Hola, " + nombre();
+    }
+}
+public class Ejemplo {
+    public static void main(String[] args) {
+        Saludo s = () -&gt; "Ana";
+        System.out.println(s.saludar());
+    }
+}</pre>
+<pre class="salida">Hola, Ana</pre>
+
+<h2>Probar estos ejemplos</h2>
+<p>En CodeBench, cambie el nombre de la clase a <code>Solution</code>. Los ejemplos también funcionan con cualquier JDK 11 o superior.</p>
+</body>
+</html>

@@ -1,0 +1,459 @@
+//! El motor de Leet: textos generados contra los fixtures de Java y ejecuciones reales con el JDK instalado.
+
+mod common;
+
+use std::fs;
+use std::time::Duration;
+
+use codebench_core::engine::{
+    self, CaseStatus, Engine, Environment, Language, Progress, RUN_TIMEOUT, Status, Suite,
+    diagnostics, harness,
+};
+use codebench_core::i18n::Texts;
+use codebench_core::json;
+use codebench_core::problem::{Signature, TestCase};
+use codebench_core::process::Cancel;
+use common::{Temp, cases, engine_in, fixture, java_env, jdk, kotlin_home, signature, text};
+
+fn language(value: &serde_json::Value) -> Language {
+    Language::from_name(text(value))
+}
+
+#[test]
+fn el_arnes_es_identico_al_de_java() {
+    for entry in cases("harness.json", "languages") {
+        let language = language(&entry["language"]);
+        let kotlin = language == Language::Kotlin;
+        assert_eq!(
+            format!("{}{}", harness::CLASS, language.extension()),
+            text(&entry["fileName"])
+        );
+        assert_eq!(
+            harness::run_source(kotlin, "Solution"),
+            text(&entry["runSource"])
+        );
+        for tests in entry["tests"].as_array().unwrap() {
+            let inputs: Vec<Option<&str>> = tests["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| (!c["data"].as_bool().unwrap()).then(|| text(&c["input"])))
+                .collect();
+            let source = harness::test_source(kotlin, "Solution", text(&tests["method"]), &inputs);
+            assert_eq!(source, text(&tests["source"]));
+        }
+    }
+}
+
+#[test]
+fn los_imports_y_el_paquete_se_tratan_como_en_java() {
+    for case in cases("harness.json", "sources") {
+        let source = text(&case["source"]);
+        assert_eq!(
+            engine::prepare(source, Language::Java),
+            text(&case["preparedJava"])
+        );
+        assert_eq!(
+            engine::prepare(source, Language::Kotlin),
+            text(&case["preparedKotlin"])
+        );
+        let rejected = !text(&case["packageError"]).is_empty();
+        let execution = Engine::new(Temp::new().0.clone(), Texts::new("es")).run(
+            source,
+            "Solution",
+            RUN_TIMEOUT,
+            Environment {
+                language: Language::Java,
+                jdk: None,
+                kotlinc: None,
+            },
+            &Cancel::default(),
+        );
+        assert_eq!(execution.status, Status::CompileError);
+        assert_eq!(
+            execution.compile_output.contains("package"),
+            rejected,
+            "{source:?}"
+        );
+    }
+}
+
+#[test]
+fn los_diagnosticos_son_los_de_java() {
+    let all: serde_json::Value = serde_json::from_str(&fixture("diagnostics.json")).unwrap();
+    for case in all.as_array().unwrap() {
+        let found = diagnostics::errors_for(text(&case["output"]), text(&case["fileName"]));
+        assert_eq!(
+            serde_json::to_value(found).unwrap(),
+            case["errors"],
+            "{case}"
+        );
+    }
+}
+
+fn run_main(source: &str, timeout: Duration) -> engine::Execution {
+    let temp = Temp::new();
+    let jdk = jdk();
+    let env = Environment {
+        language: Language::Java,
+        jdk: Some(&jdk),
+        kotlinc: None,
+    };
+    let execution = engine_in(&temp).run(source, "Solution", timeout, env, &Cancel::default());
+    // No quedan carpetas temporales.
+    assert_eq!(fs::read_dir(temp.0.join("runs")).unwrap().count(), 0);
+    execution
+}
+
+fn solution(body: &str) -> String {
+    format!(
+        "public class Solution {{\n    public static void main(String[] args) {{\n        {body}\n    }}\n}}\n"
+    )
+}
+
+#[test]
+fn ejecuta_main_y_mide() {
+    let body =
+        r#"System.out.println(new ArrayList<>(List.of("ñ", "á"))); System.err.println("aviso");"#;
+    let execution = run_main(&solution(body), RUN_TIMEOUT);
+    assert_eq!(execution.status, Status::Ok, "{execution:?}");
+    assert_eq!(execution.stdout.trim(), "[ñ, á]");
+    assert_eq!(execution.stderr.trim(), "aviso");
+    assert!(execution.metrics.elapsed_nanos > 0 && execution.metrics.heap_max_bytes > 0);
+    assert!(execution.run_nanos > 0 && execution.jvm_nanos > 0 && execution.compile_nanos > 0);
+    assert_eq!(execution.message, "Ejecución correcta");
+}
+
+#[test]
+fn un_error_de_compilacion_indica_la_linea() {
+    let execution = run_main(&solution("int x = \"ñ\";"), RUN_TIMEOUT);
+    assert_eq!(execution.status, Status::CompileError);
+    assert_eq!(execution.diagnostics.len(), 1, "{execution:?}");
+    assert_eq!(execution.diagnostics[0].line, 3);
+    assert!(
+        execution
+            .compile_output
+            .starts_with("Solution.java:3: error"),
+        "{}",
+        execution.compile_output
+    );
+}
+
+#[test]
+fn una_excepcion_es_un_error_en_ejecucion() {
+    let execution = run_main(
+        &solution("throw new IllegalStateException(\"falló\");"),
+        RUN_TIMEOUT,
+    );
+    assert_eq!(execution.status, Status::RuntimeError);
+    assert_eq!(execution.exit_code, 1);
+    assert!(
+        execution.stderr.contains("IllegalStateException: falló"),
+        "{}",
+        execution.stderr
+    );
+}
+
+#[test]
+fn un_bucle_infinito_agota_el_tiempo() {
+    let execution = run_main(&solution("while (true) {}"), Duration::from_millis(1_500));
+    assert_eq!(execution.status, Status::Timeout, "{execution:?}");
+    assert_eq!(execution.message, "Tiempo agotado (1,500 ms)");
+}
+
+fn case(input: &str, expected: &str) -> TestCase {
+    TestCase {
+        id: input.into(),
+        name: input.into(),
+        input: input.into(),
+        expected: expected.into(),
+        example: false,
+        data: false,
+        has_expected: true,
+        language: "JAVA".into(),
+        provenance: String::new(),
+    }
+}
+
+fn data_case(input: &str, expected: &str) -> TestCase {
+    TestCase {
+        data: true,
+        ..case(input, expected)
+    }
+}
+
+fn statuses(report: &engine::TestReport) -> Vec<CaseStatus> {
+    report.results.iter().map(|r| r.status).collect()
+}
+
+fn run_suite(env: Environment, suite: &Suite, timeout: Duration) -> engine::TestReport {
+    let temp = Temp::new();
+    let mut started = Vec::new();
+    let mut finished = 0;
+    let report =
+        engine_in(&temp).run_all(
+            suite,
+            timeout,
+            env,
+            &Cancel::default(),
+            |progress| match progress {
+                Progress::Started(i) => started.push(i),
+                Progress::Finished(_) => finished += 1,
+            },
+        );
+    assert_eq!(started.len(), report.results.len());
+    assert_eq!(finished, report.results.len());
+    report
+}
+
+#[test]
+fn cada_caso_tiene_su_resultado() {
+    let source = "public class Solution {\n    public int f(int x) {\n        if (x == 2) throw new RuntimeException(\"dos\");\n        System.out.println(\"x=\" + x);\n        while (x == 3) {}\n        return x * 10;\n    }\n}\n";
+    let mut without_expected = case("4", "40");
+    without_expected.has_expected = false;
+    let cases = [
+        case("1", " 10 "),
+        case("1", "11"),
+        case("2", "0"),
+        case("3", "0"),
+        without_expected,
+    ];
+    let suite = Suite {
+        source,
+        class_name: "Solution",
+        method: "f",
+        signature: None,
+        cases: &cases,
+    };
+    let jdk = jdk();
+    let report = run_suite(java_env(&jdk), &suite, Duration::from_millis(2_000));
+    use CaseStatus::{Error, Failed, Passed, Timeout};
+    assert!(report.compiled, "{}", report.compile_output);
+    assert_eq!(statuses(&report), [Passed, Failed, Error, Timeout, Failed]);
+    assert_eq!(report.results[1].actual, "10");
+    // Lo impreso acompaña a cada caso, también al que no termina.
+    let printed: Vec<&str> = report.results.iter().map(|r| r.stdout.trim()).collect();
+    assert_eq!(printed, ["x=1", "x=1", "", "x=3", "x=4"]);
+    assert!(
+        report.results[2].message.contains("dos"),
+        "{}",
+        report.results[2].message
+    );
+    assert!(report.results[0].run_nanos > 0 && report.results[0].heap_used_bytes > 0);
+}
+
+#[test]
+fn los_casos_tipados_convierten_nodos_y_miran_el_argumento_observado() {
+    let source = "public class Solution {\n    public ListNode reverse(ListNode head) {\n        ListNode previous = null;\n        while (head != null) { ListNode next = head.next; head.next = previous; previous = head; head = next; }\n        return previous;\n    }\n}\n";
+    let jdk = jdk();
+    let reverse = signature(&["head"], &["ListNode"], "ListNode", -1);
+    let cases = [
+        data_case("head = [1,2,3]", "[3,2,1]"),
+        data_case("head = []", "[]"),
+        data_case("head = [1]", "[2]"),
+    ];
+    let suite = Suite {
+        source,
+        class_name: "Solution",
+        method: "reverse",
+        signature: Some(&reverse),
+        cases: &cases,
+    };
+    let report = run_suite(java_env(&jdk), &suite, RUN_TIMEOUT);
+    use CaseStatus::{Failed, Passed};
+    assert_eq!(statuses(&report), [Passed, Passed, Failed], "{report:?}");
+
+    let sort = signature(&["nums"], &["int[]"], "void", 0);
+    let cases = [data_case("nums = [3,1,2]", "[1,2,3]")];
+    let suite = Suite {
+        source: "public class Solution { public void sort(int[] nums) { Arrays.sort(nums); } }",
+        method: "sort",
+        signature: Some(&sort),
+        cases: &cases,
+        ..suite
+    };
+    let report = run_suite(java_env(&jdk), &suite, RUN_TIMEOUT);
+    assert_eq!(statuses(&report), [Passed], "{report:?}");
+}
+
+#[test]
+fn una_entrada_no_valida_no_llega_a_compilar() {
+    let one = signature(&["n"], &["int"], "int", -1);
+    let cases = [data_case("n = System.exit(1)", "1")];
+    let suite = Suite {
+        source: "class Solution {}",
+        class_name: "Solution",
+        method: "f",
+        signature: Some(&one),
+        cases: &cases,
+    };
+    let jdk = jdk();
+    let report = run_suite(java_env(&jdk), &suite, RUN_TIMEOUT);
+    assert!(!report.compiled);
+    assert!(
+        report.compile_output.contains("JSON no válido"),
+        "{}",
+        report.compile_output
+    );
+}
+
+#[test]
+fn las_clases_de_nodo_y_los_archivos_de_caso_son_los_de_java() {
+    for entry in cases("harness.json", "languages") {
+        let language = language(&entry["language"]);
+        for tests in entry["tests"].as_array().unwrap() {
+            let method = text(&tests["method"]);
+            let parse = |value: &serde_json::Value| {
+                Signature::from_json(&json::parse(&value.to_string()).unwrap()).unwrap()
+            };
+            let typed: Vec<TestCase> = tests["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| {
+                    let case = case(text(&c["input"]), text(&c["expected"]));
+                    TestCase {
+                        data: c["data"].as_bool().unwrap(),
+                        ..case
+                    }
+                })
+                .collect();
+            let signature = tests["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["data"].as_bool().unwrap())
+                .map(|c| parse(&c["signature"]));
+            for (key, source) in [
+                ("nodeSources", "class Solution {}"),
+                ("nodeSourcesWithOwnListNode", "class ListNode {}"),
+            ] {
+                let suite = Suite {
+                    source,
+                    class_name: "Solution",
+                    method,
+                    signature: signature.as_ref(),
+                    cases: &typed,
+                };
+                assert_eq!(
+                    engine::node_sources(&suite, language),
+                    text(&tests[key]),
+                    "{key}"
+                );
+            }
+            for file in tests["caseFiles"].as_array().unwrap() {
+                let case = &tests["cases"][file["index"].as_u64().unwrap() as usize];
+                let suite = Suite {
+                    source: "",
+                    class_name: "Solution",
+                    method,
+                    signature: None,
+                    cases: &typed,
+                };
+                let signature = parse(&case["signature"]);
+                let values =
+                    codebench_core::typed::arguments(&signature, text(&case["input"])).unwrap();
+                assert_eq!(
+                    engine::case_file(&suite, &signature, values),
+                    text(&file["content"])
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn kotlin_compila_ejecuta_y_prueba() {
+    let temp = Temp::new();
+    let kotlinc = kotlin_home(&temp);
+    let jdk = jdk();
+    let env = Environment {
+        language: Language::Kotlin,
+        jdk: Some(&jdk),
+        kotlinc: Some(&kotlinc),
+    };
+    let source = "class Solution {\n    fun sum(nums: IntArray): Int = nums.sum()\n}\n\nfun main(args: Array<String>) {\n    println(\"año \" + Solution().sum(intArrayOf(1, 2)))\n}\n";
+    let execution = engine_in(&temp).run(source, "Solution", RUN_TIMEOUT, env, &Cancel::default());
+    assert_eq!(execution.status, Status::Ok, "{execution:?}");
+    assert_eq!(execution.stdout.trim(), "año 3");
+    assert!(execution.metrics.elapsed_nanos > 0);
+
+    let one = signature(&["nums"], &["int[]"], "int", -1);
+    let cases = [
+        case("intArrayOf(2, 3)", "5"),
+        data_case("nums = [4,4]", "8"),
+    ];
+    let suite = Suite {
+        source,
+        class_name: "Solution",
+        method: "sum",
+        signature: Some(&one),
+        cases: &cases,
+    };
+    let report = run_suite(env, &suite, RUN_TIMEOUT);
+    assert_eq!(
+        statuses(&report),
+        [CaseStatus::Passed, CaseStatus::Passed],
+        "{report:?}"
+    );
+
+    let broken = engine_in(&temp).run(
+        "fun main() {\n    val x: Int = \"a\"\n}\n",
+        "Solution",
+        RUN_TIMEOUT,
+        env,
+        &Cancel::default(),
+    );
+    assert_eq!(broken.status, Status::CompileError);
+    assert_eq!(
+        broken.diagnostics.first().map(|d| d.line),
+        Some(2),
+        "{broken:?}"
+    );
+}
+
+#[test]
+fn sin_kotlinc_se_explica_como_instalarlo() {
+    let jdk = jdk();
+    let env = Environment {
+        language: Language::Kotlin,
+        jdk: Some(&jdk),
+        kotlinc: None,
+    };
+    let temp = Temp::new();
+    let execution = engine_in(&temp).run(
+        "fun main() {}",
+        "Solution",
+        RUN_TIMEOUT,
+        env,
+        &Cancel::default(),
+    );
+    assert!(
+        execution.compile_output.contains("KOTLIN_HOME"),
+        "{}",
+        execution.compile_output
+    );
+}
+
+#[test]
+fn detener_no_empieza_los_casos_siguientes() {
+    let cases = [case("1", "1"), case("2", "2")];
+    let suite = Suite {
+        source: "public class Solution { public int f(int x) { return x; } }",
+        class_name: "Solution",
+        method: "f",
+        signature: None,
+        cases: &cases,
+    };
+    let jdk = jdk();
+    let temp = Temp::new();
+    let cancel = Cancel::default();
+    let stop = cancel.clone();
+    let report =
+        engine_in(&temp).run_all(&suite, RUN_TIMEOUT, java_env(&jdk), &cancel, |progress| {
+            if matches!(progress, Progress::Finished(_)) {
+                stop.cancel();
+            }
+        });
+    assert_eq!(report.results.len(), 1);
+}

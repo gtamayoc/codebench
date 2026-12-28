@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Java 14 a 17</title>
+</head>
+<body>
+<h1>Java 14 a 17</h1>
+<p>Entre Java 14 y 17 se hicieron estándar el <code>switch</code> como expresión, los bloques de texto, los records, <code>instanceof</code> con patrón y las clases selladas. Cada sección indica la versión en que la función se volvió estándar y compila con esa versión.</p>
+
+<h2>switch como expresión (Java 14)</h2>
+<p>El <code>switch</code> puede devolver un valor. Con <code>-&gt;</code> no hace falta <code>break</code>.</p>
+<pre class="ejemplo" data-release="14">public class Ejemplo {
+    public static void main(String[] args) {
+        int dia = 3;
+        String tipo = switch (dia) {
+            case 1, 7 -&gt; "fin de semana";
+            case 2, 3, 4, 5, 6 -&gt; "laborable";
+            default -&gt; "desconocido";
+        };
+        System.out.println(tipo);
+    }
+}</pre>
+<pre class="salida">laborable</pre>
+
+<h2>Bloques de texto (Java 15)</h2>
+<p>Un bloque de texto empieza con <code>"""</code> y permite escribir varias líneas sin secuencias de escape. La sangría se calcula a partir de la línea de cierre.</p>
+<pre class="ejemplo" data-release="15">public class Ejemplo {
+    public static void main(String[] args) {
+        String json = """
+                {
+                  "nombre": "CodeBench"
+                }
+                """;
+        System.out.print(json);
+    }
+}</pre>
+<pre class="salida">{
+  "nombre": "CodeBench"
+}</pre>
+
+<h2>Records (Java 16)</h2>
+<p>Un record declara una clase de datos inmutable. El compilador genera el constructor, los accesores y <code>toString</code>, <code>equals</code> y <code>hashCode</code>.</p>
+<pre class="ejemplo" data-release="16">public class Ejemplo {
+    record Punto(int x, int y) {
+        int suma() {
+            return x + y;
+        }
+    }
+    public static void main(String[] args) {
+        Punto p = new Punto(2, 5);
+        System.out.println(p);
+        System.out.println(p.suma());
+    }
+}</pre>
+<pre class="salida">Punto[x=2, y=5]
+7</pre>
+
+<h2>instanceof con patrón (Java 16)</h2>
+<p>Al comprobar el tipo con <code>instanceof</code> se declara la variable en la misma expresión.</p>
+<pre class="ejemplo" data-release="16">public class Ejemplo {
+    public static void main(String[] args) {
+        Object o = "texto de prueba";
+        if (o instanceof String s &amp;&amp; s.length() &gt; 5) {
+            System.out.println(s.toUpperCase());
+        }
+    }
+}</pre>
+<pre class="salida">TEXTO DE PRUEBA</pre>
+
+<h2>Stream.toList (Java 16)</h2>
+<p><code>Stream.toList()</code> devuelve una lista inmutable sin usar <code>Collectors</code>.</p>
+<pre class="ejemplo" data-release="16">import java.util.stream.Stream;
+public class Ejemplo {
+    public static void main(String[] args) {
+        System.out.println(Stream.of(1, 2, 3).map(x -&gt; x * 10).toList());
+    }
+}</pre>
+<pre class="salida">[10, 20, 30]</pre>
+
+<h2>Clases selladas (Java 17)</h2>
+<p>Una clase sellada indica qué subtipos puede tener (<code>permits</code>). Así el compilador conoce todos los casos posibles.</p>
+<pre class="ejemplo" data-release="17">public class Ejemplo {
+    sealed interface Forma permits Circulo, Cuadrado {}
+    record Circulo(double radio) implements Forma {}
+    record Cuadrado(double lado) implements Forma {}
+
+    static double area(Forma f) {
+        if (f instanceof Circulo c) {
+            return Math.PI * c.radio() * c.radio();
+        }
+        return ((Cuadrado) f).lado() * ((Cuadrado) f).lado();
+    }
+    public static void main(String[] args) {
+        System.out.println(area(new Cuadrado(3)));
+        System.out.println(Math.round(area(new Circulo(1)) * 100) / 100.0);
+    }
+}</pre>
+<pre class="salida">9.0
+3.14</pre>
+</body>
+</html>

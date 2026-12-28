@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Leet: resultados y paneles</title>
+</head>
+<body>
+<h1>Leet: resultados y paneles</h1>
+<p>En el modo Leet se escribe una solución, se prueba con tus casos y se envía para saber si cumple con el problema completo.</p>
+
+<h2>Ejecutar y Enviar</h2>
+<table>
+<tr><th>Botón</th><th>Qué prueba</th><th>Qué dice</th></tr>
+<tr><td><strong>Ejecutar</strong> (Ctrl+Enter)</td><td>Tus casos, los de la pestaña «Casos de prueba»</td><td>Lo esperado, lo obtenido y lo que imprimió la solución en cada uno</td></tr>
+<tr><td><strong>Enviar</strong> (Ctrl+Shift+Enter)</td><td>Los casos juez: muchos, ocultos y algunos muy grandes</td><td>Un veredicto y el primer caso que falla</td></tr>
+</table>
+<p>Mientras algo se ejecuta, el botón que lo empezó pasa a ser <strong>Detener</strong>. Un envío detenido no da veredicto ni se guarda.</p>
+
+<h2>Preparar el juez</h2>
+<p>LeetCode no publica sus casos ocultos, así que CodeBench los crea en tu equipo. Pulsa <strong>⋯</strong> y <strong>Preparar juez</strong>:</p>
+<ol>
+<li>Revisa los <strong>límites</strong> de cada parámetro. Salen de las restricciones del enunciado; los que no se pudieron leer dicen «Sin confirmar».</li>
+<li>Elige la <strong>solución de referencia</strong>: el editor, una versión guardada u otro código que pegues, en Java o Kotlin. Debe ser correcta, aunque sea lenta, porque ella calcula la respuesta de cada caso. Antes se comprueba con tus casos.</li>
+<li>Pulsa <strong>Crear casos</strong>.</li>
+</ol>
+<ul>
+<li>Si el problema promete algo sobre la entrada, por ejemplo «hay exactamente una solución», la referencia puede lanzar <code>IllegalArgumentException</code> cuando no se cumpla. Esa entrada se cambia por otra.</li>
+<li>Un caso <strong>solo de tiempo</strong> es uno que la referencia no terminó en 10 segundos. No tiene respuesta: solo comprueba que tu solución acabe a tiempo.</li>
+<li>Si cambias la firma o los límites del enunciado, los casos quedan desactualizados y hay que volver a crearlos. Cambiar solo el límite de tiempo no obliga.</li>
+<li>Una ficha compartida puede traer ya sus casos juez. Entonces no hace falta referencia.</li>
+</ul>
+
+<h2>Veredictos</h2>
+<table>
+<tr><th>Veredicto</th><th>Qué significa</th></tr>
+<tr><td>Aceptado</td><td>Superó todos los casos juez de tu equipo. No es el veredicto de LeetCode</td></tr>
+<tr><td>Respuesta incorrecta</td><td>Un caso dio otro resultado. «Añadir a mis casos» lo copia a los tuyos</td></tr>
+<tr><td>Tiempo límite excedido</td><td>Un caso tardó más que el límite, 2 segundos si no lo cambias. Suele pedir un algoritmo más rápido</td></tr>
+<tr><td>Límite de memoria excedido</td><td>Un caso necesitó más memoria de la disponible</td></tr>
+<tr><td>Error de ejecución</td><td>La solución lanzó una excepción</td></tr>
+<tr><td>Error de compilación</td><td>El código no compila; no se probó ningún caso</td></tr>
+</table>
+<p>El tiempo depende del equipo: una solución muy cerca del límite puede dar veredictos distintos.</p>
+
+<h2>Campos estáticos</h2>
+<p>Todos los casos de un envío se prueban en el mismo programa, con un objeto <code>Solution</code> nuevo cada vez. Los campos <code>static</code> conservan su valor de un caso al siguiente, y antes del primero hay una llamada de calentamiento que no cuenta. Usa campos normales o vacía los estáticos al empezar el método.</p>
+
+<h2>Casos de prueba</h2>
+<p>Hay una pestaña por caso, con un campo por parámetro si el problema tiene firma. El botón <strong>+</strong> añade uno y <strong>⋯</strong> permite probar solo ese, duplicarlo, cambiarle el nombre o eliminarlo. Si dejas «Esperado» vacío se usa la respuesta de la referencia; sin referencia se muestra lo obtenido, sin contarlo como fallo.</p>
+
+<h2>Dónde se ve el resultado</h2>
+<ul>
+<li>La pestaña <strong>Resultado</strong> muestra el de la última ejecución o envío. Si después cambias el código, avisa de que es anterior.</li>
+<li>El indicador de la derecha resume el estado: Compilando, Aprobado, Falló o Detenido.</li>
+<li>En un error de compilación, <strong>Ir a la línea</strong> lleva al primero.</li>
+<li>La <strong>Consola</strong> y el <strong>Rendimiento</strong> se abren desde el menú ⋯. Se llenan con «Ejecutar main».</li>
+</ul>
+
+<h2>Panel Problema</h2>
+<p>La pestaña <strong>Enunciado</strong> muestra el problema con formato. <strong>Editar</strong> abre la ficha completa: enunciado, restricciones, notas y firma. La pestaña <strong>Envíos</strong> guarda los 50 últimos de cada problema y permite cargar su código en el editor.</p>
+
+<h2>Pie del editor</h2>
+<p>Muestra el estado de la última compilación, el botón de errores cuando los hay y la posición del cursor (<code>Ln</code>, <code>Col</code>).</p>
+
+<h2>En la versión Java anterior</h2>
+<p>No tiene «Enviar» ni casos juez.</p>
+<ul>
+<li>El resultado aparece <strong>una sola vez, completo, en la franja de resultados</strong>, sobre la tabla de casos. La barra inferior no lo repite: dice <strong>Listo</strong> o muestra mensajes de la sesión.</li>
+<li>El panel Problema tiene las pestañas <strong>Enunciado</strong>, <strong>Restricciones</strong>, <strong>Notas</strong> y <strong>Firma</strong>. <strong>Vista previa</strong> muestra cada texto con formato.</li>
+</ul>
+</body>
+</html>

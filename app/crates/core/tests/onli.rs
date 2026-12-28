@@ -1,0 +1,326 @@
+//! Ejecutar en OnliCode (con el JDK y el Python instalados), archivos del proyecto y notas.
+
+mod common;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::thread;
+use std::time::Duration;
+
+use codebench_core::i18n::Texts;
+use codebench_core::onli_run::{Event, FileLanguage, Outcome, Runner, Status};
+use codebench_core::process::{Cancel, Stream};
+use codebench_core::project;
+use codebench_core::tools::SystemEnv;
+use codebench_core::{notes_store, project::Problem};
+use common::Temp;
+
+fn run(
+    file: &Path,
+    timeout: Duration,
+    cancel: &Cancel,
+) -> (Outcome, String, String, Vec<&'static str>) {
+    let runner = Runner::new(SystemEnv::current(), Texts::new("es")).with_timeout(timeout);
+    let (mut out, mut err, mut phases) = (String::new(), String::new(), Vec::new());
+    let outcome = runner.run(file, cancel, |event| match event {
+        Event::Compiling => phases.push("compila"),
+        Event::Running => phases.push("ejecuta"),
+        Event::Output(Stream::Stdout, text) => out += text,
+        Event::Output(Stream::Stderr, text) => err += text,
+    });
+    (outcome, out, err, phases)
+}
+
+fn write(temp: &Temp, name: &str, content: &str) -> PathBuf {
+    let file = temp.0.join(name);
+    fs::write(&file, content).unwrap();
+    file
+}
+
+const LONG: Duration = Duration::from_secs(20);
+
+#[test]
+fn java_compila_junto_al_fuente_sin_tocarlo() {
+    let temp = Temp::new();
+    write(
+        &temp,
+        "Ayuda.java",
+        "public class Ayuda { static String saludo() { return \"año\"; } }",
+    );
+    let source = "public class Main {\n    public static void main(String[] args) {\n        System.out.println(new ArrayList<>(List.of(Ayuda.saludo())));\n    }\n}\n";
+    let main = write(&temp, "Main.java", source);
+    // La otra clase se compila sola: `javac` la encuentra en la carpeta del proyecto.
+    let (outcome, out, _, phases) = run(&main, LONG, &Cancel::default());
+    assert_eq!(outcome.status, Status::Ok, "{outcome:?}");
+    assert_eq!(out.trim(), "[año]");
+    assert_eq!(phases, ["compila", "ejecuta"]);
+    assert!(temp.0.join("Main.class").is_file());
+    assert_eq!(fs::read_to_string(&main).unwrap(), source);
+}
+
+#[test]
+fn java_informa_de_la_compilacion_y_del_codigo_de_salida() {
+    let temp = Temp::new();
+    let bad = write(
+        &temp,
+        "Mal.java",
+        "public class Mal { void f() { int x = \"a\"; } }",
+    );
+    let (outcome, ..) = run(&bad, LONG, &Cancel::default());
+    assert_eq!(outcome.status, Status::CompileError);
+    assert!(
+        outcome.message.contains("Mal.java:1: error"),
+        "{}",
+        outcome.message
+    );
+    let exit = write(
+        &temp,
+        "Sale.java",
+        "public class Sale { public static void main(String[] a) { System.err.println(\"ñ\"); System.exit(7); } }",
+    );
+    let (outcome, _, err, _) = run(&exit, LONG, &Cancel::default());
+    assert_eq!(
+        (outcome.status, outcome.exit_code),
+        (Status::RuntimeError, 7)
+    );
+    assert_eq!(err.trim(), "ñ");
+}
+
+#[test]
+fn python_entrega_en_vivo_se_detiene_y_agota_el_tiempo() {
+    let temp = Temp::new();
+    let hello = write(&temp, "hola.py", "print('año')\n");
+    let (outcome, out, ..) = run(&hello, LONG, &Cancel::default());
+    if outcome.status == Status::NoRuntime {
+        println!("sin Python en este equipo: se omite");
+        return;
+    }
+    assert_eq!((outcome.status, out.trim()), (Status::Ok, "año"));
+
+    let forever = write(
+        &temp,
+        "bucle.py",
+        "import time\nprint('empieza')\nwhile True: time.sleep(1)\n",
+    );
+    let (outcome, out, ..) = run(&forever, Duration::from_secs(3), &Cancel::default());
+    assert_eq!(outcome.status, Status::Timeout);
+    assert_eq!(out.trim(), "empieza");
+
+    let cancel = Cancel::default();
+    let stop = cancel.clone();
+    let stopper = thread::spawn(move || {
+        thread::sleep(Duration::from_secs(1));
+        stop.cancel();
+    });
+    let (outcome, ..) = run(&forever, LONG, &cancel);
+    stopper.join().unwrap();
+    assert_eq!(outcome.status, Status::Stopped);
+
+    // La salida abundante llega entera: quien la recibe decide cuánta conserva.
+    let many = write(&temp, "mucho.py", "for _ in range(3000): print('x' * 99)\n");
+    let (outcome, out, ..) = run(&many, LONG, &Cancel::default());
+    assert_eq!(outcome.status, Status::Ok);
+    assert_eq!(out.lines().count(), 3000);
+}
+
+#[test]
+fn sin_interprete_no_hay_ejecucion() {
+    let temp = Temp::new();
+    let runner = Runner::new(SystemEnv::default(), Texts::new("es"));
+    for name in ["Main.java", "a.py", "nota.txt"] {
+        let file = write(&temp, name, "x");
+        let outcome = runner.run(&file, &Cancel::default(), |_| {});
+        assert_eq!(outcome.status, Status::NoRuntime, "{name}");
+    }
+    assert_eq!(
+        FileLanguage::from_file_name("A.PY"),
+        Some(FileLanguage::Python)
+    );
+}
+
+#[test]
+fn los_nombres_se_validan_como_en_windows() {
+    let key = |name: &str| project::path_problem(name).map(|p| (p.key, p.arg));
+    assert_eq!(key("util/Datos.java"), None);
+    assert_eq!(key("a?.java"), Some(("name.forbidden", "?".into())));
+    assert_eq!(key("../x"), Some(("name.ending", String::new())));
+    assert_eq!(key("fin."), Some(("name.ending", String::new())));
+    assert_eq!(key("Nul.txt"), Some(("name.reserved", "NUL".into())));
+    assert_eq!(key("com1"), Some(("name.reserved", "COM1".into())));
+    assert_eq!(key("com10"), None);
+    assert_eq!(key("a//b"), Some(("name.ending", String::new())));
+}
+
+#[test]
+fn crear_renombrar_y_borrar_dentro_del_proyecto() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    assert!(
+        fs::read_to_string(root.join("Main.java"))
+            .unwrap()
+            .contains("Hello, World!")
+    );
+    fs::write(root.join("Main.java"), "// mío").unwrap();
+    project::create_project(&temp.0, "demo").unwrap();
+    assert_eq!(
+        fs::read_to_string(root.join("Main.java")).unwrap(),
+        "// mío"
+    );
+
+    let file = project::create_file(&root, &root, "util/Datos.java").unwrap();
+    assert_eq!(
+        project::create_file(&root, &root, "util/Datos.java"),
+        Err(Problem {
+            key: "name.exists",
+            arg: String::new()
+        })
+    );
+    let folder = project::create_folder(&root, &root, "vacía").unwrap();
+    let renamed = project::rename(&root, &file, "datos.java").unwrap();
+    assert!(renamed.ends_with("datos.java") && renamed.is_file());
+    assert_eq!(
+        project::rename(&root, &renamed, "a/b").unwrap_err().key,
+        "name.forbidden"
+    );
+    assert_eq!(
+        project::rename(&root, &root, "otro").unwrap_err().key,
+        "onlicode.renameFailed"
+    );
+    project::delete(&root, &folder).unwrap();
+    project::delete(&root, &renamed).unwrap();
+    assert!(!renamed.exists() && !folder.exists());
+}
+
+#[test]
+fn nada_sale_de_la_carpeta_del_proyecto() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let outside = temp.0.join("fuera");
+    fs::create_dir_all(&outside).unwrap();
+    let secret = outside.join("secreto.txt");
+    fs::write(&secret, "no tocar").unwrap();
+    for target in [
+        secret.clone(),
+        root.join("..").join("fuera").join("secreto.txt"),
+        temp.0.clone(),
+    ] {
+        assert!(project::delete(&root, &target).is_err(), "{target:?}");
+        assert!(
+            project::write_text(&root, &target, "pisado").is_err(),
+            "{target:?}"
+        );
+    }
+    assert!(project::delete(&root, &root).is_err());
+    assert!(project::create_file(&root, &outside, "x.txt").is_err());
+
+    // Una unión de carpetas dentro del proyecto que apunta fuera.
+    let link = root.join("enlace");
+    let status = Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .args([&link, &outside])
+        .output()
+        .unwrap()
+        .status;
+    assert!(status.success());
+    assert!(project::write_text(&root, &link.join("secreto.txt"), "pisado").is_err());
+    assert!(project::delete(&root, &link.join("secreto.txt")).is_err());
+    let tree = project::tree(&root, false);
+    let node = tree.children.iter().find(|n| n.name == "enlace").unwrap();
+    assert!(node.dir && node.children.is_empty(), "no se recorre");
+    // Borrar la unión no toca su destino.
+    project::delete(&root, &link).unwrap();
+    assert!(!link.exists());
+    assert_eq!(fs::read_to_string(&secret).unwrap(), "no tocar");
+}
+
+#[test]
+fn el_arbol_oculta_los_generados_y_cuenta_lo_oculto() {
+    let temp = Temp::new();
+    let root = temp.0.join("p");
+    fs::create_dir_all(root.join("b").join("__pycache__")).unwrap();
+    for file in [
+        "Z.java",
+        "a.txt",
+        "A.class",
+        "b/x.pyc",
+        "b/__pycache__/m.cpython.pyc",
+        "b/__pycache__/otro",
+    ] {
+        fs::write(root.join(file), "").unwrap();
+    }
+    let names = |show| -> Vec<String> {
+        project::tree(&root, show)
+            .children
+            .iter()
+            .map(|n| n.name.clone())
+            .collect()
+    };
+    assert_eq!(names(false), ["b", "a.txt", "Z.java"]);
+    assert_eq!(names(true), ["b", "A.class", "a.txt", "Z.java"]);
+    assert_eq!(project::hidden_files_in(&root), 4);
+}
+
+#[test]
+fn solo_se_abre_texto_utf8_de_hasta_2_mib() {
+    let temp = Temp::new();
+    let file = temp.0.join("f");
+    fs::write(&file, "año").unwrap();
+    assert_eq!(project::read_text(&file).unwrap(), "año");
+    for bytes in [vec![b'a', 0, b'b'], vec![0xFF, 0xFE]] {
+        fs::write(&file, bytes).unwrap();
+        assert_eq!(
+            project::read_text(&file).unwrap_err().key,
+            "onlicode.notText"
+        );
+    }
+    fs::write(&file, vec![b'a'; project::MAX_FILE_BYTES as usize + 1]).unwrap();
+    assert_eq!(
+        project::read_text(&file).unwrap_err().key,
+        "onlicode.fileTooBig"
+    );
+}
+
+#[test]
+fn las_notas_conservan_las_mayusculas_del_disco() {
+    let temp = Temp::new();
+    let root = temp.0.clone();
+    fs::create_dir(root.join("Notes")).unwrap();
+    fs::write(root.join("Notes").join("a.md"), "").unwrap();
+    fs::write(root.join("Notes.MD"), "").unwrap();
+    assert_eq!(notes_store::root_file(&root), root.join("Notes.MD"));
+    let extra = notes_store::extra_files(&root).unwrap();
+    assert_eq!(
+        extra[0].as_os_str(),
+        root.join("Notes").join("a.md").as_os_str()
+    );
+}
+
+#[test]
+fn las_notas_no_se_crean_al_leer_ni_se_pisan() {
+    let temp = Temp::new();
+    let root = temp.0.clone();
+    assert!(notes_store::extra_files(&root).unwrap().is_empty());
+    assert!(!root.join("notes").exists() && !notes_store::root_file(&root).exists());
+    let first = notes_store::create(&root, "idea", "uno").unwrap();
+    let second = notes_store::create(&root, "idea", "dos").unwrap();
+    assert!(second.ends_with("idea-2.md"));
+    assert_eq!(fs::read_to_string(&first).unwrap(), "uno");
+    fs::write(root.join("notes").join("Alfa.md"), "").unwrap();
+    fs::write(root.join("notes").join("no.txt"), "").unwrap();
+    let names: Vec<String> = notes_store::extra_files(&root)
+        .unwrap()
+        .iter()
+        .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(names, ["Alfa.md", "idea-2.md", "idea.md"]);
+    assert!(notes_store::is_note(&root, &first));
+    assert!(!notes_store::is_note(
+        &root,
+        &root.join("notes").join("no.txt")
+    ));
+    assert!(
+        !notes_store::is_note(&root, &notes_store::root_file(&root)),
+        "aún no existe"
+    );
+}

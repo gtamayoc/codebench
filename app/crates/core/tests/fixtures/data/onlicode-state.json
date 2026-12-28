@@ -1,0 +1,67 @@
+{
+  "lastMode": "onlicode",
+  "lastProjectPath": "C:\\Proyectos\\Demo",
+  "activeFile": "C:\\Proyectos\\Demo\\Main.java",
+  "cursorPosition": 1234,
+  "notesLight": true,
+  "notesEditorFont": null,
+  "notesViewFont": "Segoe UI",
+  "recentProjects": [
+    {
+      "name": "p5",
+      "path": "C:\\Proyectos\\p5"
+    },
+    {
+      "name": "p12",
+      "path": "C:\\Proyectos\\p12"
+    },
+    {
+      "name": "p11",
+      "path": "C:\\Proyectos\\p11"
+    },
+    {
+      "name": "p10",
+      "path": "C:\\Proyectos\\p10"
+    },
+    {
+      "name": "p9",
+      "path": "C:\\Proyectos\\p9"
+    },
+    {
+      "name": "p8",
+      "path": "C:\\Proyectos\\p8"
+    },
+    {
+      "name": "p7",
+      "path": "C:\\Proyectos\\p7"
+    },
+    {
+      "name": "p6",
+      "path": "C:\\Proyectos\\p6"
+    },
+    {
+      "name": "p4",
+      "path": "C:\\Proyectos\\p4"
+    },
+    {
+      "name": "p3",
+      "path": "C:\\Proyectos\\p3"
+    }
+  ],
+  "projectPanels": {
+    "c:\\proyectos\\otro": {
+      "explorer": false,
+      "notes": false,
+      "console": false,
+      "formatBar": false,
+      "showGenerated": false
+    },
+    "c:\\proyectos\\demo": {
+      "explorer": true,
+      "notes": true,
+      "console": true,
+      "formatBar": false,
+      "showGenerated": false
+    }
+  }
+}

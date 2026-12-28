@@ -1,0 +1,91 @@
+[
+  {
+    "output": "",
+    "fileName": "Solution.java",
+    "errors": []
+  },
+  {
+    "output": "Solution.java:5: error: ';' expected\n        int x\n             ^\n1 error\n",
+    "fileName": "Solution.java",
+    "errors": [
+      {
+        "line": 5,
+        "message": "';' expected"
+      }
+    ]
+  },
+  {
+    "output": "Solution.java:5: error: uno\nSolution.java:5: error: dos\nSolution.java:9: warning: aviso\nCodeBenchHarness.java:3: error: del arnés\nMySolution.java:1: error: otro archivo\n",
+    "fileName": "Solution.java",
+    "errors": [
+      {
+        "line": 5,
+        "message": "uno\ndos"
+      }
+    ]
+  },
+  {
+    "output": "C:\\Ejemplo Ñandú\\runs\\exec-1\\Solution.java:12: error: cannot find symbol\r\n",
+    "fileName": "Solution.java",
+    "errors": [
+      {
+        "line": 12,
+        "message": "cannot find symbol"
+      }
+    ]
+  },
+  {
+    "output": "Solution.kt:3:22: error: unresolved reference: foo\nSolution.kt:4:1: warning: unused\n",
+    "fileName": "Solution.kt",
+    "errors": [
+      {
+        "line": 3,
+        "message": "unresolved reference: foo"
+      }
+    ]
+  },
+  {
+    "output": "e: /tmp/x/Solution.kt:3:5 Unresolved reference: a\ne: file:///C:/x y/Solution.kt:8:1 Expecting '}'\nw: /tmp/x/Solution.kt:2:1 aviso\n",
+    "fileName": "Solution.kt",
+    "errors": [
+      {
+        "line": 3,
+        "message": "Unresolved reference: a"
+      },
+      {
+        "line": 8,
+        "message": "Expecting '}'"
+      }
+    ]
+  },
+  {
+    "output": "   Solution.java:7: error:   espacios   \n",
+    "fileName": "Solution.java",
+    "errors": [
+      {
+        "line": 7,
+        "message": "espacios"
+      }
+    ]
+  },
+  {
+    "output": "Solution.java:2: error: \n",
+    "fileName": "Solution.java",
+    "errors": []
+  },
+  {
+    "output": "Solution.java:3: error: a b\n",
+    "fileName": "Solution.java",
+    "errors": []
+  },
+  {
+    "output": "Solution.java:١: error: dígito no ASCII\n",
+    "fileName": "Solution.java",
+    "errors": []
+  },
+  {
+    "output": "SolutionXjava:1: error: el punto es literal\n",
+    "fileName": "Solution.java",
+    "errors": []
+  }
+]

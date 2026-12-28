@@ -1,0 +1,62 @@
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "name": "Dos sumas comillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  ",
+  "method": "twoSum",
+  "code": "class Solution {\n\t// comillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  \n}\n",
+  "createdAt": 1798000000000,
+  "updatedAt": 1798000123456,
+  "language": "JAVA",
+  "jdkHome": "C:\\Program Files\\Java\\jdk-17",
+  "statement": "Enunciado\ncomillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  ",
+  "constraints": "1 <= n <= 10^4",
+  "origin": "https://leetcode.com/problems/two-sum/",
+  "signature": {
+    "names": [
+      "nums",
+      "target"
+    ],
+    "types": [
+      "int[]",
+      "int"
+    ],
+    "returns": "int[]",
+    "observedArgument": -1
+  },
+  "notes": "Notas personales",
+  "cases": [
+    {
+      "id": "caso-Ejemplo 1",
+      "name": "Ejemplo 1",
+      "input": "nums = [2,7,11,15], target = 9",
+      "expected": "[0,1]",
+      "example": true,
+      "data": true,
+      "hasExpected": true,
+      "language": "JAVA",
+      "provenance": "Generado · semilla 1"
+    },
+    {
+      "id": "caso-Sin esperado",
+      "name": "Sin esperado",
+      "input": "nums = [], target = 0",
+      "expected": "",
+      "example": false,
+      "data": true,
+      "hasExpected": false,
+      "language": "JAVA",
+      "provenance": ""
+    }
+  ],
+  "versions": [
+    {
+      "name": "v1",
+      "savedAt": 1798000100000,
+      "code": "class Solution {}\n"
+    },
+    {
+      "name": "v2 comillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  ",
+      "savedAt": 1798000120000,
+      "code": ""
+    }
+  ]
+}

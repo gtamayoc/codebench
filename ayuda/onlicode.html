@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>OnliCode: paneles, explorador y notas</title>
+</head>
+<body>
+<h1>OnliCode: paneles, explorador y notas</h1>
+<p>OnliCode abre una carpeta como proyecto: se edita y se ejecuta código Java o Python, y las notas Markdown se guardan junto al código.</p>
+
+<h2>Qué se ve al abrir</h2>
+<p>Un proyecto sin preferencias guardadas abre solo con el <strong>Explorador</strong> y el <strong>Editor</strong>. La <strong>Consola</strong> aparece sola al ejecutar, y las <strong>Notas</strong> al abrir una nota desde el explorador. El resto del tiempo el editor tiene todo el espacio.</p>
+<p>Los botones de la barra lateral (Explorador, Notas y Consola) muestran u ocultan cada panel, y el botón de un panel visible aparece marcado. <strong>Cada proyecto recuerda sus paneles</strong>: al volver a abrirlo quedan como los dejó.</p>
+
+<table>
+<tr><th>Tecla</th><th>Acción</th></tr>
+<tr><td>Ctrl+B</td><td>Mostrar u ocultar el Explorador</td></tr>
+<tr><td>Ctrl+J</td><td>Mostrar u ocultar la Consola</td></tr>
+<tr><td>Ctrl+Shift+N</td><td>Mostrar u ocultar las Notas</td></tr>
+</table>
+<p>Valen con el foco en el editor, el explorador, las Notas o la consola. Cada botón de la barra lateral indica su tecla al pasar el cursor.</p>
+
+<h2>Explorador de archivos</h2>
+<p>El nombre del proyecto es la raíz del árbol. El explorador <strong>oculta los archivos que genera la ejecución</strong>: <code>*.class</code>, <code>*.pyc</code> y las carpetas <code>__pycache__</code>. Siguen en el disco; solo se quitan de la lista.</p>
+<ul>
+<li>Para verlos, pulse el botón derecho en el árbol y marque <strong>Mostrar archivos generados</strong>. La opción es de cada proyecto.</li>
+<li>Al eliminar una carpeta que contiene archivos generados ocultos, la confirmación indica cuántos se borrarán con ella.</li>
+</ul>
+
+<h2>Guardado</h2>
+<p>El punto junto al nombre del archivo indica que hay cambios sin guardar. El aviso <strong>Guardado</strong> aparece dos segundos después de guardar y se va; <strong>Error al guardar</strong> permanece hasta que se resuelve.</p>
+
+<h2>Notas</h2>
+<p>El panel de Notas tiene dos filas: la de pestañas, con los modos <strong>Editar</strong>, <strong>Dividida</strong> y <strong>Vista previa</strong> y el botón <strong>⋯</strong> a la derecha, y la barra de estado al pie. Si las pestañas no caben, se desplazan; los modos no se recortan.</p>
+<p>La <strong>barra de formato</strong> empieza oculta la primera vez que se abre un proyecto. Se activa en <strong>⋯ → Barra de formato</strong> y queda como se dejó para ese proyecto; con ella visible, el panel suma una fila. Buscar (Ctrl+F), reemplazar (Ctrl+H), las letras y el fondo claro siguen en el mismo menú <strong>⋯</strong>.</p>
+</body>
+</html>

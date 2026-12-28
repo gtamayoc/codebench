@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Java 21 (LTS)</title>
+</head>
+<body>
+<h1>Java 21 (LTS)</h1>
+<p>Java 21 es una versión LTS. Hizo estándar el <code>switch</code> con patrones, los patrones de registro, las colecciones con orden de inicio y fin y los hilos virtuales. Los ejemplos compilan con <code>--release 21</code>.</p>
+
+<h2>switch con patrones (Java 21)</h2>
+<p>El <code>switch</code> puede comparar por tipo y añadir una condición con <code>when</code>. Con un tipo sellado, el compilador comprueba que no falten casos.</p>
+<pre class="ejemplo" data-release="21">public class Ejemplo {
+    sealed interface Forma permits Circulo, Cuadrado {}
+    record Circulo(double radio) implements Forma {}
+    record Cuadrado(double lado) implements Forma {}
+
+    static String describir(Forma f) {
+        return switch (f) {
+            case Circulo c when c.radio() &gt; 10 -&gt; "circulo grande";
+            case Circulo c -&gt; "circulo";
+            case Cuadrado(double lado) -&gt; "cuadrado de lado " + lado;
+        };
+    }
+    public static void main(String[] args) {
+        System.out.println(describir(new Circulo(20)));
+        System.out.println(describir(new Circulo(1)));
+        System.out.println(describir(new Cuadrado(4)));
+    }
+}</pre>
+<pre class="salida">circulo grande
+circulo
+cuadrado de lado 4.0</pre>
+
+<h2>Colecciones con primero, último e inverso (Java 21)</h2>
+<p><code>getFirst</code>, <code>getLast</code> y <code>reversed</code> están disponibles en las listas.</p>
+<pre class="ejemplo" data-release="21">import java.util.*;
+public class Ejemplo {
+    public static void main(String[] args) {
+        List&lt;String&gt; letras = new ArrayList&lt;&gt;(List.of("a", "b", "c"));
+        System.out.println(letras.getFirst() + letras.getLast());
+        System.out.println(letras.reversed());
+    }
+}</pre>
+<pre class="salida">ac
+[c, b, a]</pre>
+
+<h2>Hilos virtuales (Java 21)</h2>
+<p>Un hilo virtual es un hilo ligero que gestiona la JVM. Se crean muchos sin reservar un hilo del sistema para cada uno.</p>
+<pre class="ejemplo" data-release="21">public class Ejemplo {
+    public static void main(String[] args) throws Exception {
+        Thread hilo = Thread.ofVirtual().start(() -&gt; System.out.println("hilo virtual"));
+        hilo.join();
+        System.out.println(hilo.isVirtual());
+    }
+}</pre>
+<pre class="salida">hilo virtual
+true</pre>
+</body>
+</html>

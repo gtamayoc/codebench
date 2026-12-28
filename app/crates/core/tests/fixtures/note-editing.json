@@ -1,0 +1,5170 @@
+{
+  "spans": [
+    {
+      "source": "",
+      "spans": []
+    },
+    {
+      "source": "   \n\n",
+      "spans": []
+    },
+    {
+      "source": "# Título\n## Dos\n###### Seis\n####### Siete\n#sin espacio\n#\n",
+      "spans": [
+        {
+          "start": 0,
+          "end": 8,
+          "kind": "heading"
+        },
+        {
+          "start": 9,
+          "end": 15,
+          "kind": "heading"
+        },
+        {
+          "start": 16,
+          "end": 27,
+          "kind": "heading"
+        },
+        {
+          "start": 55,
+          "end": 56,
+          "kind": "heading"
+        }
+      ]
+    },
+    {
+      "source": "Un párrafo\ncon dos líneas.\n\nOtro.\r\nCon CRLF\r\n",
+      "spans": []
+    },
+    {
+      "source": "---\n  ----  \n--\n- - -\n",
+      "spans": [
+        {
+          "start": 0,
+          "end": 3,
+          "kind": "rule"
+        },
+        {
+          "start": 4,
+          "end": 12,
+          "kind": "rule"
+        },
+        {
+          "start": 16,
+          "end": 17,
+          "kind": "listMark"
+        }
+      ]
+    },
+    {
+      "source": "```java\nif (a < b && c > \"d\") {}\n\n```\ntexto\n```\nsin cierre <b>",
+      "spans": [
+        {
+          "start": 0,
+          "end": 37,
+          "kind": "codeBlock"
+        },
+        {
+          "start": 44,
+          "end": 62,
+          "kind": "codeBlock"
+        }
+      ]
+    },
+    {
+      "source": "> cita\n> - [ ] tarea\n> > anidada **negrita**\n>sin espacio\nfuera",
+      "spans": [
+        {
+          "start": 0,
+          "end": 6,
+          "kind": "quote"
+        },
+        {
+          "start": 7,
+          "end": 20,
+          "kind": "quote"
+        },
+        {
+          "start": 21,
+          "end": 44,
+          "kind": "quote"
+        },
+        {
+          "start": 33,
+          "end": 44,
+          "kind": "bold"
+        },
+        {
+          "start": 45,
+          "end": 57,
+          "kind": "quote"
+        }
+      ]
+    },
+    {
+      "source": "> > > > > > > > > > > > > > > > > > muy anidada",
+      "spans": [
+        {
+          "start": 0,
+          "end": 47,
+          "kind": "quote"
+        }
+      ]
+    },
+    {
+      "source": "- uno\n- dos\n  - hijo\n  - otro\n    1. nieto\n- tres\n\n- tras blanco\n\ntexto",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1,
+          "kind": "listMark"
+        },
+        {
+          "start": 6,
+          "end": 7,
+          "kind": "listMark"
+        },
+        {
+          "start": 14,
+          "end": 15,
+          "kind": "listMark"
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "kind": "listMark"
+        },
+        {
+          "start": 34,
+          "end": 36,
+          "kind": "listMark"
+        },
+        {
+          "start": 43,
+          "end": 44,
+          "kind": "listMark"
+        },
+        {
+          "start": 51,
+          "end": 52,
+          "kind": "listMark"
+        }
+      ]
+    },
+    {
+      "source": "1. a\n2. b\n- c\n10. d\n\t- con tabulador\n * asterisco",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2,
+          "kind": "listMark"
+        },
+        {
+          "start": 5,
+          "end": 7,
+          "kind": "listMark"
+        },
+        {
+          "start": 10,
+          "end": 11,
+          "kind": "listMark"
+        },
+        {
+          "start": 14,
+          "end": 17,
+          "kind": "listMark"
+        },
+        {
+          "start": 21,
+          "end": 22,
+          "kind": "listMark"
+        },
+        {
+          "start": 38,
+          "end": 39,
+          "kind": "listMark"
+        }
+      ]
+    },
+    {
+      "source": "- [ ] por hacer\n- [x] hecha\n- [X] mayúscula\n- [] no\n- [ ]\n- [x]sin espacio\n1. [ ] numerada",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1,
+          "kind": "listMark"
+        },
+        {
+          "start": 2,
+          "end": 5,
+          "kind": "taskBox"
+        },
+        {
+          "start": 16,
+          "end": 17,
+          "kind": "listMark"
+        },
+        {
+          "start": 18,
+          "end": 21,
+          "kind": "taskBox"
+        },
+        {
+          "start": 28,
+          "end": 29,
+          "kind": "listMark"
+        },
+        {
+          "start": 30,
+          "end": 33,
+          "kind": "taskBox"
+        },
+        {
+          "start": 44,
+          "end": 45,
+          "kind": "listMark"
+        },
+        {
+          "start": 52,
+          "end": 53,
+          "kind": "listMark"
+        },
+        {
+          "start": 54,
+          "end": 57,
+          "kind": "taskBox"
+        },
+        {
+          "start": 58,
+          "end": 59,
+          "kind": "listMark"
+        },
+        {
+          "start": 75,
+          "end": 77,
+          "kind": "listMark"
+        },
+        {
+          "start": 78,
+          "end": 81,
+          "kind": "taskBox"
+        }
+      ]
+    },
+    {
+      "source": "| a | b |\n|---|:-:|\n| 1 | **2** |\n| solo |\n| 1 | 2 | 3 |\n\na|b\n-|-\n",
+      "spans": [
+        {
+          "start": 26,
+          "end": 31,
+          "kind": "bold"
+        }
+      ]
+    },
+    {
+      "source": "a | b\n--- | ---\nsin barra\n\n| mal |\n| -- | -- |\n|x|\n|a|\n",
+      "spans": []
+    },
+    {
+      "source": "`code <x>` **negrita** *cursiva* ~~tachado~~ ``vacío`` ** no ** * no* *no * 2*3*4 ***x***",
+      "spans": [
+        {
+          "start": 0,
+          "end": 10,
+          "kind": "code"
+        },
+        {
+          "start": 11,
+          "end": 22,
+          "kind": "bold"
+        },
+        {
+          "start": 23,
+          "end": 32,
+          "kind": "italic"
+        },
+        {
+          "start": 33,
+          "end": 44,
+          "kind": "strike"
+        },
+        {
+          "start": 46,
+          "end": 53,
+          "kind": "code"
+        },
+        {
+          "start": 55,
+          "end": 63,
+          "kind": "bold"
+        },
+        {
+          "start": 70,
+          "end": 78,
+          "kind": "italic"
+        },
+        {
+          "start": 82,
+          "end": 88,
+          "kind": "bold"
+        }
+      ]
+    },
+    {
+      "source": "**sin cerrar\n*sin cerrar\n~~sin cerrar\n`sin cerrar\n[sin](cerrar",
+      "spans": []
+    },
+    {
+      "source": "[web](https://example.com/?a=1&b=\"2\") [HTTP](HTTP://x) [js](javascript:alert(1)) [rel](../x.md) [**n**]( http://y ) [vacío]() [x] (y)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 37,
+          "kind": "link"
+        },
+        {
+          "start": 38,
+          "end": 54,
+          "kind": "link"
+        },
+        {
+          "start": 55,
+          "end": 79,
+          "kind": "link"
+        },
+        {
+          "start": 81,
+          "end": 95,
+          "kind": "link"
+        },
+        {
+          "start": 96,
+          "end": 115,
+          "kind": "link"
+        },
+        {
+          "start": 116,
+          "end": 125,
+          "kind": "link"
+        }
+      ]
+    },
+    {
+      "source": "<script>alert('x')</script> & \"comillas\" 'simples'",
+      "spans": []
+    },
+    {
+      "source": "😀 **ñandú** 😀\n- [ ] 😀 tarea\n> - [x] en cita 😀\r\n- [ ] tras CRLF",
+      "spans": [
+        {
+          "start": 3,
+          "end": 12,
+          "kind": "bold"
+        },
+        {
+          "start": 16,
+          "end": 17,
+          "kind": "listMark"
+        },
+        {
+          "start": 18,
+          "end": 21,
+          "kind": "taskBox"
+        },
+        {
+          "start": 31,
+          "end": 49,
+          "kind": "quote"
+        },
+        {
+          "start": 51,
+          "end": 52,
+          "kind": "listMark"
+        },
+        {
+          "start": 53,
+          "end": 56,
+          "kind": "taskBox"
+        }
+      ]
+    },
+    {
+      "source": "# no es título\n \n \n- no es lista\n١. tampoco\n - sangría rara",
+      "spans": []
+    },
+    {
+      "source": "# a b\n- c d\nef",
+      "spans": []
+    },
+    {
+      "source": "-\n- \n-  dos espacios\n*\n**\n",
+      "spans": [
+        {
+          "start": 2,
+          "end": 3,
+          "kind": "listMark"
+        },
+        {
+          "start": 5,
+          "end": 6,
+          "kind": "listMark"
+        }
+      ]
+    }
+  ],
+  "edits": [
+    {
+      "action": "heading",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "# ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "# ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "# ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "# ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "# ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "# ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "bold",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "italic",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "strike",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "inlineCode",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "list",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "task",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "link",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "quote",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "> ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "> ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "> ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "> ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "> ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "> ",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "table",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "codeBlock",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "heading",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "# uno",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "# uno",
+      "selStart": 5,
+      "selEnd": 5
+    },
+    {
+      "action": "heading",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "# uno",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "# uno",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "heading",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "# uno",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "heading",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "# uno",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**uno",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno**texto**",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "bold",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "**uno**",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "bold",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u**texto**no",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "bold",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "u**n**o",
+      "selStart": 3,
+      "selEnd": 4
+    },
+    {
+      "action": "bold",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "u**no**",
+      "selStart": 3,
+      "selEnd": 5
+    },
+    {
+      "action": "italic",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*uno",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno*texto*",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "italic",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "*uno*",
+      "selStart": 1,
+      "selEnd": 4
+    },
+    {
+      "action": "italic",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u*texto*no",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "italic",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "u*n*o",
+      "selStart": 2,
+      "selEnd": 3
+    },
+    {
+      "action": "italic",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "u*no*",
+      "selStart": 2,
+      "selEnd": 4
+    },
+    {
+      "action": "strike",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~uno",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno~~texto~~",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "strike",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "~~uno~~",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "strike",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u~~texto~~no",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "strike",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "u~~n~~o",
+      "selStart": 3,
+      "selEnd": 4
+    },
+    {
+      "action": "strike",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "u~~no~~",
+      "selStart": 3,
+      "selEnd": 5
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`uno",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno`texto`",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "`uno`",
+      "selStart": 1,
+      "selEnd": 4
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u`texto`no",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "u`n`o",
+      "selStart": 2,
+      "selEnd": 3
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "u`no`",
+      "selStart": 2,
+      "selEnd": 4
+    },
+    {
+      "action": "list",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "- uno",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "- uno",
+      "selStart": 5,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "- uno",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "- uno",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "list",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "- uno",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "- uno",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "task",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] uno",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "- [ ] uno",
+      "selStart": 9,
+      "selEnd": 9
+    },
+    {
+      "action": "task",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "- [ ] uno",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "task",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "- [ ] uno",
+      "selStart": 7,
+      "selEnd": 7
+    },
+    {
+      "action": "task",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "- [ ] uno",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "task",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "- [ ] uno",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "link",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)uno",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno[texto](https://)",
+      "selStart": 11,
+      "selEnd": 19
+    },
+    {
+      "action": "link",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "[uno](https://)",
+      "selStart": 6,
+      "selEnd": 14
+    },
+    {
+      "action": "link",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u[texto](https://)no",
+      "selStart": 9,
+      "selEnd": 17
+    },
+    {
+      "action": "link",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "u[n](https://)o",
+      "selStart": 5,
+      "selEnd": 13
+    },
+    {
+      "action": "link",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "u[no](https://)",
+      "selStart": 6,
+      "selEnd": 14
+    },
+    {
+      "action": "quote",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "> uno",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "> uno",
+      "selStart": 5,
+      "selEnd": 5
+    },
+    {
+      "action": "quote",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "> uno",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "quote",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "> uno",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "quote",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "> uno",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "quote",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "> uno",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "table",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\nuno",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "table",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "uno\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "table",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u\n| texto | texto |\n| --- | --- |\n|  |  |\nno",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "table",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "un\n| texto | texto |\n| --- | --- |\n|  |  |\no",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "table",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "uno\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\nuno",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno",
+      "from": 3,
+      "to": 3,
+      "result": "uno\n```\ntexto\n```",
+      "selStart": 8,
+      "selEnd": 13
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno",
+      "from": 0,
+      "to": 3,
+      "result": "```\nuno\n```",
+      "selStart": 4,
+      "selEnd": 7
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno",
+      "from": 1,
+      "to": 1,
+      "result": "u\n```\ntexto\n```\nno",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno",
+      "from": 1,
+      "to": 2,
+      "result": "u\n```\nn\n```\no",
+      "selStart": 6,
+      "selEnd": 7
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno",
+      "from": 1,
+      "to": 3,
+      "result": "u\n```\nno\n```",
+      "selStart": 6,
+      "selEnd": 8
+    },
+    {
+      "action": "heading",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "# uno\ndos\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n# ",
+      "selStart": 10,
+      "selEnd": 10
+    },
+    {
+      "action": "heading",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "# uno\ndos\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n# dos\n",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "heading",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "# uno\ndos\n",
+      "selStart": 4,
+      "selEnd": 4
+    },
+    {
+      "action": "heading",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "# uno\ndos\n",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**uno\ndos\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n**texto**",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "bold",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "**uno\ndos\n**",
+      "selStart": 2,
+      "selEnd": 10
+    },
+    {
+      "action": "bold",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n**texto**dos\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "bold",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "un**o\nd**os\n",
+      "selStart": 4,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "u**no\n**dos\n",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*uno\ndos\n",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n*texto*",
+      "selStart": 9,
+      "selEnd": 14
+    },
+    {
+      "action": "italic",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "*uno\ndos\n*",
+      "selStart": 1,
+      "selEnd": 9
+    },
+    {
+      "action": "italic",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n*texto*dos\n",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "italic",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "un*o\nd*os\n",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "u*no\n*dos\n",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "strike",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~uno\ndos\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n~~texto~~",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "strike",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "~~uno\ndos\n~~",
+      "selStart": 2,
+      "selEnd": 10
+    },
+    {
+      "action": "strike",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n~~texto~~dos\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "strike",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "un~~o\nd~~os\n",
+      "selStart": 4,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "u~~no\n~~dos\n",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`uno\ndos\n",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n`texto`",
+      "selStart": 9,
+      "selEnd": 14
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "`uno\ndos\n`",
+      "selStart": 1,
+      "selEnd": 9
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n`texto`dos\n",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "un`o\nd`os\n",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "u`no\n`dos\n",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "- uno\ndos\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n- ",
+      "selStart": 10,
+      "selEnd": 10
+    },
+    {
+      "action": "list",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "- uno\n- dos\n",
+      "selStart": 0,
+      "selEnd": 11
+    },
+    {
+      "action": "list",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n- dos\n",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "list",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "- uno\n- dos\n",
+      "selStart": 0,
+      "selEnd": 11
+    },
+    {
+      "action": "list",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "- uno\ndos\n",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "task",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] uno\ndos\n",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n- [ ] ",
+      "selStart": 14,
+      "selEnd": 14
+    },
+    {
+      "action": "task",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "- [ ] uno\n- [ ] dos\n",
+      "selStart": 0,
+      "selEnd": 19
+    },
+    {
+      "action": "task",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n- [ ] dos\n",
+      "selStart": 10,
+      "selEnd": 10
+    },
+    {
+      "action": "task",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "- [ ] uno\n- [ ] dos\n",
+      "selStart": 0,
+      "selEnd": 19
+    },
+    {
+      "action": "task",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "- [ ] uno\ndos\n",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "link",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)uno\ndos\n",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n[texto](https://)",
+      "selStart": 16,
+      "selEnd": 24
+    },
+    {
+      "action": "link",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "[uno\ndos\n](https://)",
+      "selStart": 11,
+      "selEnd": 19
+    },
+    {
+      "action": "link",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n[texto](https://)dos\n",
+      "selStart": 12,
+      "selEnd": 20
+    },
+    {
+      "action": "link",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "un[o\nd](https://)os\n",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "u[no\n](https://)dos\n",
+      "selStart": 7,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "> uno\ndos\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n> ",
+      "selStart": 10,
+      "selEnd": 10
+    },
+    {
+      "action": "quote",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "> uno\n> dos\n",
+      "selStart": 0,
+      "selEnd": 11
+    },
+    {
+      "action": "quote",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n> dos\n",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "quote",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "> uno\n> dos\n",
+      "selStart": 0,
+      "selEnd": 11
+    },
+    {
+      "action": "quote",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "> uno\ndos\n",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "table",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\nuno\ndos\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "table",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "uno\ndos\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "table",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n| texto | texto |\n| --- | --- |\n|  |  |\ndos\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "table",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "uno\nd\n| texto | texto |\n| --- | --- |\n|  |  |\nos\n",
+      "selStart": 8,
+      "selEnd": 13
+    },
+    {
+      "action": "table",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "uno\n| texto | texto |\n| --- | --- |\n|  |  |\ndos\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\nuno\ndos\n",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno\ndos\n",
+      "from": 8,
+      "to": 8,
+      "result": "uno\ndos\n```\ntexto\n```",
+      "selStart": 12,
+      "selEnd": 17
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno\ndos\n",
+      "from": 0,
+      "to": 8,
+      "result": "```\nuno\ndos\n\n```",
+      "selStart": 4,
+      "selEnd": 12
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno\ndos\n",
+      "from": 4,
+      "to": 4,
+      "result": "uno\n```\ntexto\n```\ndos\n",
+      "selStart": 8,
+      "selEnd": 13
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno\ndos\n",
+      "from": 2,
+      "to": 5,
+      "result": "un\n```\no\nd\n```\nos\n",
+      "selStart": 7,
+      "selEnd": 10
+    },
+    {
+      "action": "codeBlock",
+      "text": "uno\ndos\n",
+      "from": 1,
+      "to": 4,
+      "result": "u\n```\nno\n\n```\ndos\n",
+      "selStart": 6,
+      "selEnd": 9
+    },
+    {
+      "action": "heading",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "## Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "heading",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n# cuatro",
+      "selStart": 30,
+      "selEnd": 30
+    },
+    {
+      "action": "heading",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "## Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "heading",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\ntres\n#### cuatro",
+      "selStart": 13,
+      "selEnd": 13
+    },
+    {
+      "action": "heading",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n### dos\n### tres\n#### cuatro",
+      "selStart": 12,
+      "selEnd": 12
+    },
+    {
+      "action": "heading",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "## Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro**texto**",
+      "selStart": 35,
+      "selEnd": 40
+    },
+    {
+      "action": "bold",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "**# Uno\n## dos\n### tres\n#### cuatro**",
+      "selStart": 2,
+      "selEnd": 35
+    },
+    {
+      "action": "bold",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###**texto** tres\n#### cuatro",
+      "selStart": 18,
+      "selEnd": 23
+    },
+    {
+      "action": "bold",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## do**s\n### tres\n**#### cuatro",
+      "selStart": 13,
+      "selEnd": 24
+    },
+    {
+      "action": "bold",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "#** Un**o\n## dos\n### tres\n#### cuatro",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro*texto*",
+      "selStart": 34,
+      "selEnd": 39
+    },
+    {
+      "action": "italic",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "*# Uno\n## dos\n### tres\n#### cuatro*",
+      "selStart": 1,
+      "selEnd": 34
+    },
+    {
+      "action": "italic",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###*texto* tres\n#### cuatro",
+      "selStart": 17,
+      "selEnd": 22
+    },
+    {
+      "action": "italic",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## do*s\n### tres\n*#### cuatro",
+      "selStart": 12,
+      "selEnd": 23
+    },
+    {
+      "action": "italic",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "#* Un*o\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "strike",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro~~texto~~",
+      "selStart": 35,
+      "selEnd": 40
+    },
+    {
+      "action": "strike",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "~~# Uno\n## dos\n### tres\n#### cuatro~~",
+      "selStart": 2,
+      "selEnd": 35
+    },
+    {
+      "action": "strike",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###~~texto~~ tres\n#### cuatro",
+      "selStart": 18,
+      "selEnd": 23
+    },
+    {
+      "action": "strike",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## do~~s\n### tres\n~~#### cuatro",
+      "selStart": 13,
+      "selEnd": 24
+    },
+    {
+      "action": "strike",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "#~~ Un~~o\n## dos\n### tres\n#### cuatro",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro`texto`",
+      "selStart": 34,
+      "selEnd": 39
+    },
+    {
+      "action": "inlineCode",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "`# Uno\n## dos\n### tres\n#### cuatro`",
+      "selStart": 1,
+      "selEnd": 34
+    },
+    {
+      "action": "inlineCode",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###`texto` tres\n#### cuatro",
+      "selStart": 17,
+      "selEnd": 22
+    },
+    {
+      "action": "inlineCode",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## do`s\n### tres\n`#### cuatro",
+      "selStart": 12,
+      "selEnd": 23
+    },
+    {
+      "action": "inlineCode",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "#` Un`o\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "- # Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n- #### cuatro",
+      "selStart": 35,
+      "selEnd": 35
+    },
+    {
+      "action": "list",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "- # Uno\n- ## dos\n- ### tres\n- #### cuatro",
+      "selStart": 0,
+      "selEnd": 41
+    },
+    {
+      "action": "list",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n- ### tres\n#### cuatro",
+      "selStart": 18,
+      "selEnd": 18
+    },
+    {
+      "action": "list",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n- ## dos\n- ### tres\n#### cuatro",
+      "selStart": 6,
+      "selEnd": 25
+    },
+    {
+      "action": "list",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "- # Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 0,
+      "selEnd": 7
+    },
+    {
+      "action": "task",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] # Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n- [ ] #### cuatro",
+      "selStart": 39,
+      "selEnd": 39
+    },
+    {
+      "action": "task",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "- [ ] # Uno\n- [ ] ## dos\n- [ ] ### tres\n- [ ] #### cuatro",
+      "selStart": 0,
+      "selEnd": 57
+    },
+    {
+      "action": "task",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n- [ ] ### tres\n#### cuatro",
+      "selStart": 22,
+      "selEnd": 22
+    },
+    {
+      "action": "task",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n- [ ] ## dos\n- [ ] ### tres\n#### cuatro",
+      "selStart": 6,
+      "selEnd": 33
+    },
+    {
+      "action": "task",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "- [ ] # Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 0,
+      "selEnd": 11
+    },
+    {
+      "action": "link",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro[texto](https://)",
+      "selStart": 41,
+      "selEnd": 49
+    },
+    {
+      "action": "link",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "[# Uno\n## dos\n### tres\n#### cuatro](https://)",
+      "selStart": 36,
+      "selEnd": 44
+    },
+    {
+      "action": "link",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###[texto](https://) tres\n#### cuatro",
+      "selStart": 24,
+      "selEnd": 32
+    },
+    {
+      "action": "link",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## do[s\n### tres\n](https://)#### cuatro",
+      "selStart": 25,
+      "selEnd": 33
+    },
+    {
+      "action": "link",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "#[ Un](https://)o\n## dos\n### tres\n#### cuatro",
+      "selStart": 7,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "> # Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n> #### cuatro",
+      "selStart": 35,
+      "selEnd": 35
+    },
+    {
+      "action": "quote",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "> # Uno\n> ## dos\n> ### tres\n> #### cuatro",
+      "selStart": 0,
+      "selEnd": 41
+    },
+    {
+      "action": "quote",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n> ### tres\n#### cuatro",
+      "selStart": 18,
+      "selEnd": 18
+    },
+    {
+      "action": "quote",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n> ## dos\n> ### tres\n#### cuatro",
+      "selStart": 6,
+      "selEnd": 25
+    },
+    {
+      "action": "quote",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "> # Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 0,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 36,
+      "selEnd": 41
+    },
+    {
+      "action": "table",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 36,
+      "selEnd": 41
+    },
+    {
+      "action": "table",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###\n| texto | texto |\n| --- | --- |\n|  |  |\n tres\n#### cuatro",
+      "selStart": 19,
+      "selEnd": 24
+    },
+    {
+      "action": "table",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## dos\n### tres\n| texto | texto |\n| --- | --- |\n|  |  |\n#### cuatro",
+      "selStart": 24,
+      "selEnd": 29
+    },
+    {
+      "action": "table",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "# Un\n| texto | texto |\n| --- | --- |\n|  |  |\no\n## dos\n### tres\n#### cuatro",
+      "selStart": 7,
+      "selEnd": 12
+    },
+    {
+      "action": "codeBlock",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\n# Uno\n## dos\n### tres\n#### cuatro",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 33,
+      "to": 33,
+      "result": "# Uno\n## dos\n### tres\n#### cuatro\n```\ntexto\n```",
+      "selStart": 38,
+      "selEnd": 43
+    },
+    {
+      "action": "codeBlock",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 0,
+      "to": 33,
+      "result": "```\n# Uno\n## dos\n### tres\n#### cuatro\n```",
+      "selStart": 4,
+      "selEnd": 37
+    },
+    {
+      "action": "codeBlock",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 16,
+      "to": 16,
+      "result": "# Uno\n## dos\n###\n```\ntexto\n```\n tres\n#### cuatro",
+      "selStart": 21,
+      "selEnd": 26
+    },
+    {
+      "action": "codeBlock",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 11,
+      "to": 22,
+      "result": "# Uno\n## do\n```\ns\n### tres\n\n```\n#### cuatro",
+      "selStart": 16,
+      "selEnd": 27
+    },
+    {
+      "action": "codeBlock",
+      "text": "# Uno\n## dos\n### tres\n#### cuatro",
+      "from": 1,
+      "to": 4,
+      "result": "#\n```\n Un\n```\no\n## dos\n### tres\n#### cuatro",
+      "selStart": 6,
+      "selEnd": 9
+    },
+    {
+      "action": "heading",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "# - a\nb\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n# ",
+      "selStart": 20,
+      "selEnd": 20
+    },
+    {
+      "action": "heading",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "# - a\nb\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n# - [ ] c\n> d\n",
+      "selStart": 11,
+      "selEnd": 11
+    },
+    {
+      "action": "heading",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n# - [ ] c\n> d\n",
+      "selStart": 8,
+      "selEnd": 8
+    },
+    {
+      "action": "heading",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "# - a\nb\n- [ ] c\n> d\n",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**- a\nb\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n**texto**",
+      "selStart": 20,
+      "selEnd": 25
+    },
+    {
+      "action": "bold",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "**- a\nb\n- [ ] c\n> d\n**",
+      "selStart": 2,
+      "selEnd": 20
+    },
+    {
+      "action": "bold",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [**texto** ] c\n> d\n",
+      "selStart": 11,
+      "selEnd": 16
+    },
+    {
+      "action": "bold",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n**- [ ] **c\n> d\n",
+      "selStart": 8,
+      "selEnd": 14
+    },
+    {
+      "action": "bold",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "-** a\n**b\n- [ ] c\n> d\n",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*- a\nb\n- [ ] c\n> d\n",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n*texto*",
+      "selStart": 19,
+      "selEnd": 24
+    },
+    {
+      "action": "italic",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "*- a\nb\n- [ ] c\n> d\n*",
+      "selStart": 1,
+      "selEnd": 19
+    },
+    {
+      "action": "italic",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [*texto* ] c\n> d\n",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "italic",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n*- [ ] *c\n> d\n",
+      "selStart": 7,
+      "selEnd": 13
+    },
+    {
+      "action": "italic",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "-* a\n*b\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "strike",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~- a\nb\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n~~texto~~",
+      "selStart": 20,
+      "selEnd": 25
+    },
+    {
+      "action": "strike",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "~~- a\nb\n- [ ] c\n> d\n~~",
+      "selStart": 2,
+      "selEnd": 20
+    },
+    {
+      "action": "strike",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [~~texto~~ ] c\n> d\n",
+      "selStart": 11,
+      "selEnd": 16
+    },
+    {
+      "action": "strike",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n~~- [ ] ~~c\n> d\n",
+      "selStart": 8,
+      "selEnd": 14
+    },
+    {
+      "action": "strike",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "-~~ a\n~~b\n- [ ] c\n> d\n",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`- a\nb\n- [ ] c\n> d\n",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n`texto`",
+      "selStart": 19,
+      "selEnd": 24
+    },
+    {
+      "action": "inlineCode",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "`- a\nb\n- [ ] c\n> d\n`",
+      "selStart": 1,
+      "selEnd": 19
+    },
+    {
+      "action": "inlineCode",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [`texto` ] c\n> d\n",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "inlineCode",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n`- [ ] `c\n> d\n",
+      "selStart": 7,
+      "selEnd": 13
+    },
+    {
+      "action": "inlineCode",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "-` a\n`b\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "- a\nb\n- [ ] c\n> d\n",
+      "selStart": 0,
+      "selEnd": 0
+    },
+    {
+      "action": "list",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n- ",
+      "selStart": 20,
+      "selEnd": 20
+    },
+    {
+      "action": "list",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "- a\n- b\n- [ ] c\n- > d\n",
+      "selStart": 0,
+      "selEnd": 21
+    },
+    {
+      "action": "list",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [ ] c\n> d\n",
+      "selStart": 9,
+      "selEnd": 9
+    },
+    {
+      "action": "list",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n- [ ] c\n> d\n",
+      "selStart": 6,
+      "selEnd": 13
+    },
+    {
+      "action": "list",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "- a\nb\n- [ ] c\n> d\n",
+      "selStart": 0,
+      "selEnd": 3
+    },
+    {
+      "action": "task",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] - a\nb\n- [ ] c\n> d\n",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n- [ ] ",
+      "selStart": 24,
+      "selEnd": 24
+    },
+    {
+      "action": "task",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "- [ ] - a\n- [ ] b\n- [ ] c\n- [ ] > d\n",
+      "selStart": 0,
+      "selEnd": 35
+    },
+    {
+      "action": "task",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [ ] c\n> d\n",
+      "selStart": 9,
+      "selEnd": 9
+    },
+    {
+      "action": "task",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n- [ ] c\n> d\n",
+      "selStart": 6,
+      "selEnd": 13
+    },
+    {
+      "action": "task",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "- [ ] - a\nb\n- [ ] c\n> d\n",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "link",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)- a\nb\n- [ ] c\n> d\n",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n[texto](https://)",
+      "selStart": 26,
+      "selEnd": 34
+    },
+    {
+      "action": "link",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "[- a\nb\n- [ ] c\n> d\n](https://)",
+      "selStart": 21,
+      "selEnd": 29
+    },
+    {
+      "action": "link",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [[texto](https://) ] c\n> d\n",
+      "selStart": 17,
+      "selEnd": 25
+    },
+    {
+      "action": "link",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n[- [ ] ](https://)c\n> d\n",
+      "selStart": 15,
+      "selEnd": 23
+    },
+    {
+      "action": "link",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "-[ a\n](https://)b\n- [ ] c\n> d\n",
+      "selStart": 7,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "> - a\nb\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n> ",
+      "selStart": 20,
+      "selEnd": 20
+    },
+    {
+      "action": "quote",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "> - a\n> b\n> - [ ] c\n> d\n",
+      "selStart": 0,
+      "selEnd": 23
+    },
+    {
+      "action": "quote",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n> - [ ] c\n> d\n",
+      "selStart": 11,
+      "selEnd": 11
+    },
+    {
+      "action": "quote",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n> - [ ] c\n> d\n",
+      "selStart": 6,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "> - a\nb\n- [ ] c\n> d\n",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "table",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n- a\nb\n- [ ] c\n> d\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 20,
+      "selEnd": 25
+    },
+    {
+      "action": "table",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 20,
+      "selEnd": 25
+    },
+    {
+      "action": "table",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [\n| texto | texto |\n| --- | --- |\n|  |  |\n ] c\n> d\n",
+      "selStart": 12,
+      "selEnd": 17
+    },
+    {
+      "action": "table",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n- [ ] \n| texto | texto |\n| --- | --- |\n|  |  |\nc\n> d\n",
+      "selStart": 15,
+      "selEnd": 20
+    },
+    {
+      "action": "table",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "- a\n| texto | texto |\n| --- | --- |\n|  |  |\nb\n- [ ] c\n> d\n",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\n- a\nb\n- [ ] c\n> d\n",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 18,
+      "to": 18,
+      "result": "- a\nb\n- [ ] c\n> d\n```\ntexto\n```",
+      "selStart": 22,
+      "selEnd": 27
+    },
+    {
+      "action": "codeBlock",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 0,
+      "to": 18,
+      "result": "```\n- a\nb\n- [ ] c\n> d\n\n```",
+      "selStart": 4,
+      "selEnd": 22
+    },
+    {
+      "action": "codeBlock",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 9,
+      "to": 9,
+      "result": "- a\nb\n- [\n```\ntexto\n```\n ] c\n> d\n",
+      "selStart": 14,
+      "selEnd": 19
+    },
+    {
+      "action": "codeBlock",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 6,
+      "to": 12,
+      "result": "- a\nb\n```\n- [ ] \n```\nc\n> d\n",
+      "selStart": 10,
+      "selEnd": 16
+    },
+    {
+      "action": "codeBlock",
+      "text": "- a\nb\n- [ ] c\n> d\n",
+      "from": 1,
+      "to": 4,
+      "result": "-\n```\n a\n\n```\nb\n- [ ] c\n> d\n",
+      "selStart": 6,
+      "selEnd": 9
+    },
+    {
+      "action": "heading",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "# antes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\n# fin",
+      "selStart": 30,
+      "selEnd": 30
+    },
+    {
+      "action": "heading",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "# antes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "# antes **medio** después\n\nfin",
+      "selStart": 16,
+      "selEnd": 16
+    },
+    {
+      "action": "heading",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "# antes **medio** después\n\nfin",
+      "selStart": 11,
+      "selEnd": 11
+    },
+    {
+      "action": "heading",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "# antes **medio** después\n\nfin",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**antes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin**texto**",
+      "selStart": 30,
+      "selEnd": 35
+    },
+    {
+      "action": "bold",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "**antes **medio** después\n\nfin**",
+      "selStart": 2,
+      "selEnd": 30
+    },
+    {
+      "action": "bold",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio***texto*** después\n\nfin",
+      "selStart": 16,
+      "selEnd": 21
+    },
+    {
+      "action": "bold",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **m**edio** de**spués\n\nfin",
+      "selStart": 11,
+      "selEnd": 20
+    },
+    {
+      "action": "bold",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "a**nte**s **medio** después\n\nfin",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*antes **medio** después\n\nfin",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin*texto*",
+      "selStart": 29,
+      "selEnd": 34
+    },
+    {
+      "action": "italic",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "*antes **medio** después\n\nfin*",
+      "selStart": 1,
+      "selEnd": 29
+    },
+    {
+      "action": "italic",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio**texto** después\n\nfin",
+      "selStart": 15,
+      "selEnd": 20
+    },
+    {
+      "action": "italic",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **m*edio** de*spués\n\nfin",
+      "selStart": 10,
+      "selEnd": 19
+    },
+    {
+      "action": "italic",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "a*nte*s **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "strike",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~antes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin~~texto~~",
+      "selStart": 30,
+      "selEnd": 35
+    },
+    {
+      "action": "strike",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "~~antes **medio** después\n\nfin~~",
+      "selStart": 2,
+      "selEnd": 30
+    },
+    {
+      "action": "strike",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio*~~texto~~* después\n\nfin",
+      "selStart": 16,
+      "selEnd": 21
+    },
+    {
+      "action": "strike",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **m~~edio** de~~spués\n\nfin",
+      "selStart": 11,
+      "selEnd": 20
+    },
+    {
+      "action": "strike",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "a~~nte~~s **medio** después\n\nfin",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`antes **medio** después\n\nfin",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin`texto`",
+      "selStart": 29,
+      "selEnd": 34
+    },
+    {
+      "action": "inlineCode",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "`antes **medio** después\n\nfin`",
+      "selStart": 1,
+      "selEnd": 29
+    },
+    {
+      "action": "inlineCode",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio*`texto`* después\n\nfin",
+      "selStart": 15,
+      "selEnd": 20
+    },
+    {
+      "action": "inlineCode",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **m`edio** de`spués\n\nfin",
+      "selStart": 10,
+      "selEnd": 19
+    },
+    {
+      "action": "inlineCode",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "a`nte`s **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "- antes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\n- fin",
+      "selStart": 30,
+      "selEnd": 30
+    },
+    {
+      "action": "list",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "- antes **medio** después\n- \n- fin",
+      "selStart": 0,
+      "selEnd": 34
+    },
+    {
+      "action": "list",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "- antes **medio** después\n\nfin",
+      "selStart": 16,
+      "selEnd": 16
+    },
+    {
+      "action": "list",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "- antes **medio** después\n\nfin",
+      "selStart": 0,
+      "selEnd": 25
+    },
+    {
+      "action": "list",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "- antes **medio** después\n\nfin",
+      "selStart": 0,
+      "selEnd": 25
+    },
+    {
+      "action": "task",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] antes **medio** después\n\nfin",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\n- [ ] fin",
+      "selStart": 34,
+      "selEnd": 34
+    },
+    {
+      "action": "task",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "- [ ] antes **medio** después\n- [ ] \n- [ ] fin",
+      "selStart": 0,
+      "selEnd": 46
+    },
+    {
+      "action": "task",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "- [ ] antes **medio** después\n\nfin",
+      "selStart": 20,
+      "selEnd": 20
+    },
+    {
+      "action": "task",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "- [ ] antes **medio** después\n\nfin",
+      "selStart": 0,
+      "selEnd": 29
+    },
+    {
+      "action": "task",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "- [ ] antes **medio** después\n\nfin",
+      "selStart": 0,
+      "selEnd": 29
+    },
+    {
+      "action": "link",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)antes **medio** después\n\nfin",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin[texto](https://)",
+      "selStart": 36,
+      "selEnd": 44
+    },
+    {
+      "action": "link",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "[antes **medio** después\n\nfin](https://)",
+      "selStart": 31,
+      "selEnd": 39
+    },
+    {
+      "action": "link",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio*[texto](https://)* después\n\nfin",
+      "selStart": 22,
+      "selEnd": 30
+    },
+    {
+      "action": "link",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **m[edio** de](https://)spués\n\nfin",
+      "selStart": 21,
+      "selEnd": 29
+    },
+    {
+      "action": "link",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "a[nte](https://)s **medio** después\n\nfin",
+      "selStart": 7,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "> antes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\n> fin",
+      "selStart": 30,
+      "selEnd": 30
+    },
+    {
+      "action": "quote",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "> antes **medio** después\n> \n> fin",
+      "selStart": 0,
+      "selEnd": 34
+    },
+    {
+      "action": "quote",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "> antes **medio** después\n\nfin",
+      "selStart": 16,
+      "selEnd": 16
+    },
+    {
+      "action": "quote",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "> antes **medio** después\n\nfin",
+      "selStart": 0,
+      "selEnd": 25
+    },
+    {
+      "action": "quote",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "> antes **medio** después\n\nfin",
+      "selStart": 0,
+      "selEnd": 25
+    },
+    {
+      "action": "table",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\nantes **medio** después\n\nfin",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 31,
+      "selEnd": 36
+    },
+    {
+      "action": "table",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 31,
+      "selEnd": 36
+    },
+    {
+      "action": "table",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio*\n| texto | texto |\n| --- | --- |\n|  |  |\n* después\n\nfin",
+      "selStart": 17,
+      "selEnd": 22
+    },
+    {
+      "action": "table",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **medio** de\n| texto | texto |\n| --- | --- |\n|  |  |\nspués\n\nfin",
+      "selStart": 21,
+      "selEnd": 26
+    },
+    {
+      "action": "table",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "ante\n| texto | texto |\n| --- | --- |\n|  |  |\ns **medio** después\n\nfin",
+      "selStart": 7,
+      "selEnd": 12
+    },
+    {
+      "action": "codeBlock",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\nantes **medio** después\n\nfin",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "antes **medio** después\n\nfin",
+      "from": 28,
+      "to": 28,
+      "result": "antes **medio** después\n\nfin\n```\ntexto\n```",
+      "selStart": 33,
+      "selEnd": 38
+    },
+    {
+      "action": "codeBlock",
+      "text": "antes **medio** después\n\nfin",
+      "from": 0,
+      "to": 28,
+      "result": "```\nantes **medio** después\n\nfin\n```",
+      "selStart": 4,
+      "selEnd": 32
+    },
+    {
+      "action": "codeBlock",
+      "text": "antes **medio** después\n\nfin",
+      "from": 14,
+      "to": 14,
+      "result": "antes **medio*\n```\ntexto\n```\n* después\n\nfin",
+      "selStart": 19,
+      "selEnd": 24
+    },
+    {
+      "action": "codeBlock",
+      "text": "antes **medio** después\n\nfin",
+      "from": 9,
+      "to": 18,
+      "result": "antes **m\n```\nedio** de\n```\nspués\n\nfin",
+      "selStart": 14,
+      "selEnd": 23
+    },
+    {
+      "action": "codeBlock",
+      "text": "antes **medio** después\n\nfin",
+      "from": 1,
+      "to": 4,
+      "result": "a\n```\nnte\n```\ns **medio** después\n\nfin",
+      "selStart": 6,
+      "selEnd": 9
+    },
+    {
+      "action": "heading",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "# \n\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n# ",
+      "selStart": 4,
+      "selEnd": 4
+    },
+    {
+      "action": "heading",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "# \n\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n# \n",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "heading",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "# \n\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n# \n",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**\n\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n**texto**",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "bold",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "**\n\n**",
+      "selStart": 2,
+      "selEnd": 4
+    },
+    {
+      "action": "bold",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n**texto**\n",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "bold",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "**\n**\n",
+      "selStart": 2,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n**\n**",
+      "selStart": 3,
+      "selEnd": 4
+    },
+    {
+      "action": "italic",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*\n\n",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n*texto*",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "italic",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "*\n\n*",
+      "selStart": 1,
+      "selEnd": 3
+    },
+    {
+      "action": "italic",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n*texto*\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "italic",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "*\n*\n",
+      "selStart": 1,
+      "selEnd": 2
+    },
+    {
+      "action": "italic",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n*\n*",
+      "selStart": 2,
+      "selEnd": 3
+    },
+    {
+      "action": "strike",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~\n\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n~~texto~~",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "strike",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "~~\n\n~~",
+      "selStart": 2,
+      "selEnd": 4
+    },
+    {
+      "action": "strike",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n~~texto~~\n",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "strike",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "~~\n~~\n",
+      "selStart": 2,
+      "selEnd": 3
+    },
+    {
+      "action": "strike",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n~~\n~~",
+      "selStart": 3,
+      "selEnd": 4
+    },
+    {
+      "action": "inlineCode",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "`texto`\n\n",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n`texto`",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "inlineCode",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "`\n\n`",
+      "selStart": 1,
+      "selEnd": 3
+    },
+    {
+      "action": "inlineCode",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n`texto`\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "inlineCode",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "`\n`\n",
+      "selStart": 1,
+      "selEnd": 2
+    },
+    {
+      "action": "inlineCode",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n`\n`",
+      "selStart": 2,
+      "selEnd": 3
+    },
+    {
+      "action": "list",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "- \n\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n- ",
+      "selStart": 4,
+      "selEnd": 4
+    },
+    {
+      "action": "list",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "- \n- \n",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n- \n",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "list",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "- \n\n",
+      "selStart": 0,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n- \n",
+      "selStart": 1,
+      "selEnd": 3
+    },
+    {
+      "action": "task",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] \n\n",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n- [ ] ",
+      "selStart": 8,
+      "selEnd": 8
+    },
+    {
+      "action": "task",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "- [ ] \n- [ ] \n",
+      "selStart": 0,
+      "selEnd": 13
+    },
+    {
+      "action": "task",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n- [ ] \n",
+      "selStart": 7,
+      "selEnd": 7
+    },
+    {
+      "action": "task",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "- [ ] \n\n",
+      "selStart": 0,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n- [ ] \n",
+      "selStart": 1,
+      "selEnd": 7
+    },
+    {
+      "action": "link",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)\n\n",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n[texto](https://)",
+      "selStart": 10,
+      "selEnd": 18
+    },
+    {
+      "action": "link",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "[\n\n](https://)",
+      "selStart": 5,
+      "selEnd": 13
+    },
+    {
+      "action": "link",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n[texto](https://)\n",
+      "selStart": 9,
+      "selEnd": 17
+    },
+    {
+      "action": "link",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "[\n](https://)\n",
+      "selStart": 4,
+      "selEnd": 12
+    },
+    {
+      "action": "link",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n[\n](https://)",
+      "selStart": 5,
+      "selEnd": 13
+    },
+    {
+      "action": "quote",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "> \n\n",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n> ",
+      "selStart": 4,
+      "selEnd": 4
+    },
+    {
+      "action": "quote",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "> \n> \n",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "quote",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n> \n",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "quote",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "> \n\n",
+      "selStart": 0,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n> \n",
+      "selStart": 1,
+      "selEnd": 3
+    },
+    {
+      "action": "table",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n\n\n",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "table",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "\n\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "table",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n| texto | texto |\n| --- | --- |\n|  |  |\n\n",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "table",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "\n| texto | texto |\n| --- | --- |\n|  |  |\n\n",
+      "selStart": 3,
+      "selEnd": 8
+    },
+    {
+      "action": "table",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "\n\n",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\n\n",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "\n\n",
+      "from": 2,
+      "to": 2,
+      "result": "\n\n```\ntexto\n```",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "\n\n",
+      "from": 0,
+      "to": 2,
+      "result": "```\n\n\n\n```",
+      "selStart": 4,
+      "selEnd": 6
+    },
+    {
+      "action": "codeBlock",
+      "text": "\n\n",
+      "from": 1,
+      "to": 1,
+      "result": "\n```\ntexto\n```\n",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "codeBlock",
+      "text": "\n\n",
+      "from": 0,
+      "to": 1,
+      "result": "```\n\n\n```\n",
+      "selStart": 4,
+      "selEnd": 5
+    },
+    {
+      "action": "codeBlock",
+      "text": "\n\n",
+      "from": 1,
+      "to": 2,
+      "result": "\n```\n\n\n```",
+      "selStart": 5,
+      "selEnd": 6
+    },
+    {
+      "action": "heading",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "# ```\nx\n```",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n# ```",
+      "selStart": 11,
+      "selEnd": 11
+    },
+    {
+      "action": "heading",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "# ```\nx\n```",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "heading",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n# x\n```",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "heading",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "# ```\nx\n```",
+      "selStart": 5,
+      "selEnd": 5
+    },
+    {
+      "action": "heading",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "# ```\nx\n```",
+      "selStart": 3,
+      "selEnd": 3
+    },
+    {
+      "action": "bold",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "**texto**```\nx\n```",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "bold",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n```**texto**",
+      "selStart": 11,
+      "selEnd": 16
+    },
+    {
+      "action": "bold",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "**```\nx\n```**",
+      "selStart": 2,
+      "selEnd": 11
+    },
+    {
+      "action": "bold",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n**texto**x\n```",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "bold",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "```**\nx\n**```",
+      "selStart": 5,
+      "selEnd": 8
+    },
+    {
+      "action": "bold",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "`**``\n**x\n```",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "*texto*```\nx\n```",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "italic",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n```*texto*",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "italic",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "*```\nx\n```*",
+      "selStart": 1,
+      "selEnd": 10
+    },
+    {
+      "action": "italic",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n*texto*x\n```",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "italic",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "```*\nx\n*```",
+      "selStart": 4,
+      "selEnd": 7
+    },
+    {
+      "action": "italic",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "`*``\n*x\n```",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "strike",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "~~texto~~```\nx\n```",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "strike",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n```~~texto~~",
+      "selStart": 11,
+      "selEnd": 16
+    },
+    {
+      "action": "strike",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "~~```\nx\n```~~",
+      "selStart": 2,
+      "selEnd": 11
+    },
+    {
+      "action": "strike",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n~~texto~~x\n```",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "strike",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "```~~\nx\n~~```",
+      "selStart": 5,
+      "selEnd": 8
+    },
+    {
+      "action": "strike",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "`~~``\n~~x\n```",
+      "selStart": 3,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "`texto````\nx\n```",
+      "selStart": 1,
+      "selEnd": 6
+    },
+    {
+      "action": "inlineCode",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n````texto`",
+      "selStart": 10,
+      "selEnd": 15
+    },
+    {
+      "action": "inlineCode",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "````\nx\n````",
+      "selStart": 1,
+      "selEnd": 10
+    },
+    {
+      "action": "inlineCode",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n`texto`x\n```",
+      "selStart": 5,
+      "selEnd": 10
+    },
+    {
+      "action": "inlineCode",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "````\nx\n````",
+      "selStart": 4,
+      "selEnd": 7
+    },
+    {
+      "action": "inlineCode",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "````\n`x\n```",
+      "selStart": 2,
+      "selEnd": 5
+    },
+    {
+      "action": "list",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "- ```\nx\n```",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "list",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n- ```",
+      "selStart": 11,
+      "selEnd": 11
+    },
+    {
+      "action": "list",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "- ```\n- x\n- ```",
+      "selStart": 0,
+      "selEnd": 15
+    },
+    {
+      "action": "list",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n- x\n```",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "list",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "- ```\n- x\n```",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "list",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "- ```\nx\n```",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "task",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "- [ ] ```\nx\n```",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "task",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n- [ ] ```",
+      "selStart": 15,
+      "selEnd": 15
+    },
+    {
+      "action": "task",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "- [ ] ```\n- [ ] x\n- [ ] ```",
+      "selStart": 0,
+      "selEnd": 27
+    },
+    {
+      "action": "task",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n- [ ] x\n```",
+      "selStart": 10,
+      "selEnd": 10
+    },
+    {
+      "action": "task",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "- [ ] ```\n- [ ] x\n```",
+      "selStart": 0,
+      "selEnd": 17
+    },
+    {
+      "action": "task",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "- [ ] ```\nx\n```",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "link",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "[texto](https://)```\nx\n```",
+      "selStart": 8,
+      "selEnd": 16
+    },
+    {
+      "action": "link",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n```[texto](https://)",
+      "selStart": 17,
+      "selEnd": 25
+    },
+    {
+      "action": "link",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "[```\nx\n```](https://)",
+      "selStart": 12,
+      "selEnd": 20
+    },
+    {
+      "action": "link",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n[texto](https://)x\n```",
+      "selStart": 12,
+      "selEnd": 20
+    },
+    {
+      "action": "link",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "```[\nx\n](https://)```",
+      "selStart": 9,
+      "selEnd": 17
+    },
+    {
+      "action": "link",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "`[``\n](https://)x\n```",
+      "selStart": 7,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "> ```\nx\n```",
+      "selStart": 2,
+      "selEnd": 2
+    },
+    {
+      "action": "quote",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n> ```",
+      "selStart": 11,
+      "selEnd": 11
+    },
+    {
+      "action": "quote",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "> ```\n> x\n> ```",
+      "selStart": 0,
+      "selEnd": 15
+    },
+    {
+      "action": "quote",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n> x\n```",
+      "selStart": 6,
+      "selEnd": 6
+    },
+    {
+      "action": "quote",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "> ```\n> x\n```",
+      "selStart": 0,
+      "selEnd": 9
+    },
+    {
+      "action": "quote",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "> ```\nx\n```",
+      "selStart": 0,
+      "selEnd": 5
+    },
+    {
+      "action": "table",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "| texto | texto |\n| --- | --- |\n|  |  |\n```\nx\n```",
+      "selStart": 2,
+      "selEnd": 7
+    },
+    {
+      "action": "table",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n```\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 12,
+      "selEnd": 17
+    },
+    {
+      "action": "table",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "```\nx\n```\n| texto | texto |\n| --- | --- |\n|  |  |\n",
+      "selStart": 12,
+      "selEnd": 17
+    },
+    {
+      "action": "table",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n| texto | texto |\n| --- | --- |\n|  |  |\nx\n```",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "table",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "```\nx\n| texto | texto |\n| --- | --- |\n|  |  |\n```",
+      "selStart": 8,
+      "selEnd": 13
+    },
+    {
+      "action": "table",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "```\n| texto | texto |\n| --- | --- |\n|  |  |\nx\n```",
+      "selStart": 6,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 0,
+      "result": "```\ntexto\n```\n```\nx\n```",
+      "selStart": 4,
+      "selEnd": 9
+    },
+    {
+      "action": "codeBlock",
+      "text": "```\nx\n```",
+      "from": 9,
+      "to": 9,
+      "result": "```\nx\n```\n```\ntexto\n```",
+      "selStart": 14,
+      "selEnd": 19
+    },
+    {
+      "action": "codeBlock",
+      "text": "```\nx\n```",
+      "from": 0,
+      "to": 9,
+      "result": "```\n```\nx\n```\n```",
+      "selStart": 4,
+      "selEnd": 13
+    },
+    {
+      "action": "codeBlock",
+      "text": "```\nx\n```",
+      "from": 4,
+      "to": 4,
+      "result": "```\n```\ntexto\n```\nx\n```",
+      "selStart": 8,
+      "selEnd": 13
+    },
+    {
+      "action": "codeBlock",
+      "text": "```\nx\n```",
+      "from": 3,
+      "to": 6,
+      "result": "```\n```\n\nx\n\n```\n```",
+      "selStart": 8,
+      "selEnd": 11
+    },
+    {
+      "action": "codeBlock",
+      "text": "```\nx\n```",
+      "from": 1,
+      "to": 4,
+      "result": "`\n```\n``\n\n```\nx\n```",
+      "selStart": 6,
+      "selEnd": 9
+    }
+  ]
+}

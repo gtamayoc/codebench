@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Java 9 y 10</title>
+</head>
+<body>
+<h1>Java 9 y 10</h1>
+<p>Java 9 introdujo el sistema de módulos, las fábricas inmutables de colecciones y los métodos privados en interfaces. Java 10 introdujo <code>var</code>. Los ejemplos compilan con <code>--release 9</code> y <code>--release 10</code>.</p>
+
+<h2>Módulos (Java 9)</h2>
+<p>Un módulo agrupa paquetes y declara de qué depende y qué expone, con un archivo <code>module-info.java</code>. Los programas de esta ayuda se ejecutan sin módulos, por lo que no se muestra un ejemplo ejecutable.</p>
+
+<h2>Colecciones inmutables (Java 9)</h2>
+<p><code>List.of</code>, <code>Set.of</code> y <code>Map.of</code> crean colecciones que no admiten cambios.</p>
+<pre class="ejemplo" data-release="9">import java.util.*;
+public class Ejemplo {
+    public static void main(String[] args) {
+        List&lt;Integer&gt; numeros = List.of(1, 2, 3);
+        System.out.println(numeros);
+        try {
+            numeros.add(4);
+        } catch (UnsupportedOperationException e) {
+            System.out.println("La lista es inmutable");
+        }
+    }
+}</pre>
+<pre class="salida">[1, 2, 3]
+La lista es inmutable</pre>
+
+<h2>Métodos privados en interfaces (Java 9)</h2>
+<p>Una interfaz puede tener métodos privados que sirven de ayuda a sus métodos por defecto.</p>
+<pre class="ejemplo" data-release="9">interface Calculo {
+    default int doble(int x) {
+        return multiplica(x, 2);
+    }
+    private int multiplica(int a, int b) {
+        return a * b;
+    }
+}
+public class Ejemplo {
+    public static void main(String[] args) {
+        Calculo c = new Calculo() {};
+        System.out.println(c.doble(21));
+    }
+}</pre>
+<pre class="salida">42</pre>
+
+<h2>var (Java 10)</h2>
+<p><code>var</code> deja que el compilador deduzca el tipo de una variable local a partir de su valor. El tipo sigue siendo estático.</p>
+<pre class="ejemplo" data-release="10">import java.util.*;
+public class Ejemplo {
+    public static void main(String[] args) {
+        var nombres = new ArrayList&lt;String&gt;();
+        nombres.add("ana");
+        var total = nombres.size();
+        System.out.println(total + " " + nombres);
+    }
+}</pre>
+<pre class="salida">1 [ana]</pre>
+</body>
+</html>

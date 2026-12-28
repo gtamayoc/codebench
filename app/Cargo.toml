@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+repository = "https://github.com/gtamayoc/codebench"
+
+[workspace.dependencies]
+codebench-core = { path = "crates/core" }
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls-no-default"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11.3"
+serde_json = "1.0.157"
+tauri = "2.13.1"
+tauri-build = "2.8.1"
+tauri-plugin-dialog = "2.9.0"
+uuid = { version = "1.29.3", features = ["v4"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+# Tamaño mínimo del ejecutable.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+# Menos símbolos en desarrollo: target/ ocupa bastante menos disco.
+[profile.dev]
+debug = "line-tables-only"

@@ -1,0 +1,197 @@
+//! Estado de OnliCode e historial contra los fixtures que escribe la app Java.
+
+mod common;
+
+use std::fs;
+
+use codebench_core::history::{Execution, History};
+use codebench_core::log::Log;
+use codebench_core::onli_state::{OnliCodeState, project_key};
+use common::{Temp, cases, fixture, text};
+use rusqlite::Connection;
+
+fn load(temp: &Temp) -> OnliCodeState {
+    OnliCodeState::load(&temp.workspace(), Log::new(&temp.0))
+}
+
+#[test]
+fn el_estado_de_java_se_reescribe_sin_cambios() {
+    let temp = Temp::new();
+    temp.write("onlicode-state.json", &fixture("data/onlicode-state.json"));
+    let state = load(&temp);
+    assert_eq!(state.recent_projects().len(), 10);
+    assert_eq!(state.recent_projects()[0].name, "p5");
+    state.save().unwrap();
+    assert_eq!(
+        temp.read("onlicode-state.json"),
+        fixture("data/onlicode-state.json")
+    );
+    assert_eq!(temp.log(), "");
+}
+
+/// Las mismas operaciones que `GoldenDump.data` dan el mismo archivo.
+#[test]
+fn las_mismas_operaciones_dan_el_mismo_archivo_que_java() {
+    let temp = Temp::new();
+    let mut state = load(&temp);
+    state.set_last_mode("onlicode");
+    state.last_project_path = Some(r"C:\Proyectos\Demo".into());
+    state.active_file = Some(r"C:\Proyectos\Demo\Main.java".into());
+    state.cursor_position = 1234;
+    state.notes_light = true;
+    state.notes_view_font = Some("Segoe UI".into());
+    for i in 1..=12 {
+        state.add_recent_project(&format!("p{i}"), &format!(r"C:\Proyectos\p{i}"));
+    }
+    state.add_recent_project("p5", r"C:\Proyectos\p5");
+    state.panel_prefs(r"C:\Proyectos\Demo").notes = true;
+    state.panel_prefs(r"C:\Proyectos\Otro").explorer = false;
+    state.panel_prefs(r"C:\PROYECTOS\demo\.\").console = true;
+    state.save().unwrap();
+    assert_eq!(
+        temp.read("onlicode-state.json"),
+        fixture("data/onlicode-state.json")
+    );
+}
+
+#[test]
+fn los_estados_antiguos_o_danados_se_tratan_como_en_java() {
+    for case in cases("compatibility.json", "onlicode") {
+        let temp = Temp::new();
+        temp.write("onlicode-state.json", text(&case["input"]));
+        load(&temp).save().unwrap();
+        assert_eq!(
+            temp.read("onlicode-state.json"),
+            text(&case["rewritten"]),
+            "{}",
+            case["input"]
+        );
+    }
+}
+
+#[test]
+fn la_clave_de_un_proyecto_es_la_de_java() {
+    for case in cases("onlicode.json", "projectKeys") {
+        let path = text(&case["path"]);
+        assert_eq!(project_key(path), text(&case["key"]), "{path}");
+    }
+}
+
+#[test]
+fn se_recuerdan_los_paneles_de_los_50_ultimos_proyectos() {
+    let all: serde_json::Value = serde_json::from_str(&fixture("onlicode.json")).unwrap();
+    let temp = Temp::new();
+    let mut state = load(&temp);
+    for path in all["lru"]["opened"].as_array().unwrap() {
+        state.panel_prefs(text(path));
+    }
+    state.save().unwrap();
+    assert_eq!(temp.read("onlicode-state.json"), text(&all["lru"]["saved"]));
+}
+
+/// Las tres ejecuciones que registra `GoldenDump.history`.
+fn record_samples(history: &History) {
+    let special = "comillas \" barra \\ / tab\t cr\r lf\n ctrl\u{1}\u{8}\u{c} ñ á 😀 \u{2028}";
+    let summary = format!("Ejecución correcta {special}");
+    history.record(&Execution {
+        session_id: "s1",
+        kind: "RUN",
+        status: "OK",
+        summary: Some(&summary),
+        compile_ms: Some(512.5),
+        run_ms: Some(1.25),
+        jvm_ms: Some(80.0),
+        heap_used_bytes: Some(1024),
+        heap_max_bytes: Some(268_435_456),
+        jvm_used_bytes: Some(4096),
+    });
+    history.record(&Execution {
+        session_id: "s1",
+        kind: "TEST",
+        status: "TIMEOUT",
+        ..Execution::default()
+    });
+    history.record(&Execution {
+        session_id: "s2",
+        kind: "TEST",
+        status: "FAILED",
+        summary: Some(""),
+        compile_ms: Some(0.0),
+        run_ms: Some(-1.0),
+        jvm_ms: Some(0.0),
+        heap_used_bytes: Some(0),
+        heap_max_bytes: Some(-1),
+        jvm_used_bytes: Some(i64::MAX),
+    });
+}
+
+#[test]
+fn el_historial_tiene_el_esquema_y_las_filas_de_java() {
+    let expected: serde_json::Value = serde_json::from_str(&fixture("history.json")).unwrap();
+    let temp = Temp::new();
+    let history = History::open(&temp.workspace(), Log::new(&temp.0)).unwrap();
+    record_samples(&history);
+    assert_eq!(history.count("s1"), 2);
+    assert_eq!(history.count("nadie"), 0);
+
+    let connection = Connection::open(temp.workspace().join("history.db")).unwrap();
+    let one =
+        |query: &str| -> String { connection.query_row(query, [], |row| row.get(0)).unwrap() };
+    assert_eq!(
+        one("SELECT sql FROM sqlite_master WHERE name='executions'"),
+        text(&expected["schema"])
+    );
+    assert_eq!(one("PRAGMA journal_mode"), text(&expected["journalMode"]));
+    let columns = "id, session_id, kind, status, summary, compile_ms, run_ms, jvm_ms, heap_used_bytes, \
+                   heap_max_bytes, jvm_used_bytes";
+    let quoted: Vec<String> = columns.split(", ").map(|c| format!("quote({c})")).collect();
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT {} FROM executions ORDER BY id",
+            quoted.join(", ")
+        ))
+        .unwrap();
+    let rows: Vec<Vec<String>> = statement
+        .query_map([], |row| (0..quoted.len()).map(|i| row.get(i)).collect())
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(serde_json::json!(rows), expected["rows"]);
+    let dated: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM executions WHERE created_at > 1700000000000",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(dated, 3);
+    assert_eq!(temp.log(), "");
+}
+
+#[test]
+fn reabrir_el_historial_conserva_los_registros() {
+    let temp = Temp::new();
+    let open = || History::open(&temp.workspace(), Log::new(&temp.0)).unwrap();
+    record_samples(&open());
+    assert_eq!(open().count("s1"), 2);
+}
+
+#[test]
+fn si_la_base_no_abre_no_hay_historial() {
+    let temp = Temp::new();
+    temp.write(
+        "history.db",
+        "esto no es una base de datos SQLite, ni se le parece",
+    );
+    assert!(History::open(&temp.workspace(), Log::new(&temp.0)).is_none());
+    assert!(temp.log().contains("ERROR Historial no disponible"));
+    // El archivo dañado no se toca.
+    assert_eq!(
+        temp.read("history.db"),
+        "esto no es una base de datos SQLite, ni se le parece"
+    );
+
+    let other = Temp::new();
+    fs::create_dir_all(other.workspace().join("history.db")).unwrap();
+    assert!(History::open(&other.workspace(), Log::new(&other.0)).is_none());
+}

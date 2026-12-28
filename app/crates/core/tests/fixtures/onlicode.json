@@ -1,0 +1,98 @@
+{
+  "projectKeys": [
+    {
+      "path": "C:\\Proyectos\\Demo",
+      "key": "c:\\proyectos\\demo"
+    },
+    {
+      "path": "C:\\Proyectos\\Demo\\",
+      "key": "c:\\proyectos\\demo"
+    },
+    {
+      "path": "c:/proyectos//DEMO/./src/..",
+      "key": "c:\\proyectos\\demo"
+    },
+    {
+      "path": "C:\\",
+      "key": "c:\\"
+    },
+    {
+      "path": "C:\\a\\..\\..",
+      "key": "c:\\"
+    },
+    {
+      "path": "C:\\ÁRBOL Ñandú İ",
+      "key": "c:\\árbol ñandú i̇"
+    },
+    {
+      "path": "D:\\con espacio \\x",
+      "key": "d:\\con espacio \\x"
+    },
+    {
+      "path": "\\\\Servidor\\Recurso\\x\\",
+      "key": "\\\\servidor\\recurso\\x"
+    },
+    {
+      "path": "C:\\punto.\\fin",
+      "key": "c:\\punto.\\fin"
+    }
+  ],
+  "lru": {
+    "opened": [
+      "C:\\lru\\p1",
+      "C:\\lru\\p2",
+      "C:\\lru\\p3",
+      "C:\\lru\\p4",
+      "C:\\lru\\p5",
+      "C:\\lru\\p6",
+      "C:\\lru\\p7",
+      "C:\\lru\\p8",
+      "C:\\lru\\p9",
+      "C:\\lru\\p10",
+      "C:\\lru\\p11",
+      "C:\\lru\\p12",
+      "C:\\lru\\p13",
+      "C:\\lru\\p14",
+      "C:\\lru\\p15",
+      "C:\\lru\\p16",
+      "C:\\lru\\p17",
+      "C:\\lru\\p18",
+      "C:\\lru\\p19",
+      "C:\\lru\\p20",
+      "C:\\lru\\p21",
+      "C:\\lru\\p22",
+      "C:\\lru\\p23",
+      "C:\\lru\\p24",
+      "C:\\lru\\p25",
+      "C:\\lru\\p26",
+      "C:\\lru\\p27",
+      "C:\\lru\\p28",
+      "C:\\lru\\p29",
+      "C:\\lru\\p30",
+      "C:\\lru\\p31",
+      "C:\\lru\\p32",
+      "C:\\lru\\p33",
+      "C:\\lru\\p34",
+      "C:\\lru\\p35",
+      "C:\\lru\\p36",
+      "C:\\lru\\p37",
+      "C:\\lru\\p38",
+      "C:\\lru\\p39",
+      "C:\\lru\\p40",
+      "C:\\lru\\p41",
+      "C:\\lru\\p42",
+      "C:\\lru\\p43",
+      "C:\\lru\\p44",
+      "C:\\lru\\p45",
+      "C:\\lru\\p46",
+      "C:\\lru\\p47",
+      "C:\\lru\\p48",
+      "C:\\lru\\p49",
+      "C:\\lru\\p50",
+      "C:\\lru\\p51",
+      "C:\\lru\\p3",
+      "C:\\lru\\p52"
+    ],
+    "saved": "{\n  \"lastMode\": \"leet\",\n  \"lastProjectPath\": null,\n  \"activeFile\": null,\n  \"cursorPosition\": 0,\n  \"notesLight\": false,\n  \"notesEditorFont\": null,\n  \"notesViewFont\": null,\n  \"recentProjects\": [],\n  \"projectPanels\": {\n    \"c:\\\\lru\\\\p4\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p5\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p6\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p7\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p8\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p9\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p10\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p11\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p12\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p13\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p14\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p15\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p16\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p17\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p18\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p19\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p20\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p21\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p22\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p23\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p24\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p25\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p26\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p27\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p28\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p29\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p30\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p31\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p32\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p33\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p34\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p35\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p36\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p37\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p38\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p39\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p40\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p41\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p42\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p43\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p44\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p45\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p46\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p47\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p48\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p49\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p50\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p51\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p3\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    },\n    \"c:\\\\lru\\\\p52\": {\n      \"explorer\": true,\n      \"notes\": false,\n      \"console\": false,\n      \"formatBar\": false,\n      \"showGenerated\": false\n    }\n  }\n}\n"
+  }
+}

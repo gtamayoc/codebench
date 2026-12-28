@@ -1,0 +1,1549 @@
+[
+  {
+    "seed": 0,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 9
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 515
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 681053
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 591027245
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 251269761
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1283218719
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.3332183994766498,
+        "bits": 4599674348956770052
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 5
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 15
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 84
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 567875
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 1010658620
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 377907320
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 590459143
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.12889715087377673,
+        "bits": 4593812029575689500
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 692
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 810223
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 1035609872
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 224392037
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 543062387
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.2859047861515909,
+        "bits": 4598822022671408904
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 15
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 375
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 324555
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 931662865
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 27502062
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1801503319
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.5266994346048661,
+        "bits": 4602919306300121868
+      }
+    ]
+  },
+  {
+    "seed": 1,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 6
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 254
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 814904
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 357252217
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 13136569
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 327998473
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.15957805424728078,
+        "bits": 4594917425615691924
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 14
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 189
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 925376
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 981360166
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 746289310
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 342179099
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.3690025583875719,
+        "bits": 4600318979055718034
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 2
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 12
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 854
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 108800
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 45417503
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 336611363
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1635683955
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.623972537215988,
+        "bits": 4603795464517467109
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 2
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 12
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 737
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 791477
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 915100296
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 50289888
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1597694500
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.14202270321592614,
+        "bits": 4594284927436786588
+      }
+    ]
+  },
+  {
+    "seed": 42,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 970
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 87525
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 297510752
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 196118093
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1939977182
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.36878291341130565,
+        "bits": 4600315022283584968
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 12
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 743
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 572209
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 987120700
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 326327863
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 937357226
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.7499061812554475,
+        "bits": 4604929773942206146
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 2
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 730
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 510756
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 225236215
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 538291085
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1773748217
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.17221793768785243,
+        "bits": 4595372825410515644
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 5
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 10
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 823
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 412737
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 622796987
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 194700534
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1616002807
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.03141823882658079,
+        "bits": 4584688666433299280
+      }
+    ]
+  },
+  {
+    "seed": -1,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 8
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 604
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 198438
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 447147238
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 857465478
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1774177765
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.8060372517968333,
+        "bits": 4605435357678954330
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 4
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 11
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 69
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 353972
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 600547343
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 754206257
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1997687263
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.6217126300259462,
+        "bits": 4603775109083109181
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 2
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 424
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 692733
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 256327019
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 226558178
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 232543901
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.5962929479907949,
+        "bits": 4603546148942026413
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 5
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 139
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 888592
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 802774464
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 928184884
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 923208973
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.12839110659472153,
+        "bits": 4593793797409076812
+      }
+    ]
+  },
+  {
+    "seed": 123456789012345,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 5
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 9
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 285
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 514868
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 92932130
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 849765284
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1838689823
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.728613303131357,
+        "bits": 4604737984746235547
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 227
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 138592
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 104330787
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 993454809
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 661249147
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.11473063900317004,
+        "bits": 4592931634472167416
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 2
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 6
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 793
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 95901
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 1010041719
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 165672354
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1207719685
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.5439824332428775,
+        "bits": 4603074977712573854
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 4
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 6
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 874
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 627023
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 255955345
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 622742813
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1451852555
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.9363721551209568,
+        "bits": 4606609310123042115
+      }
+    ]
+  },
+  {
+    "seed": 9223372036854775807,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 8
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 604
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 198438
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 447147238
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 857465478
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1774177765
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.8060372517968333,
+        "bits": 4605435357678954330
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 4
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 11
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 69
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 353972
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 600547343
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 754206257
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1997687263
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.6217126300259462,
+        "bits": 4603775109083109181
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 2
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 424
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 692733
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 256327019
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 226558178
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 232543901
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.5962929479907949,
+        "bits": 4603546148942026413
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 5
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 139
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 888592
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 802774464
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 928184884
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 923208973
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.12839110659472153,
+        "bits": 4593793797409076812
+      }
+    ]
+  },
+  {
+    "seed": -9223372036854775808,
+    "steps": [
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 9
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 515
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 681053
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 591027245
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 251269761
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1283218719
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.3332183994766498,
+        "bits": 4599674348956770052
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 5
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 15
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 84
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 567875
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 1010658620
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 377907320
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 590459143
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.12889715087377673,
+        "bits": 4593812029575689500
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 692
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 810223
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 1035609872
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 224392037
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 543062387
+      },
+      {
+        "op": "nextBoolean",
+        "value": true
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.2859047861515909,
+        "bits": 4598822022671408904
+      },
+      {
+        "op": "nextInt",
+        "bound": 1,
+        "value": 0
+      },
+      {
+        "op": "nextInt",
+        "bound": 2,
+        "value": 1
+      },
+      {
+        "op": "nextInt",
+        "bound": 6,
+        "value": 3
+      },
+      {
+        "op": "nextInt",
+        "bound": 16,
+        "value": 15
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000,
+        "value": 375
+      },
+      {
+        "op": "nextInt",
+        "bound": 1000000,
+        "value": 324555
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741824,
+        "value": 931662865
+      },
+      {
+        "op": "nextInt",
+        "bound": 1073741825,
+        "value": 27502062
+      },
+      {
+        "op": "nextInt",
+        "bound": 2147483647,
+        "value": 1801503319
+      },
+      {
+        "op": "nextBoolean",
+        "value": false
+      },
+      {
+        "op": "nextDouble",
+        "value": 0.5266994346048661,
+        "bits": 4602919306300121868
+      }
+    ]
+  }
+]

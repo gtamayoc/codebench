@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "title": "Dos sumas comillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  ",
+  "method": "twoSum",
+  "language": "JAVA",
+  "statement": "Enunciado\ncomillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  ",
+  "constraints": "1 <= n <= 10^4",
+  "origin": "https://leetcode.com/problems/two-sum/",
+  "signature": {
+    "names": [
+      "nums",
+      "target"
+    ],
+    "types": [
+      "int[]",
+      "int"
+    ],
+    "returns": "int[]",
+    "observedArgument": -1
+  },
+  "examples": [
+    {
+      "name": "Ejemplo 1",
+      "input": "nums = [2,7,11,15], target = 9",
+      "expected": "[0,1]",
+      "example": true,
+      "data": true,
+      "hasExpected": true,
+      "language": "JAVA"
+    }
+  ]
+}

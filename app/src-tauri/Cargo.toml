@@ -1,0 +1,20 @@
+[package]
+name = "codebench"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "CodeBench Desktop"
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+codebench-core = { workspace = true }
+serde = { workspace = true }
+tauri-plugin-dialog = { workspace = true }
+tauri = { workspace = true, features = ["wry", "compression", "common-controls-v6"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }

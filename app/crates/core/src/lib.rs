@@ -1,0 +1,36 @@
+//! Lógica de CodeBench sin dependencias de Tauri.
+
+pub mod alert;
+pub mod browser;
+pub mod clipboard;
+pub mod compare;
+pub mod config;
+pub mod data_dir;
+pub mod engine;
+mod files;
+pub mod generator;
+pub mod history;
+pub mod i18n;
+pub mod json;
+pub mod judge;
+pub mod judge_cases;
+pub mod limits;
+pub mod log;
+pub mod markdown;
+pub mod notes_store;
+pub mod onli_run;
+pub mod onli_state;
+pub mod outbox;
+pub mod problem;
+pub mod problem_file;
+pub mod process;
+pub mod project;
+pub mod sample;
+pub mod session;
+pub mod store;
+pub mod submissions;
+pub mod tools;
+pub mod typed;
+
+/// Color de fondo de la app (`Theme.BACKGROUND` de la versión Java).
+pub const BACKGROUND: &str = "#191A1C";

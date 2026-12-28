@@ -1,0 +1,282 @@
+{
+  "languages": [
+    {
+      "language": "JAVA",
+      "fileName": "CodeBenchHarness.java",
+      "runSource": "public final class CodeBenchHarness {\n    public static void main(String[] args) throws Exception {\n        java.lang.management.ThreadMXBean threads = java.lang.management.ManagementFactory.getThreadMXBean();\n        long cpuStart = threads.getCurrentThreadCpuTime();\n        long start = System.nanoTime();\n        try {\n            Solution.main(args);\n        } finally {\n            long elapsed = System.nanoTime() - start;\n            long cpu = threads.getCurrentThreadCpuTime() - cpuStart;\n            Runtime rt = Runtime.getRuntime();\n            long heapUsed = rt.totalMemory() - rt.freeMemory();\n            long jvmUsed = heapUsed + java.lang.management.ManagementFactory.getMemoryMXBean()\n                    .getNonHeapMemoryUsage().getUsed();\n            long processCpu = ProcessHandle.current().info().totalCpuDuration()\n                    .map(d -> d.toNanos()).orElse(-1L);\n            String text = \"elapsed=\" + elapsed + \"\\n\" + \"cpu=\" + cpu + \"\\n\"\n                    + \"processCpu=\" + processCpu + \"\\n\" + \"heapUsed=\" + heapUsed + \"\\n\"\n                    + \"heapMax=\" + rt.maxMemory() + \"\\n\" + \"jvmUsed=\" + jvmUsed + \"\\n\";\n            java.nio.file.Files.write(java.nio.file.Paths.get(\"metrics.txt\"),\n                    text.getBytes(java.nio.charset.StandardCharsets.UTF_8));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "method": "solve",
+          "cases": [
+            {
+              "input": "new int[]{3, 5}",
+              "expected": "true",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "\"ñ 😀\", 2",
+              "expected": "x",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "",
+              "expected": "",
+              "data": false,
+              "signature": null
+            }
+          ],
+          "source": "public final class CodeBenchHarness {\n    static String show(Object o) {\n        if (o == null) return \"null\";\n        if (!o.getClass().isArray()) return String.valueOf(o);\n        StringBuilder b = new StringBuilder(\"[\");\n        int n = java.lang.reflect.Array.getLength(o);\n        for (int i = 0; i < n; i++) {\n            if (i > 0) b.append(\", \");\n            b.append(show(java.lang.reflect.Array.get(o, i)));\n        }\n        return b.append(\"]\").toString();\n    }\n    public static void main(String[] args) throws Exception {\n        int idx = Integer.parseInt(args[0]);\n        String out;\n        long start = System.nanoTime();\n        switch (idx) {\n            case 0: out = show(new Solution().solve(new int[]{3, 5})); break;\n            case 1: out = show(new Solution().solve(\"ñ 😀\", 2)); break;\n            case 2: out = show(new Solution().solve()); break;\n            default: throw new IllegalArgumentException(\"caso \" + idx);\n        }\n        long elapsed = System.nanoTime() - start;\n        Runtime rt = Runtime.getRuntime();\n        long heap = rt.totalMemory() - rt.freeMemory();\n        java.nio.file.Files.write(java.nio.file.Paths.get(\"result.txt\"),\n                (elapsed + \"\\n\" + heap + \"\\n\" + out).getBytes(java.nio.charset.StandardCharsets.UTF_8));\n    }\n}\n",
+          "nodeSources": "",
+          "nodeSourcesWithOwnListNode": "",
+          "caseFiles": []
+        },
+        {
+          "method": "solve",
+          "cases": [
+            {
+              "input": "new int[]{3, 5}",
+              "expected": "true",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "nums = [1,2]",
+              "expected": "3",
+              "data": true,
+              "signature": {
+                "names": [
+                  "nums"
+                ],
+                "types": [
+                  "int[]"
+                ],
+                "returns": "int",
+                "observedArgument": -1
+              }
+            },
+            {
+              "input": "\"ñ 😀\", 2",
+              "expected": "x",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "",
+              "expected": "",
+              "data": false,
+              "signature": null
+            }
+          ],
+          "source": "public final class CodeBenchHarness {\n    static String show(Object o) {\n        if (o == null) return \"null\";\n        if (!o.getClass().isArray()) return String.valueOf(o);\n        StringBuilder b = new StringBuilder(\"[\");\n        int n = java.lang.reflect.Array.getLength(o);\n        for (int i = 0; i < n; i++) {\n            if (i > 0) b.append(\", \");\n            b.append(show(java.lang.reflect.Array.get(o, i)));\n        }\n        return b.append(\"]\").toString();\n    }\n    public static void main(String[] args) throws Exception {\n        int idx = Integer.parseInt(args[0]);\n        String out;\n        long start = System.nanoTime();\n        switch (idx) {\n            case 0: out = show(new Solution().solve(new int[]{3, 5})); break;\ncase 1: out = \"\"; break;\n            case 2: out = show(new Solution().solve(\"ñ 😀\", 2)); break;\n            case 3: out = show(new Solution().solve()); break;\n            default: throw new IllegalArgumentException(\"caso \" + idx);\n        }\n        long elapsed = System.nanoTime() - start;\n        Runtime rt = Runtime.getRuntime();\n        long heap = rt.totalMemory() - rt.freeMemory();\n        java.nio.file.Files.write(java.nio.file.Paths.get(\"result.txt\"),\n                (elapsed + \"\\n\" + heap + \"\\n\" + out).getBytes(java.nio.charset.StandardCharsets.UTF_8));\n    }\n}\n",
+          "nodeSources": "",
+          "nodeSourcesWithOwnListNode": "",
+          "caseFiles": [
+            {
+              "index": 1,
+              "content": "{\n  \"class\": \"Solution\",\n  \"method\": \"solve\",\n  \"signature\": {\n    \"names\": [\n      \"nums\"\n    ],\n    \"types\": [\n      \"int[]\"\n    ],\n    \"returns\": \"int\",\n    \"observedArgument\": -1\n  },\n  \"arguments\": [\n    [\n      1,\n      2\n    ]\n  ]\n}\n"
+            }
+          ]
+        },
+        {
+          "method": "merge",
+          "cases": [
+            {
+              "input": "head = [1], root = [1,null,2]",
+              "expected": "[1]",
+              "data": true,
+              "signature": {
+                "names": [
+                  "head",
+                  "root"
+                ],
+                "types": [
+                  "ListNode",
+                  "TreeNode"
+                ],
+                "returns": "ListNode",
+                "observedArgument": -1
+              }
+            }
+          ],
+          "source": "public final class CodeBenchHarness {\n    static String show(Object o) {\n        if (o == null) return \"null\";\n        if (!o.getClass().isArray()) return String.valueOf(o);\n        StringBuilder b = new StringBuilder(\"[\");\n        int n = java.lang.reflect.Array.getLength(o);\n        for (int i = 0; i < n; i++) {\n            if (i > 0) b.append(\", \");\n            b.append(show(java.lang.reflect.Array.get(o, i)));\n        }\n        return b.append(\"]\").toString();\n    }\n    public static void main(String[] args) throws Exception {\n        int idx = Integer.parseInt(args[0]);\n        String out;\n        long start = System.nanoTime();\n        switch (idx) {\ncase 0: out = \"\"; break;\n            default: throw new IllegalArgumentException(\"caso \" + idx);\n        }\n        long elapsed = System.nanoTime() - start;\n        Runtime rt = Runtime.getRuntime();\n        long heap = rt.totalMemory() - rt.freeMemory();\n        java.nio.file.Files.write(java.nio.file.Paths.get(\"result.txt\"),\n                (elapsed + \"\\n\" + heap + \"\\n\" + out).getBytes(java.nio.charset.StandardCharsets.UTF_8));\n    }\n}\n",
+          "nodeSources": "\nclass ListNode { public int val; public ListNode next; public ListNode(int val) { this.val = val; } }\n\nclass TreeNode { public int val; public TreeNode left, right; public TreeNode(int val) { this.val = val; } }\n",
+          "nodeSourcesWithOwnListNode": "\nclass TreeNode { public int val; public TreeNode left, right; public TreeNode(int val) { this.val = val; } }\n",
+          "caseFiles": [
+            {
+              "index": 0,
+              "content": "{\n  \"class\": \"Solution\",\n  \"method\": \"merge\",\n  \"signature\": {\n    \"names\": [\n      \"head\",\n      \"root\"\n    ],\n    \"types\": [\n      \"ListNode\",\n      \"TreeNode\"\n    ],\n    \"returns\": \"ListNode\",\n    \"observedArgument\": -1\n  },\n  \"arguments\": [\n    [\n      1\n    ],\n    [\n      1,\n      null,\n      2\n    ]\n  ]\n}\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "KOTLIN",
+      "fileName": "CodeBenchHarness.kt",
+      "runSource": "object CodeBenchHarness {\n    @JvmStatic\n    fun main(args: Array<String>) {\n        val threads = java.lang.management.ManagementFactory.getThreadMXBean()\n        val cpuStart = threads.currentThreadCpuTime\n        val start = System.nanoTime()\n        try {\n            Class.forName(\"SolutionKt\").getMethod(\"main\", Array<String>::class.java)\n                .invoke(null, args)\n        } finally {\n            val elapsed = System.nanoTime() - start\n            val cpu = threads.currentThreadCpuTime - cpuStart\n            val rt = Runtime.getRuntime()\n            val heapUsed = rt.totalMemory() - rt.freeMemory()\n            val jvmUsed = heapUsed + java.lang.management.ManagementFactory.getMemoryMXBean()\n                .nonHeapMemoryUsage.used\n            val processCpu = ProcessHandle.current().info().totalCpuDuration()\n                .map { it.toNanos() }.orElse(-1L)\n            val text = \"elapsed=$elapsed\\ncpu=$cpu\\nprocessCpu=$processCpu\\nheapUsed=$heapUsed\\nheapMax=${rt.maxMemory()}\\njvmUsed=$jvmUsed\\n\"\n            java.nio.file.Files.write(java.nio.file.Paths.get(\"metrics.txt\"),\n                text.toByteArray(Charsets.UTF_8))\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "method": "solve",
+          "cases": [
+            {
+              "input": "intArrayOf(3, 5)",
+              "expected": "true",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "\"ñ 😀\", 2",
+              "expected": "x",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "",
+              "expected": "",
+              "data": false,
+              "signature": null
+            }
+          ],
+          "source": "object CodeBenchHarness {\n    fun show(o: Any?): String = when (o) {\n        null -> \"null\"\n        is IntArray -> o.joinToString(\", \", \"[\", \"]\")\n        is LongArray -> o.joinToString(\", \", \"[\", \"]\")\n        is DoubleArray -> o.joinToString(\", \", \"[\", \"]\")\n        is BooleanArray -> o.joinToString(\", \", \"[\", \"]\")\n        is Array<*> -> o.joinToString(\", \", \"[\", \"]\") { show(it) }\n        is Collection<*> -> o.joinToString(\", \", \"[\", \"]\") { show(it) }\n        else -> o.toString()\n    }\n    @JvmStatic\n    fun main(args: Array<String>) {\n        val idx = args[0].toInt()\n        val start = System.nanoTime()\n        val out: String = when (idx) {\n            0 -> show(Solution().solve(intArrayOf(3, 5)))\n            1 -> show(Solution().solve(\"ñ 😀\", 2))\n            2 -> show(Solution().solve())\n            else -> throw IllegalArgumentException(\"caso $idx\")\n        }\n        val elapsed = System.nanoTime() - start\n        val rt = Runtime.getRuntime()\n        val heap = rt.totalMemory() - rt.freeMemory()\n        java.nio.file.Files.write(java.nio.file.Paths.get(\"result.txt\"),\n            \"$elapsed\\n$heap\\n$out\".toByteArray(Charsets.UTF_8))\n    }\n}\n",
+          "nodeSources": "",
+          "nodeSourcesWithOwnListNode": "",
+          "caseFiles": []
+        },
+        {
+          "method": "solve",
+          "cases": [
+            {
+              "input": "intArrayOf(3, 5)",
+              "expected": "true",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "nums = [1,2]",
+              "expected": "3",
+              "data": true,
+              "signature": {
+                "names": [
+                  "nums"
+                ],
+                "types": [
+                  "int[]"
+                ],
+                "returns": "int",
+                "observedArgument": -1
+              }
+            },
+            {
+              "input": "\"ñ 😀\", 2",
+              "expected": "x",
+              "data": false,
+              "signature": null
+            },
+            {
+              "input": "",
+              "expected": "",
+              "data": false,
+              "signature": null
+            }
+          ],
+          "source": "object CodeBenchHarness {\n    fun show(o: Any?): String = when (o) {\n        null -> \"null\"\n        is IntArray -> o.joinToString(\", \", \"[\", \"]\")\n        is LongArray -> o.joinToString(\", \", \"[\", \"]\")\n        is DoubleArray -> o.joinToString(\", \", \"[\", \"]\")\n        is BooleanArray -> o.joinToString(\", \", \"[\", \"]\")\n        is Array<*> -> o.joinToString(\", \", \"[\", \"]\") { show(it) }\n        is Collection<*> -> o.joinToString(\", \", \"[\", \"]\") { show(it) }\n        else -> o.toString()\n    }\n    @JvmStatic\n    fun main(args: Array<String>) {\n        val idx = args[0].toInt()\n        val start = System.nanoTime()\n        val out: String = when (idx) {\n            0 -> show(Solution().solve(intArrayOf(3, 5)))\n1 -> \"\"\n            2 -> show(Solution().solve(\"ñ 😀\", 2))\n            3 -> show(Solution().solve())\n            else -> throw IllegalArgumentException(\"caso $idx\")\n        }\n        val elapsed = System.nanoTime() - start\n        val rt = Runtime.getRuntime()\n        val heap = rt.totalMemory() - rt.freeMemory()\n        java.nio.file.Files.write(java.nio.file.Paths.get(\"result.txt\"),\n            \"$elapsed\\n$heap\\n$out\".toByteArray(Charsets.UTF_8))\n    }\n}\n",
+          "nodeSources": "",
+          "nodeSourcesWithOwnListNode": "",
+          "caseFiles": [
+            {
+              "index": 1,
+              "content": "{\n  \"class\": \"Solution\",\n  \"method\": \"solve\",\n  \"signature\": {\n    \"names\": [\n      \"nums\"\n    ],\n    \"types\": [\n      \"int[]\"\n    ],\n    \"returns\": \"int\",\n    \"observedArgument\": -1\n  },\n  \"arguments\": [\n    [\n      1,\n      2\n    ]\n  ]\n}\n"
+            }
+          ]
+        },
+        {
+          "method": "merge",
+          "cases": [
+            {
+              "input": "head = [1], root = [1,null,2]",
+              "expected": "[1]",
+              "data": true,
+              "signature": {
+                "names": [
+                  "head",
+                  "root"
+                ],
+                "types": [
+                  "ListNode",
+                  "TreeNode"
+                ],
+                "returns": "ListNode",
+                "observedArgument": -1
+              }
+            }
+          ],
+          "source": "object CodeBenchHarness {\n    fun show(o: Any?): String = when (o) {\n        null -> \"null\"\n        is IntArray -> o.joinToString(\", \", \"[\", \"]\")\n        is LongArray -> o.joinToString(\", \", \"[\", \"]\")\n        is DoubleArray -> o.joinToString(\", \", \"[\", \"]\")\n        is BooleanArray -> o.joinToString(\", \", \"[\", \"]\")\n        is Array<*> -> o.joinToString(\", \", \"[\", \"]\") { show(it) }\n        is Collection<*> -> o.joinToString(\", \", \"[\", \"]\") { show(it) }\n        else -> o.toString()\n    }\n    @JvmStatic\n    fun main(args: Array<String>) {\n        val idx = args[0].toInt()\n        val start = System.nanoTime()\n        val out: String = when (idx) {\n0 -> \"\"\n            else -> throw IllegalArgumentException(\"caso $idx\")\n        }\n        val elapsed = System.nanoTime() - start\n        val rt = Runtime.getRuntime()\n        val heap = rt.totalMemory() - rt.freeMemory()\n        java.nio.file.Files.write(java.nio.file.Paths.get(\"result.txt\"),\n            \"$elapsed\\n$heap\\n$out\".toByteArray(Charsets.UTF_8))\n    }\n}\n",
+          "nodeSources": "\nclass ListNode(@JvmField var `val`: Int) {\n@JvmField var next: ListNode? = null\n}\n\nclass TreeNode(@JvmField var `val`: Int) {\n@JvmField var left: TreeNode? = null\n@JvmField var right: TreeNode? = null\n}\n",
+          "nodeSourcesWithOwnListNode": "\nclass TreeNode(@JvmField var `val`: Int) {\n@JvmField var left: TreeNode? = null\n@JvmField var right: TreeNode? = null\n}\n",
+          "caseFiles": [
+            {
+              "index": 0,
+              "content": "{\n  \"class\": \"Solution\",\n  \"method\": \"merge\",\n  \"signature\": {\n    \"names\": [\n      \"head\",\n      \"root\"\n    ],\n    \"types\": [\n      \"ListNode\",\n      \"TreeNode\"\n    ],\n    \"returns\": \"ListNode\",\n    \"observedArgument\": -1\n  },\n  \"arguments\": [\n    [\n      1\n    ],\n    [\n      1,\n      null,\n      2\n    ]\n  ]\n}\n"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source": "class Solution {}\n",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*; class Solution {}\n",
+      "preparedKotlin": "class Solution {}\n",
+      "packageError": ""
+    },
+    {
+      "source": "package x;\nclass Solution {}",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*; package x;\nclass Solution {}",
+      "preparedKotlin": "package x;\nclass Solution {}",
+      "packageError": "Quita la línea 'package': el editor usa el paquete por defecto (como LeetCode).\n"
+    },
+    {
+      "source": "  \n\tpackage x;",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*;   \n\tpackage x;",
+      "preparedKotlin": "  \n\tpackage x;",
+      "packageError": "Quita la línea 'package': el editor usa el paquete por defecto (como LeetCode).\n"
+    },
+    {
+      "source": "// package x\nclass A {}",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*; // package x\nclass A {}",
+      "preparedKotlin": "// package x\nclass A {}",
+      "packageError": ""
+    },
+    {
+      "source": "packages();",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*; packages();",
+      "preparedKotlin": "packages();",
+      "packageError": ""
+    },
+    {
+      "source": " package x;",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*;  package x;",
+      "preparedKotlin": " package x;",
+      "packageError": "Quita la línea 'package': el editor usa el paquete por defecto (como LeetCode).\n"
+    },
+    {
+      "source": " package x;",
+      "preparedJava": "import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*;  package x;",
+      "preparedKotlin": " package x;",
+      "packageError": ""
+    }
+  ],
+  "hints": [
+    {
+      "messages": "Solution.java:1: error: x\n",
+      "result": "Solution.java:1: error: x\n"
+    },
+    {
+      "messages": "CodeBenchHarness.java:3: error: x\n",
+      "result": "CodeBenchHarness.java:3: error: x\nRevisa que el código tenga el main (Java: public static void main(String[] args); Kotlin: fun main(args: Array<String>)) o la entrada de los casos."
+    }
+  ]
+}

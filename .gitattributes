@@ -1,0 +1,9 @@
+# Los textos embebidos y los fixtures se comparan byte a byte: LF en todas las máquinas.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.ico binary
+*.png binary
+*.ttf binary
+*.jar binary

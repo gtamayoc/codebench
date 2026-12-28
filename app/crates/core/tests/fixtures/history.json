@@ -1,0 +1,45 @@
+{
+  "schema": "CREATE TABLE executions (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, created_at INTEGER NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, summary TEXT, compile_ms REAL, run_ms REAL, jvm_ms REAL, heap_used_bytes INTEGER, heap_max_bytes INTEGER, jvm_used_bytes INTEGER)",
+  "journalMode": "wal",
+  "rows": [
+    [
+      "1",
+      "'s1'",
+      "'RUN'",
+      "'OK'",
+      "'Ejecución correcta comillas \" barra \\ / tab\t cr\r lf\n ctrl\u0001\u0008\u000c ñ á 😀  '",
+      "512.5",
+      "1.25",
+      "80.0",
+      "1024",
+      "268435456",
+      "4096"
+    ],
+    [
+      "2",
+      "'s1'",
+      "'TEST'",
+      "'TIMEOUT'",
+      "NULL",
+      "NULL",
+      "NULL",
+      "NULL",
+      "NULL",
+      "NULL",
+      "NULL"
+    ],
+    [
+      "3",
+      "'s2'",
+      "'TEST'",
+      "'FAILED'",
+      "''",
+      "0.0",
+      "-1.0",
+      "0.0",
+      "0",
+      "-1",
+      "9223372036854775807"
+    ]
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "00000000-0000-4000-8000-000000000003",
+  "name": "Kotlin",
+  "method": "",
+  "code": "// Solución de ejemplo en Kotlin. La clase debe llamarse Solution.\nclass Solution {\n    fun canMakeArithmeticProgression(arr: IntArray): Boolean {\n        arr.sort()\n        for (i in 2 until arr.size) {\n            if (arr[i] - arr[i - 1] != arr[1] - arr[0]) return false\n        }\n        return true\n    }\n}\n\nfun main(args: Array<String>) {\n    println(Solution().canMakeArithmeticProgression(intArrayOf(3, 5, 7, 9)))\n    System.err.println(\"Aviso de prueba por stderr\")\n}\n",
+  "createdAt": 1797800000000,
+  "updatedAt": 1797800000000,
+  "language": "KOTLIN",
+  "jdkHome": null,
+  "statement": "",
+  "constraints": "",
+  "origin": "",
+  "notes": "",
+  "cases": [
+    {
+      "id": "caso-kotlin-0",
+      "name": "Progresión 3, 5, 7, 9",
+      "input": "intArrayOf(3, 5, 7, 9)",
+      "expected": "true",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "KOTLIN",
+      "provenance": ""
+    },
+    {
+      "id": "caso-kotlin-1",
+      "name": "Sin progresión",
+      "input": "intArrayOf(1, 2, 4, 8)",
+      "expected": "false",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "KOTLIN",
+      "provenance": ""
+    },
+    {
+      "id": "caso-kotlin-2",
+      "name": "Valores iguales",
+      "input": "intArrayOf(5, 5, 5, 5)",
+      "expected": "true",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "KOTLIN",
+      "provenance": ""
+    },
+    {
+      "id": "caso-kotlin-3",
+      "name": "Descendente",
+      "input": "intArrayOf(20, 15, 10, 5)",
+      "expected": "true",
+      "example": false,
+      "data": false,
+      "hasExpected": true,
+      "language": "KOTLIN",
+      "provenance": ""
+    }
+  ],
+  "versions": []
+}

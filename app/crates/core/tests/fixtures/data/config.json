@@ -1,0 +1,11 @@
+{
+  "language": "en",
+  "theme": "dark",
+  "editorFontSize": 16,
+  "tabSize": 2,
+  "wordWrap": true,
+  "extraJdkFolders": [
+    "C:\\Java\\jdk-17",
+    "D:\\Herramientas\\JDK ñ"
+  ]
+}
