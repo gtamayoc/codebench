@@ -52,8 +52,15 @@ public final class LeetWorkspaceCheck {
         return c;
     }
 
+    /** Entorno de la comprobación: el JDK que la ejecuta y, para Kotlin, un JDK 17 o posterior que compile. */
+    private static Environment environment(Language language) {
+        Toolchain running = new Toolchain(Paths.get(System.getProperty("java.home")),
+                String.valueOf(Runtime.version().feature()));
+        return new Environment(language, running, JdkLocator.kotlinCompiler(JdkLocator.find(Collections.emptyList())));
+    }
+
     private static TestRunReport run(Language language, String java, String kotlin, String method, TestCase c) {
-        Environment env = new Environment(language, new Toolchain(Paths.get(System.getProperty("java.home")), "check"));
+        Environment env = environment(language);
         TestRunReport report = new TestRunner(root).runAll(language == Language.JAVA ? java : kotlin,
                 "Solution", method, Collections.singletonList(c), 5000, env);
         check(report.isCompiled(), language + " compile: " + report.getCompileMessages());
@@ -121,7 +128,7 @@ public final class LeetWorkspaceCheck {
                 "solve", typed("ListNode", "[1]", "ListNode", "[1]")).getResults().get(0).getStatus()
                 == TestResult.Status.ERROR, "ciclo debe terminar con error");
         // Comparación de versiones: mismo criterio por caso que «Probar».
-        Environment env = new Environment(language, new Toolchain(Paths.get(System.getProperty("java.home")), "check"));
+        Environment env = environment(language);
         VersionComparator comparer = new VersionComparator(new TestRunner(root));
         List<TestCase> echo = Collections.singletonList(typed("String", "\" a \"", "String", "\" a \""));
         String code = language == Language.JAVA ? javaText : kotlinText;

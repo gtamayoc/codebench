@@ -82,6 +82,7 @@ export const leetHandlers: typeof handlers = {
     ),
   save_session: () => Date.now(),
   toolchains: () => [{ home: 'C:\\Java\\jdk-21', label: 'Java 21.0.4  ·  jdk-21' }],
+  kotlin_ready: () => true,
   parse_signature: () => JSON.stringify(SESSION.signature),
   render_markdown: () => '<p>Devuelve los <b>índices</b> de los dos números que suman <code>target</code>.</p>',
   export_problem: () => true,

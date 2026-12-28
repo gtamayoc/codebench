@@ -17,6 +17,7 @@ Las secciones de «Requisitos» y «Abrir la aplicación» que siguen son de la 
 
 - Windows 10 u 11.
 - **JDK 11 o superior** con `javac`. El lanzador lo busca primero en el `PATH` y después en `JAVA_HOME`. Si está en otra carpeta, use el botón **+ JDK** de la barra del editor para añadirla.
+- Para Kotlin, además, **JDK 17 o superior**. La aplicación lo elige sola entre los JDK instalados; si no hay ninguno, Kotlin no aparece en la lista de lenguajes. Añádalo con el botón **+ JDK** si está en otra carpeta.
 - Carpeta `lib\` completa (driver de SQLite y compilador de Kotlin). Se descarga una vez con `tools\restore-lib.ps1`, que necesita Maven.
 
 ## Abrir la aplicación

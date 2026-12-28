@@ -9,7 +9,7 @@
     <packaging>pom</packaging>
 
     <properties>
-        <kotlin.version>2.4.21</kotlin.version>
+        <kotlin.version>2.5.0</kotlin.version>
         <sqlite.version>3.55.0.0</sqlite.version>
         <slf4j.version>2.0.20</slf4j.version>
     </properties>

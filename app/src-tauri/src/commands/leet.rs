@@ -364,6 +364,12 @@ pub fn toolchains(app: State<App>) -> Vec<Toolchain> {
     jdks(&app).iter().map(|jdk| toolchain(&app, jdk)).collect()
 }
 
+/// Si la interfaz debe ofrecer Kotlin: hace falta un JDK 17 o posterior para su compilador.
+#[tauri::command(async)]
+pub fn kotlin_ready(app: State<App>) -> bool {
+    tools::kotlin_compiler(&jdks(&app)).is_some()
+}
+
 /// Cuántos JDK nuevos aparecieron en la carpeta elegida; `None` si se cancela.
 #[tauri::command]
 pub async fn add_jdk_folder(
@@ -398,6 +404,7 @@ pub(super) struct Tools {
     language: Language,
     jdk: Option<Jdk>,
     kotlinc: Option<Kotlinc>,
+    kotlin_compiler: Option<Jdk>,
 }
 
 impl Tools {
@@ -417,6 +424,7 @@ impl Tools {
             language,
             jdk: jdk.cloned(),
             kotlinc,
+            kotlin_compiler: tools::kotlin_compiler(&found).cloned(),
         }
     }
 
@@ -425,6 +433,7 @@ impl Tools {
             language: self.language,
             jdk: self.jdk.as_ref(),
             kotlinc: self.kotlinc.as_ref(),
+            kotlin_compiler: self.kotlin_compiler.as_ref(),
         }
     }
 }

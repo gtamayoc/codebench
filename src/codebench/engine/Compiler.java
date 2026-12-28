@@ -31,11 +31,12 @@ final class Compiler {
 
     static Result compile(Environment env, Path dir, List<Path> sources) throws IOException {
         List<String> cmd = new ArrayList<>();
-        cmd.add(env.getToolchain().javaw().toString());
+        cmd.add(env.getCompilerToolchain().javaw().toString());
         // Los mensajes citan el código: sin esto los acentos salían dañados en la consola.
         cmd.add("-Dfile.encoding=UTF-8");
         cmd.addAll(ProcessRunner.UTF8_OUTPUT);
         if (env.getLanguage() == Language.KOTLIN) {
+            cmd.addAll(env.kotlinJvmArgs());
             cmd.add("-Xmx512m");
             cmd.add("-cp");
             cmd.add(env.kotlinCompilerClasspath());
@@ -43,7 +44,8 @@ final class Compiler {
             cmd.add("-no-stdlib");
             cmd.add("-no-reflect");
             cmd.add("-jdk-home");
-            cmd.add(env.getToolchain().getHome().toString());
+            cmd.add(env.getCompilerToolchain().getHome().toString());
+            cmd.addAll(env.kotlinReleaseArgs());
             cmd.add("-cp");
             cmd.add(env.kotlinStdlibJar().toString());
         } else {

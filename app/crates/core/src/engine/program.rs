@@ -107,12 +107,12 @@ impl Engine {
                 .format("engine.invalidMethod", &[Arg::Text(method)]);
             return Err(failed(format!("{message}\n")));
         }
-        let (jdk, kotlinc) = env.resolve(self.texts).map_err(failed)?;
+        let (jdk, compiler, kotlinc) = env.resolve(self.texts).map_err(failed)?;
         let dir = Workdir::create(&self.runs_root, "judge").map_err(internal)?;
         let code = prepare(source, env.language) + &node_classes(source, signature, env.language);
         let sources = [dir.write(&file_name, code.as_bytes()).map_err(internal)?];
         let (ok, messages, compile_nanos) = self
-            .compile(jdk, kotlinc, &dir.0, &sources, cancel)
+            .compile(compiler, jdk, kotlinc, &dir.0, &sources, cancel)
             .map_err(internal)?;
         if cancel.is_cancelled() {
             return Err(ProgramError::Cancelled);

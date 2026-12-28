@@ -275,6 +275,7 @@
   "case.equal": "Valores iguales",
   "case.descending": "Descendente",
   "engine.noJdk": "No se encontró ningún JDK. Añada una carpeta de JDK con el botón \"+ JDK\".",
+  "engine.noKotlinJdk": "Kotlin necesita un JDK 17 o posterior para compilar. Añada uno con el botón \"+ JDK\".",
   "engine.invalidJdk": "El JDK seleccionado ya no es válido: {0}",
   "engine.missingKotlin": "Falta lib\\{0} para compilar Kotlin.",
   "engine.package": "Quita la línea 'package': el editor usa el paquete por defecto (como LeetCode).",

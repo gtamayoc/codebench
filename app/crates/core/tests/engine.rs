@@ -19,7 +19,9 @@ use codebench_core::i18n::Texts;
 use codebench_core::json;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
-use common::{Temp, cases, engine_in, fixture, java_env, jdk, kotlin_home, signature, text};
+use common::{
+    Temp, cases, engine_in, fixture, java_env, jdk, kotlin_compiler, kotlin_home, signature, text,
+};
 
 fn language(value: &serde_json::Value) -> Language {
     Language::from_name(text(value))
@@ -72,6 +74,7 @@ fn los_imports_y_el_paquete_se_tratan_como_en_java() {
                 language: Language::Java,
                 jdk: None,
                 kotlinc: None,
+                kotlin_compiler: None,
             },
             &Cancel::default(),
         );
@@ -104,6 +107,7 @@ fn run_main(source: &str, timeout: Duration) -> engine::Execution {
         language: Language::Java,
         jdk: Some(&jdk),
         kotlinc: None,
+        kotlin_compiler: None,
     };
     let execution = engine_in(&temp).run(source, "Solution", timeout, env, &Cancel::default());
     // No quedan carpetas temporales.
@@ -372,11 +376,13 @@ fn las_clases_de_nodo_y_los_archivos_de_caso_son_los_de_java() {
 fn kotlin_compila_ejecuta_y_prueba() {
     let temp = Temp::new();
     let kotlinc = kotlin_home(&temp);
+    let compiler = kotlin_compiler();
     let jdk = jdk();
     let env = Environment {
         language: Language::Kotlin,
         jdk: Some(&jdk),
         kotlinc: Some(&kotlinc),
+        kotlin_compiler: Some(&compiler),
     };
     let source = "class Solution {\n    fun sum(nums: IntArray): Int = nums.sum()\n}\n\nfun main(args: Array<String>) {\n    println(\"año \" + Solution().sum(intArrayOf(1, 2)))\n}\n";
     let execution = engine_in(&temp).run(source, "Solution", RUN_TIMEOUT, env, &Cancel::default());
@@ -425,6 +431,7 @@ fn sin_kotlinc_se_explica_como_instalarlo() {
         language: Language::Kotlin,
         jdk: Some(&jdk),
         kotlinc: None,
+        kotlin_compiler: None,
     };
     let temp = Temp::new();
     let execution = engine_in(&temp).run(
@@ -436,6 +443,36 @@ fn sin_kotlinc_se_explica_como_instalarlo() {
     );
     assert!(
         execution.compile_output.contains("KOTLIN_HOME"),
+        "{}",
+        execution.compile_output
+    );
+}
+
+#[test]
+fn sin_jdk_17_para_kotlin_se_explica_con_el_boton_de_jdk() {
+    let jdk = jdk();
+    // Las rutas no se abren: el error aparece antes de compilar, así que no hace falta el compilador.
+    let kotlinc = codebench_core::tools::Kotlinc {
+        compiler_jar: "kotlin-compiler.jar".into(),
+        stdlib_jar: "kotlin-stdlib.jar".into(),
+    };
+    let env = Environment {
+        language: Language::Kotlin,
+        jdk: Some(&jdk),
+        kotlinc: Some(&kotlinc),
+        kotlin_compiler: None,
+    };
+    let temp = Temp::new();
+    let execution = engine_in(&temp).run(
+        "fun main() {}",
+        "Solution",
+        RUN_TIMEOUT,
+        env,
+        &Cancel::default(),
+    );
+    assert_eq!(execution.status, Status::CompileError, "{execution:?}");
+    assert!(
+        execution.compile_output.contains("JDK 17"),
         "{}",
         execution.compile_output
     );

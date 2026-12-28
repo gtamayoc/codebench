@@ -48,5 +48,5 @@ fn es_y_en_tienen_las_mismas_claves() {
     };
     let spanish = keys("es");
     assert_eq!(spanish, keys("en"));
-    assert_eq!(spanish.len(), 462);
+    assert_eq!(spanish.len(), 463);
 }

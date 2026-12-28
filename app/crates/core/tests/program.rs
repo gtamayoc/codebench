@@ -17,7 +17,7 @@ use codebench_core::engine::{Environment, Language};
 use codebench_core::json;
 use codebench_core::problem::Signature;
 use codebench_core::process::Cancel;
-use common::{Temp, engine_in, java_env, jdk, kotlin_home, signature};
+use common::{Temp, engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
 
 const LIMIT: Duration = Duration::from_millis(1_000);
 
@@ -270,11 +270,13 @@ fn listas_arboles_y_argumento_observado_en_java() {
 fn kotlin_usa_el_mismo_recorrido() {
     let temp = Temp::new();
     let kotlinc = kotlin_home(&temp);
+    let compiler = kotlin_compiler();
     let jdk = jdk();
     let env = Environment {
         language: Language::Kotlin,
         jdk: Some(&jdk),
         kotlinc: Some(&kotlinc),
+        kotlin_compiler: Some(&compiler),
     };
     let list = signature(&["head", "k"], &["ListNode", "int"], "ListNode", -1);
     let source = "class Solution {\n    fun f(head: ListNode?, k: Int): ListNode? {\n        if (k == 9) throw IllegalStateException(\"nueve\")\n        while (k == 8) {}\n        head?.`val` = k\n        return head\n    }\n}\n";

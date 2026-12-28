@@ -23,6 +23,7 @@ import codebench.storage.SessionStore;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
 import javax.swing.KeyStroke;
 import javax.swing.JComboBox;
@@ -923,7 +924,8 @@ public final class MainWindow extends JFrame {
         if (toolchain == null && !toolchains.isEmpty()) {
             toolchain = toolchains.get(0);
         }
-        return new Environment(language == null ? Language.JAVA : language, toolchain);
+        return new Environment(language == null ? Language.JAVA : language, toolchain,
+                JdkLocator.kotlinCompiler(toolchains));
     }
 
     private void reloadToolchains(Toolchain keep) {
@@ -937,6 +939,7 @@ public final class MainWindow extends JFrame {
             if (keep != null) {
                 selectToolchain(keep.getHome());
             }
+            refreshLanguageChoices((Language) languageBox.getSelectedItem());
         } finally {
             controlsUpdating = false;
         }
@@ -961,6 +964,7 @@ public final class MainWindow extends JFrame {
         boolean missing = false;
         controlsUpdating = true;
         try {
+            refreshLanguageChoices(Language.fromName(s.getLanguage()));
             languageBox.setSelectedItem(Language.fromName(s.getLanguage()));
             codeEditor.setLanguage(Language.fromName(s.getLanguage()));
             sourceFileLabel.setText("Solution" + Language.fromName(s.getLanguage()).getExtension());
@@ -979,6 +983,28 @@ public final class MainWindow extends JFrame {
             Toolchain used = (Toolchain) jdkBox.getSelectedItem();
             setStatus(StateIcon.WARNING, Texts.format("status.jdkUnavailable",
                     (used == null ? Texts.get("status.none") : used.getVersion())));
+        }
+    }
+
+    /**
+     * Kotlin solo se ofrece si hay un JDK 17 o posterior para su compilador. Si la sesión ya es Kotlin se mantiene,
+     * para no cambiarla en silencio: al ejecutar se indica qué JDK falta.
+     */
+    private void refreshLanguageChoices(Language keep) {
+        boolean kotlinOk = JdkLocator.kotlinCompiler(toolchains) != null;
+        List<Language> choices = new ArrayList<>();
+        for (Language language : Language.values()) {
+            if (language != Language.KOTLIN || kotlinOk || keep == Language.KOTLIN) {
+                choices.add(language);
+            }
+        }
+        boolean wasUpdating = controlsUpdating;
+        controlsUpdating = true;
+        try {
+            languageBox.setModel(new DefaultComboBoxModel<>(choices.toArray(new Language[0])));
+            languageBox.setSelectedItem(keep == null ? Language.JAVA : keep);
+        } finally {
+            controlsUpdating = wasUpdating;
         }
     }
 

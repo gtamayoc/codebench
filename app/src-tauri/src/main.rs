@@ -125,6 +125,7 @@ fn main() {
             leet::input_fields,
             leet::export_problem,
             leet::toolchains,
+            leet::kotlin_ready,
             leet::add_jdk_folder,
             leet::run_solution,
             leet::run_cases,

@@ -68,11 +68,66 @@ pub struct Environment<'a> {
     pub language: Language,
     pub jdk: Option<&'a Jdk>,
     pub kotlinc: Option<&'a Kotlinc>,
+    /// JDK 17 o posterior que ejecuta el compilador de Kotlin. Lo elige la app, no el usuario.
+    pub kotlin_compiler: Option<&'a Jdk>,
+}
+
+/// `-Xjdk-release`: Kotlin compila contra la API y el bytecode del JDK que ejecuta el programa, como `javac` sin
+/// `--release`. Se usa la menor de las dos versiones, porque kotlinc no admite un release mayor que su propio JDK.
+fn kotlin_release_arg(run: &Jdk, compiler: &Jdk) -> Option<String> {
+    let release = run.major().min(compiler.major());
+    (release >= 9).then(|| format!("-Xjdk-release={release}"))
+}
+
+/// Opción de la JVM que ejecuta kotlinc. JDK 24 avisa en stderr de cada uso de `sun.misc.Unsafe`, que kotlinc usa, y
+/// esos avisos llegarían a la salida de compilación. Solo JDK 24 o posterior la conoce: en JDK 17 y 19 la JVM no arranca.
+fn kotlin_jvm_arg(compiler: &Jdk) -> Option<&'static str> {
+    (compiler.major() >= 24).then_some("--sun-misc-unsafe-memory-access=allow")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn jdk(version: &str) -> Jdk {
+        Jdk {
+            home: std::path::PathBuf::from(format!("C:/jdk-{version}")),
+            version: version.to_owned(),
+        }
+    }
+
+    #[test]
+    fn kotlin_release_follows_the_older_of_run_and_compiler() {
+        let compiler = jdk("17.0.7");
+        assert_eq!(
+            kotlin_release_arg(&jdk("11.0.29"), &compiler).as_deref(),
+            Some("-Xjdk-release=11")
+        );
+        assert_eq!(
+            kotlin_release_arg(&jdk("24.0.1"), &compiler).as_deref(),
+            Some("-Xjdk-release=17")
+        );
+    }
+
+    #[test]
+    fn kotlin_release_is_omitted_before_java_9() {
+        assert_eq!(kotlin_release_arg(&jdk("1.8.0_351"), &jdk("17.0.7")), None);
+    }
+
+    #[test]
+    fn unsafe_option_is_passed_only_to_jdk_24_or_later() {
+        assert_eq!(
+            kotlin_jvm_arg(&jdk("24.0.1")),
+            Some("--sun-misc-unsafe-memory-access=allow")
+        );
+        assert_eq!(kotlin_jvm_arg(&jdk("17.0.7")), None);
+        assert_eq!(kotlin_jvm_arg(&jdk("19.0.2")), None);
+    }
 }
 
 impl Environment<'_> {
-    /// El JDK (y `kotlinc` en Kotlin), o qué falta.
-    fn resolve(&self, texts: Texts) -> Result<(&Jdk, Option<&Kotlinc>), String> {
+    /// El JDK que ejecuta el programa, el que ejecuta el compilador y `kotlinc` en Kotlin, o qué falta.
+    fn resolve(&self, texts: Texts) -> Result<(&Jdk, &Jdk, Option<&Kotlinc>), String> {
         let jdk = self
             .jdk
             .ok_or_else(|| texts.get("engine.noJdk").to_owned())?;
@@ -81,9 +136,18 @@ impl Environment<'_> {
             return Err(texts.format("engine.invalidJdk", &[Arg::Text(&home)]));
         }
         match (self.language, self.kotlinc) {
-            (Language::Java, _) => Ok((jdk, None)),
-            (Language::Kotlin, Some(kotlinc)) => Ok((jdk, Some(kotlinc))),
+            (Language::Java, _) => Ok((jdk, jdk, None)),
             (Language::Kotlin, None) => Err(texts.get("engine.noKotlinc").to_owned()),
+            (Language::Kotlin, Some(kotlinc)) => {
+                let compiler = self
+                    .kotlin_compiler
+                    .ok_or_else(|| texts.get("engine.noKotlinJdk").to_owned())?;
+                if !Jdk::is_jdk(&compiler.home) {
+                    let home = compiler.home.to_string_lossy();
+                    return Err(texts.format("engine.invalidJdk", &[Arg::Text(&home)]));
+                }
+                Ok((jdk, compiler, Some(kotlinc)))
+            }
         }
     }
 }
@@ -416,7 +480,7 @@ impl Engine {
         if let Some(problem) = self.package_error(source) {
             return compile_error(problem, 0, &file_name);
         }
-        let (jdk, kotlinc) = match env.resolve(self.texts) {
+        let (jdk, compiler, kotlinc) = match env.resolve(self.texts) {
             Ok(tools) => tools,
             Err(problem) => return compile_error(problem, 0, &file_name),
         };
@@ -432,7 +496,7 @@ impl Engine {
                 )?,
             ];
             let (ok, messages, compile_nanos) =
-                self.compile(jdk, kotlinc, &dir.0, &sources, cancel)?;
+                self.compile(compiler, jdk, kotlinc, &dir.0, &sources, cancel)?;
             if cancel.is_cancelled() {
                 return Ok(Execution::new(
                     Status::Stopped,
@@ -524,7 +588,7 @@ impl Engine {
         if suite.cases.is_empty() {
             return failed(format!("{}\n", self.texts.get("engine.noCases")));
         }
-        let (jdk, kotlinc) = match env.resolve(self.texts) {
+        let (jdk, compiler, kotlinc) = match env.resolve(self.texts) {
             Ok(tools) => tools,
             Err(problem) => return failed(problem),
         };
@@ -570,7 +634,7 @@ impl Engine {
                     .map_err(io)?,
             ];
             let (ok, messages, _) = self
-                .compile(jdk, kotlinc, &dir.0, &sources, cancel)
+                .compile(compiler, jdk, kotlinc, &dir.0, &sources, cancel)
                 .map_err(io)?;
             if cancel.is_cancelled() {
                 return Ok(failed(format!(
@@ -715,20 +779,22 @@ impl Engine {
     /// Éxito, mensajes (sin la ruta temporal) y tiempo.
     fn compile(
         &self,
-        jdk: &Jdk,
+        compiler: &Jdk,
+        run: &Jdk,
         kotlinc: Option<&Kotlinc>,
         dir: &Path,
         sources: &[PathBuf],
         cancel: &Cancel,
     ) -> io::Result<(bool, String, u64)> {
         // Los mensajes citan el código: sin esto los acentos salían dañados.
-        let mut spec = Spec::new(jdk.javaw(), dir, COMPILE_TIMEOUT)
+        let mut spec = Spec::new(compiler.javaw(), dir, COMPILE_TIMEOUT)
             .args(["-Dfile.encoding=UTF-8"])
             .args(UTF8_OUTPUT);
         spec = match kotlinc {
             Some(kotlinc) => {
                 let lib = kotlinc.compiler_jar.parent().unwrap_or(dir).join("*");
-                spec.args(["-Xmx512m", "-cp"])
+                spec.args(kotlin_jvm_arg(compiler))
+                    .args(["-Xmx512m", "-cp"])
                     .args([lib.as_os_str()])
                     .args([
                         "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
@@ -736,7 +802,8 @@ impl Engine {
                         "-no-reflect",
                         "-jdk-home",
                     ])
-                    .args([jdk.home.as_os_str()])
+                    .args([compiler.home.as_os_str()])
+                    .args(kotlin_release_arg(run, compiler))
                     .args(["-cp"])
                     .args([kotlinc.stdlib_jar.as_os_str()])
             }

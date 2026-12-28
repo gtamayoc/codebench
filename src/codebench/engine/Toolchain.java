@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
 public final class Toolchain {
 
     private static final Pattern VERSION = Pattern.compile("JAVA_VERSION=\"([^\"]+)\"");
+    /** "11.0.29" → 11; "1.8.0_351" → 8; "17" → 17. */
+    private static final Pattern MAJOR = Pattern.compile("^(?:1\\.)?(\\d+)");
 
     private final Path home;
     private final String version;
@@ -39,6 +41,12 @@ public final class Toolchain {
 
     public Path getHome() {
         return home;
+    }
+
+    /** Versión mayor del JDK, o 0 si no se conoce. */
+    public int getMajorVersion() {
+        Matcher m = MAJOR.matcher(version);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
     public String getVersion() {

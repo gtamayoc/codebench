@@ -85,6 +85,13 @@ pub fn jdk() -> Jdk {
         .expect("estas pruebas necesitan un JDK en el PATH o en JAVA_HOME")
 }
 
+/// JDK 17 o posterior para el compilador de Kotlin. Las pruebas de Kotlin no pueden correr sin él.
+pub fn kotlin_compiler() -> Jdk {
+    tools::kotlin_compiler(&tools::find_jdks(&SystemEnv::current(), &[]))
+        .cloned()
+        .expect("estas pruebas de Kotlin necesitan un JDK 17 o posterior en el PATH o en JAVA_HOME")
+}
+
 pub fn engine_in(temp: &Temp) -> Engine {
     Engine::new(temp.0.join("runs"), Texts::new("es"))
 }
@@ -94,6 +101,7 @@ pub fn java_env(jdk: &Jdk) -> Environment<'_> {
         language: Language::Java,
         jdk: Some(jdk),
         kotlinc: None,
+        kotlin_compiler: None,
     }
 }
 

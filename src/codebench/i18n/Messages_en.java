@@ -304,6 +304,7 @@ public class Messages_en extends ListResourceBundle {
             {"case.equal", "Equal values"},
             {"case.descending", "Descending"},
             {"engine.noJdk", "No JDK found. Add a JDK folder with the \"+ JDK\" button."},
+            {"engine.noKotlinJdk", "Kotlin needs a JDK 17 or later to compile. Add one with the \"+ JDK\" button."},
             {"engine.invalidJdk", "The selected JDK is no longer valid: {0}"},
             {"engine.missingKotlin", "Missing lib\\{0} to compile Kotlin."},
             {"engine.package", "Remove the 'package' line: the editor uses the default package (like LeetCode)."},

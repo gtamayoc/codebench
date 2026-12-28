@@ -62,6 +62,17 @@ impl Jdk {
         })
     }
 
+    /// Versión mayor: "11.0.29" → 11, "1.8.0_351" → 8; 0 si no se conoce.
+    pub fn major(&self) -> u32 {
+        let version = self.version.as_str();
+        let version = version.strip_prefix("1.").unwrap_or(version);
+        version
+            .split(|c: char| !c.is_ascii_digit())
+            .next()
+            .and_then(|digits| digits.parse().ok())
+            .unwrap_or(0)
+    }
+
     pub fn javac(&self) -> PathBuf {
         self.home.join("bin").join("javac.exe")
     }
@@ -130,6 +141,15 @@ pub fn pick_jdk<'a>(jdks: &'a [Jdk], wanted: Option<&str>) -> (Option<&'a Jdk>, 
     }
 }
 
+/// JDK mínimo que ejecuta el compilador de Kotlin 2.5 (igual que `Environment.KOTLIN_COMPILER_MIN_JDK` en Java).
+pub const KOTLIN_COMPILER_MIN_JDK: u32 = 17;
+
+/// Primer JDK de la lista que puede ejecutar el compilador de Kotlin, o `None`. Sigue el orden de `find_jdks`.
+pub fn kotlin_compiler(jdks: &[Jdk]) -> Option<&Jdk> {
+    jdks.iter()
+        .find(|jdk| jdk.major() >= KOTLIN_COMPILER_MIN_JDK)
+}
+
 /// `javac` y `java` para OnliCode: primero `JAVA_HOME` y después `PATH`.
 pub fn find_onlicode_java(env: &SystemEnv) -> Option<(PathBuf, PathBuf)> {
     let find = |name: &str| {
@@ -188,4 +208,41 @@ pub fn find_python(env: &SystemEnv) -> Option<PathBuf> {
 fn answers(program: &Path) -> bool {
     let spec = Spec::new(program, env::temp_dir(), Duration::from_secs(5)).args(["--version"]);
     process::run(&spec, &Cancel::default()).is_ok_and(|output| output.exit_code == 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn jdk(version: &str) -> Jdk {
+        Jdk {
+            home: PathBuf::from(format!("C:/jdk-{version}")),
+            version: version.to_owned(),
+        }
+    }
+
+    #[test]
+    fn major_reads_the_release_version() {
+        assert_eq!(jdk("11.0.29").major(), 11);
+        assert_eq!(jdk("17.0.7").major(), 17);
+        assert_eq!(jdk("1.8.0_351").major(), 8);
+        assert_eq!(jdk("?").major(), 0);
+    }
+
+    #[test]
+    fn kotlin_compiler_is_the_first_jdk_17_or_later() {
+        let jdks = [jdk("11.0.29"), jdk("17.0.7"), jdk("24.0.1")];
+        assert_eq!(
+            kotlin_compiler(&jdks).map(|found| found.version.as_str()),
+            Some("17.0.7")
+        );
+    }
+
+    #[test]
+    fn kotlin_compiler_is_none_without_jdk_17() {
+        assert_eq!(
+            kotlin_compiler(&[jdk("11.0.29"), jdk("1.8.0_351"), jdk("?")]),
+            None
+        );
+    }
 }

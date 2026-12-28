@@ -17,7 +17,7 @@ use codebench_core::process::Cancel;
 use codebench_core::sample::ready;
 use codebench_core::session::sample_code;
 use codebench_core::typed;
-use common::{Temp, engine_in, java_env, jdk, kotlin_home};
+use common::{Temp, engine_in, java_env, jdk, kotlin_compiler, kotlin_home};
 
 #[test]
 fn trae_casos_validos_de_los_dos_resultados() {
@@ -78,9 +78,11 @@ fn el_codigo_de_ejemplo_se_acepta_y_una_variante_incorrecta_no() {
     assert_eq!(submit(&unsorted, java_env(&jdk)), Verdict::WrongAnswer);
     let kotlin = sample_code("KOTLIN");
     let kotlinc = kotlin_home(&temp);
+    let compiler = kotlin_compiler();
     let env = Environment {
         language: Language::Kotlin,
         kotlinc: Some(&kotlinc),
+        kotlin_compiler: Some(&compiler),
         ..java_env(&jdk)
     };
     assert_eq!(submit(kotlin, env), Verdict::Accepted);

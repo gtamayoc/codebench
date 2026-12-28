@@ -1,7 +1,7 @@
 # CodeBench Desktop
 
 - Consulta el MCP Context7 antes de cambiar versiones, opciones de compilación o APIs de terceros. Usa `resolve-library-id` y después `query-docs` con la versión en uso o la versión propuesta.
-- Verifica las versiones publicadas y la compatibilidad en las notas oficiales y en Maven Central. Conserva la compatibilidad con JDK 11 al actualizar el compilador de Kotlin.
+- Verifica las versiones publicadas y la compatibilidad en las notas oficiales y en Maven Central. Java sigue compilándose con `javac --release 11`. Kotlin 2.5 exige un JDK 17 o posterior para su compilador: la app lo elige sola, y Kotlin no se ofrece si no hay ninguno (aprobado el 28-12-2026; ver `docs/decisiones-stack.md`, sección «Kotlin 2.5 y JDK»).
 - Los JAR de `lib/` no se versionan: se descargan con `tools\restore-lib.ps1` según `tools/dependencies/pom.xml`. Compila con `javac --release 11` y ejecuta las comprobaciones de `tools/` antes de actualizar el portable.
 - Consulta las instrucciones de mantenimiento en `README.md`.
 

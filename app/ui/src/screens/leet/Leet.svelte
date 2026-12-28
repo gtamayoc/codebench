@@ -59,6 +59,8 @@
   let extra = $state<Extra | null>(null);
   let dockHeight = $state(270);
   let toolchains = $state<{ home: string; label: string }[]>([]);
+  /** Kotlin necesita un JDK 17 o posterior para compilar; sin él no se ofrece como lenguaje nuevo. */
+  let kotlinReady = $state(false);
   let dirty = $state(false);
   let cursor = $state({ line: 1, column: 1 });
   let status = $state<{ icon: 'idle' | 'ok' | 'warning' | 'error'; text: string }>({ icon: 'idle', text: t('status.ready') });
@@ -109,6 +111,7 @@
 
   async function loadToolchains() {
     toolchains = (await call<typeof toolchains | null>('toolchains')) ?? [];
+    kotlinReady = (await call<boolean | null>('kotlin_ready')) ?? false;
   }
 
   async function load(next: Session) {
@@ -728,7 +731,9 @@
         onchange={(event) => changeLanguage(event.currentTarget.value)}
       >
         <option value="JAVA">Java</option>
-        <option value="KOTLIN">Kotlin</option>
+        {#if kotlinReady || session.language === 'KOTLIN'}
+          <option value="KOTLIN">Kotlin</option>
+        {/if}
       </select>
       <select
         class="jdk"

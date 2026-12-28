@@ -47,6 +47,9 @@
   // Parte del lenguaje de la sesión; el código pegado puede estar en el otro.
   // svelte-ignore state_referenced_locally
   let pastedLanguage = $state(language);
+  /** Igual que en Leet: Kotlin solo se ofrece si hay un JDK 17 o posterior para su compilador. */
+  let kotlinReady = $state(false);
+  void call<boolean | null>('kotlin_ready').then((ready) => (kotlinReady = ready ?? false));
   let time = $state(2_000);
   let count = $state(145);
   let seed = $state(String(randomSeed()));
@@ -268,7 +271,9 @@
         {#if source === 'pasted'}
           <select aria-label={t('label.language')} bind:value={pastedLanguage}>
             <option value="JAVA">Java</option>
-            <option value="KOTLIN">Kotlin</option>
+            {#if kotlinReady || pastedLanguage === 'KOTLIN'}
+              <option value="KOTLIN">Kotlin</option>
+            {/if}
           </select>
         {/if}
       </span>

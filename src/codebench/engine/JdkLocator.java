@@ -50,6 +50,19 @@ public final class JdkLocator {
         return new ArrayList<>(found.values());
     }
 
+    /**
+     * Primer JDK de la lista que puede ejecutar el compilador de Kotlin (JDK 17 o posterior), o null si no hay ninguno.
+     * Se elige con el mismo orden que la lista, así que el usuario no tiene que escogerlo.
+     */
+    public static Toolchain kotlinCompiler(List<Toolchain> toolchains) {
+        for (Toolchain t : toolchains) {
+            if (t.isValid() && t.getMajorVersion() >= Environment.KOTLIN_COMPILER_MIN_JDK) {
+                return t;
+            }
+        }
+        return null;
+    }
+
     private static void add(Map<String, Toolchain> found, Path home) {
         if (home == null || !isJdk(home)) {
             return;

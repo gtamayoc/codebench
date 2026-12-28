@@ -211,6 +211,7 @@ fn referencia_y_comparacion_de_versiones() {
         language: Language::Java,
         jdk: Some(&jdk),
         kotlinc: None,
+        kotlin_compiler: None,
     };
     let temp = Temp::new();
     let texts = Texts::new("es");

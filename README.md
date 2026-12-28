@@ -30,12 +30,12 @@ CodeBench es una aplicación de escritorio para practicar algoritmos, resolver p
 ## Requisitos
 
 - Windows 10 u 11 con **WebView2** (viene incluido en Windows actualizado).
-- **JDK 11 o posterior** con `javac`, para compilar tus soluciones.
+- **JDK 11 o posterior** con `javac`, para compilar tus soluciones de Java. Para Kotlin hace falta además un **JDK 17 o posterior**, que la aplicación usa solo para su compilador.
 - Python 3, solo si quieres ejecutar Python en OnliCode.
 
 ## Empezar
 
-1. Comprueba que tienes un **JDK 11 o posterior** con `javac` (`javac -version`). La aplicación lo busca en el `PATH` y en `JAVA_HOME`.
+1. Comprueba que tienes un **JDK 11 o posterior** con `javac` (`javac -version`). La aplicación lo busca en el `PATH` y en `JAVA_HOME`. Si quieres programar en Kotlin, instala también un **JDK 17 o posterior**: sin él, Kotlin no aparece en la lista de lenguajes.
 2. Abre `CodeBench.bat` y elige **Leet** u **OnliCode**. La primera vez compila la versión Rust, que además necesita lo indicado en [app/README.md](app/README.md). Con `CodeBench.bat java` se abre la versión Java anterior, que necesita antes los JAR de `lib/` (ver [Descargar los JAR](#descargar-los-jar)).
 3. Pulsa **F1** para consultar la ayuda de la aplicación. Para ejecutar Python en OnliCode, instala Python 3.
 
@@ -99,15 +99,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-needs-build.ps1
 
 ### Dependencias
 
-Antes de cambiar una versión, consulta la documentación oficial y comprueba la compatibilidad con JDK 11. CodeBench usa los JAR locales de `lib/` para compilar, ejecutar y empaquetar la versión Java.
+Antes de cambiar una versión, consulta la documentación oficial y comprueba la compatibilidad con JDK 11 (Java) y con JDK 17 (compilador de Kotlin 2.5). CodeBench usa los JAR locales de `lib/` para compilar, ejecutar y empaquetar la versión Java.
 
 | Dependencia directa | Versión |
 | --- | --- |
-| Kotlin Compiler | 2.4.21 |
+| Kotlin Compiler | 2.5.0 |
 | SQLite JDBC | 3.55.0.0 |
 | SLF4J API y NOP | 2.0.20 |
 
-Kotlin 2.4.21 conserva la compatibilidad con JDK 11. Kotlin 2.5 introduce el requisito de JDK 17 para el compilador. [Versiones de Kotlin](https://kotlinlang.org/docs/releases.html) · [Cambios de Kotlin 2.5](https://kotlinlang.org/docs/whatsnew25.html)
+Kotlin 2.5.0 necesita un JDK 17 o posterior para ejecutar su compilador. CodeBench elige ese JDK entre los instalados sin pedir nada al usuario; si no hay ninguno, Kotlin no aparece en la lista de lenguajes. Java sigue funcionando con JDK 11. Kotlin compila con `-Xjdk-release`, igual que `javac --release`: usa la API del JDK que ejecuta el programa, y el bytecode resultante requiere ese JDK o uno posterior. Con JDK 24 el compilador se ejecuta con `--sun-misc-unsafe-memory-access=allow` para no mostrar avisos de la JVM. [Versiones de Kotlin](https://kotlinlang.org/docs/releases.html) · [Cambios de Kotlin 2.5](https://kotlinlang.org/docs/whatsnew25.html)
 
 Para preparar una actualización, cambia las versiones en [el POM de mantenimiento](tools/dependencies/pom.xml) y resuelve los JAR en una carpeta nueva. Este paso requiere Maven y acceso a Maven Central.
 
@@ -130,7 +130,7 @@ Reemplaza el conjunto de JAR de `lib/` por el conjunto resuelto y, si cambió Ko
 
 ### ¿Necesito instalar CodeBench?
 
-No. El ejecutable es portable. Solo necesitas un JDK 11 o posterior para compilar tus soluciones, y WebView2, que viene con Windows 10 y 11 actualizados.
+No. El ejecutable es portable. Solo necesitas un JDK 11 o posterior para compilar tus soluciones de Java (y un JDK 17 o posterior para Kotlin), y WebView2, que viene con Windows 10 y 11 actualizados.
 
 ### ¿Funciona sin Internet?
 
