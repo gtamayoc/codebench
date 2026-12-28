@@ -41,8 +41,12 @@ impl App {
         let workspace = data.workspace();
         let settings = Settings::load(&workspace, &log);
         let onli = OnliCodeState::load(&workspace, log.clone());
+        let texts = Texts::new(&settings.language);
+        for error in texts.errors() {
+            log.error("Textos no válidos: se muestran sus claves", error);
+        }
         Self {
-            texts: Texts::new(&settings.language),
+            texts,
             language: settings.language.clone(),
             settings: Mutex::new(settings),
             onli: Mutex::new(onli),

@@ -245,6 +245,17 @@ fn el_json_se_lee_y_se_escribe_como_en_java() {
 }
 
 #[test]
+fn un_arreglo_suelto_se_escribe_como_en_java() {
+    for case in cases("typed.json", "arguments") {
+        let Some(expected) = case["arguments"].as_str() else {
+            continue;
+        };
+        let parsed = json::parse(expected).unwrap();
+        assert_eq!(json::write_array(parsed.as_array().unwrap()), expected);
+    }
+}
+
+#[test]
 fn el_json_rechaza_un_anidamiento_desmesurado_sin_caerse() {
     assert!(json::parse(&"[".repeat(100_000)).is_err());
     assert_eq!(json::parse("\"\\ud800\"").unwrap(), Value::from("?"));

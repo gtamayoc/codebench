@@ -48,7 +48,19 @@ fn nada_del_usuario_llega_sin_escapar() {
         html.contains("href=\"https://x.test/?q=&quot;&lt;&gt;\""),
         "{html}"
     );
-    // Miles de marcas anidadas no agotan la pila.
-    markdown::to_html(&"[".repeat(5_000));
-    markdown::to_html(&format!("{}a{}", "> ".repeat(100), ""));
+}
+
+#[test]
+fn las_citas_muy_anidadas_se_muestran_como_texto() {
+    let html = markdown::to_html(&format!("{}a", "> ".repeat(100)));
+    assert_eq!(html.matches("<blockquote>").count(), 16);
+}
+
+/// Cada apertura recorría el resto de la línea en busca de su cierre: con este tamaño eran minutos.
+#[test]
+fn miles_de_marcas_sin_cierre_se_escriben_tal_cual() {
+    for mark in ["[", "*a ", "[a]("] {
+        let text = mark.repeat(200_000 / mark.len());
+        assert_eq!(markdown::to_html(&text), format!("<p>{text}</p>\n"));
+    }
 }
