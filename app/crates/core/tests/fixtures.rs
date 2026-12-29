@@ -4,7 +4,7 @@
     clippy::panic,
     reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
 )]
-//! Los fixtures los escribe `tools/GoldenDump.java`; aquí se comprueba que llegan enteros.
+//! Los fixtures son datos de referencia congelados (`fixtures/README.md`); aquí se comprueba que llegan enteros.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -28,7 +28,7 @@ fn json_files(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// Archivos que deja `tools/GoldenDump.java`. Si cambia, algún archivo ha dejado de escribirse o sobra.
+/// Archivos de referencia. Si cambia sin querer, falta alguno o sobra.
 const FIXTURES: usize = 21;
 /// Textos de la app Java en cada idioma. Si cambia sin haber tocado los textos, la copia no está entera.
 const JAVA_TEXTS: usize = 463;

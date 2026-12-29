@@ -1,4 +1,4 @@
-//! Los fixtures que escribe `tools/GoldenDump.java`.
+//! Los datos de referencia de `tests/fixtures/`.
 
 use std::fs;
 use std::path::Path;

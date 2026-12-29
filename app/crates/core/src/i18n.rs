@@ -1,5 +1,5 @@
-//! Textos traducidos. Los generales salen de la app Java (`i18n/es.json` y `en.json`, que regenera
-//! `tools/GoldenDump.java`); los propios de esta versión están en `extra.*.json`.
+//! Textos traducidos. Los generales vienen de la app Java (`i18n/es.json` y `en.json`) y los añadidos después están en
+//! `extra.*.json`. Todos se editan a mano, en los dos idiomas.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;

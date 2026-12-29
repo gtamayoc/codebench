@@ -1,19 +1,16 @@
 # Fixtures de referencia
 
-Salidas de la app Java con las que se comprueba la versión Rust. Las escribe `tools/GoldenDump.java`; no se editan a
-mano.
+Datos de referencia congelados. Los escribió la app Java, de la que viene CodeBench, y fijan el comportamiento y los
+formatos que hay que conservar: por ejemplo, los archivos que ya tienen los usuarios.
 
-## Regenerar
+## Cambiar un fixture
 
-Desde la raíz del repositorio, con JDK 11 (Git Bash):
+No hay generador: se editan a mano, y solo cuando cambia a propósito lo que fijan. El commit dice por qué.
 
-```sh
-javac --release 11 -encoding UTF-8 -cp 'lib/*' -d build/golden $(git ls-files 'src/*.java') tools/GoldenDump.java
-mkdir -p build/golden-run && R="$(pwd -W)" && cd build/golden-run
-java -Djava.awt.headless=true -Dfile.encoding=UTF-8 -cp "$R/build/golden;$R/lib/*" GoldenDump "$R"
-```
+- `help.json` guarda el texto de las páginas de `ayuda/`. Al cambiar una página, se actualiza también aquí.
+- Se comparan byte a byte: el editor no debe cambiar los finales de línea ni los espacios.
 
-También escribe `app/i18n/es.json` y `en.json`. Dos ejecuciones dan los mismos bytes.
+El generador original y la app Java están en la etiqueta `java-final`.
 
 ## Contenido
 
@@ -34,7 +31,7 @@ También escribe `app/i18n/es.json` y `en.json`. Dos ejecuciones dan los mismos 
 | `help.json` | Texto de las páginas, búsqueda y plegado de acentos. Solo lo lee la interfaz (`ui/src/lib/help.test.ts`) | US-024 |
 | `format.json` | `Texts.format` con sus argumentos | US-014 |
 
-## Comportamientos de Java que hay que igualar
+## Comportamientos de Java que se conservan
 
 - En las expresiones regulares, `\s` y `\d` solo cubren ASCII; en la `regex` de Rust cubren Unicode. `.` tampoco casa
   con `U+0085`, `U+2028` ni `U+2029`.

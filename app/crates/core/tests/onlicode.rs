@@ -4,7 +4,7 @@
     clippy::panic,
     reason = "las pruebas de integración fallan con el mensaje de unwrap/expect/panic"
 )]
-//! Estado de OnliCode e historial contra los fixtures que escribe la app Java.
+//! Estado de OnliCode e historial contra los fixtures que escribió la app Java.
 
 mod common;
 
@@ -36,7 +36,7 @@ fn el_estado_de_java_se_reescribe_sin_cambios() {
     assert_eq!(temp.log(), "");
 }
 
-/// Las mismas operaciones que `GoldenDump.data` dan el mismo archivo.
+/// Las mismas operaciones con las que se creó el fixture dan el mismo archivo.
 #[test]
 fn las_mismas_operaciones_dan_el_mismo_archivo_que_java() {
     let temp = Temp::new();
@@ -96,7 +96,7 @@ fn se_recuerdan_los_paneles_de_los_50_ultimos_proyectos() {
     assert_eq!(temp.read("onlicode-state.json"), text(&all["lru"]["saved"]));
 }
 
-/// Las tres ejecuciones que registra `GoldenDump.history`.
+/// Las tres ejecuciones que guarda `history.json`.
 fn record_samples(history: &History) {
     let special = "comillas \" barra \\ / tab\t cr\r lf\n ctrl\u{1}\u{8}\u{c} ñ á 😀 \u{2028}";
     let summary = format!("Ejecución correcta {special}");
