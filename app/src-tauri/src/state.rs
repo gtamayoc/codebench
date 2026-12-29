@@ -1,6 +1,7 @@
 //! Estado compartido por los comandos.
 
 use std::collections::HashMap;
+use std::io;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
@@ -20,6 +21,8 @@ pub struct App {
     pub texts: Texts,
     pub language: String,
     pub settings: Mutex<Settings>,
+    /// Turno para escribir los ajustes. Ver [`App::save_settings`].
+    saving: Mutex<()>,
     pub onli: Mutex<OnliCodeState>,
     /// Proyecto abierto en OnliCode.
     pub project: Mutex<Option<PathBuf>>,
@@ -49,6 +52,7 @@ impl App {
             texts,
             language: settings.language.clone(),
             settings: Mutex::new(settings),
+            saving: Mutex::default(),
             onli: Mutex::new(onli),
             project: Mutex::default(),
             run: Mutex::default(),
@@ -59,6 +63,19 @@ impl App {
             data,
             log,
         }
+    }
+
+    /// Guarda los ajustes en vigor sin tenerlos bloqueados mientras se escribe: el disco tarda decenas de milisegundos y
+    /// otros comandos los leen.
+    ///
+    /// La copia se hace ya con el turno: así, de dos guardados simultáneos, el que escribe después lleva lo más nuevo.
+    ///
+    /// # Errors
+    /// Los de [`Settings::save`].
+    pub fn save_settings(&self) -> io::Result<()> {
+        let _turn = lock(&self.saving);
+        let settings = lock(&self.settings).clone();
+        settings.save(&self.data.workspace(), &self.log)
     }
 }
 

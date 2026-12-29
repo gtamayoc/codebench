@@ -1,6 +1,7 @@
 //! Fichas de ejercicio `.codebench.json` (versión 1): exportar, importar, descargar y normalizar enlaces.
 //! El trabajo personal (notas, versiones, casos propios) nunca sale de la sesión.
 
+use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 use std::time::Duration;
@@ -20,6 +21,9 @@ use crate::typed::{self, InputError, java_trim};
 
 /// Una ficha es texto escrito a mano: más que esto no es una ficha.
 const MAX_DOWNLOAD: u64 = 4 * 1024 * 1024;
+/// Lo más grande que se abre del disco. La app exporta fichas con hasta 64 MB de casos juez (`engine::build`), que al
+/// escribirse dentro de otro JSON pueden ocupar el doble: tienen que poder volver a abrirse.
+const MAX_FILE: u64 = 128 * 1024 * 1024;
 
 /// Por qué no vale una ficha. Los textos son los de la app Java, salvo los de los casos juez, que ella no lee.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -215,6 +219,32 @@ fn read_card(map: &Object) -> Result<Session, Error> {
     Ok(session)
 }
 
+/// Por qué no se pudo leer una ficha del disco.
+#[derive(Debug, thiserror::Error)]
+pub enum ReadError {
+    #[error("la ficha pasa de {} MB", MAX_FILE / 1024 / 1024)]
+    TooLarge,
+    #[error(transparent)]
+    Io(#[from] io::Error),
+}
+
+/// El texto de una ficha del disco, para [`import`].
+///
+/// # Errors
+/// [`ReadError::TooLarge`] si pasa de 128 MB, sin llegar a leerla. Los del sistema de archivos, y también si no es texto
+/// UTF-8.
+pub fn read(path: &Path) -> Result<String, ReadError> {
+    read_up_to(path, MAX_FILE)
+}
+
+fn read_up_to(path: &Path, limit: u64) -> Result<String, ReadError> {
+    let file = File::open(path)?;
+    if file.metadata()?.len() > limit {
+        return Err(ReadError::TooLarge);
+    }
+    Ok(io::read_to_string(file)?)
+}
+
 /// Escribe la ficha entera o no la escribe.
 ///
 /// # Errors
@@ -357,4 +387,58 @@ pub fn read_response(status: u16, content_type: &str, body: &str) -> Result<Impo
         Error::Unsupported => FetchError::Incompatible,
         error => FetchError::Invalid(error),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::judge_cases::{Group, Inputs};
+    use crate::testing::Folder;
+
+    #[test]
+    fn una_ficha_se_lee_hasta_el_tope_y_ni_un_byte_mas() {
+        let folder = Folder::new();
+        let file = folder.join("ficha.json");
+        std::fs::write(&file, "ñ".repeat(5)).expect("escribir la ficha");
+        assert_eq!(read_up_to(&file, 10).expect("cabe"), "ñ".repeat(5));
+        assert!(matches!(read_up_to(&file, 9), Err(ReadError::TooLarge)));
+        let missing = read(&folder.join("no-existe.json"));
+        assert!(matches!(missing, Err(ReadError::Io(_))));
+    }
+
+    #[test]
+    fn una_ficha_con_casos_juez_grandes_se_vuelve_a_abrir() {
+        let folder = Folder::new();
+        let file = folder.join("ficha.json");
+        let (session, mut judge) = crate::sample::ready("x", crate::i18n::Texts::new("es"));
+        let signature = session.signature.as_ref().expect("la de ejemplo la tiene");
+        let mut limits = limits::detect(signature, "");
+        for limit in &mut limits {
+            limit.size = limit.size.map(|_| limits::Range::new(100_000, 100_000));
+            limit.value = Some(limits::Range::new(-1_000_000_000, 1_000_000_000));
+        }
+        let large = Inputs::new(&limits, 1).take(Group::Large, 5);
+        judge.cases = large
+            .into_iter()
+            .map(|input| JudgeCase {
+                input: input.text,
+                expected: None,
+            })
+            .collect();
+        let text = export_with_judge(&session, &judge).expect("exportar");
+        assert!(text.len() as u64 > MAX_DOWNLOAD, "{} bytes", text.len());
+        write(&file, &text).expect("escribir la ficha");
+        let read = read(&file).expect("la ha escrito la app");
+        let imported = import(&read).expect("es la misma ficha").judge;
+        assert!(imported.is_some_and(|imported| imported.cases == judge.cases));
+    }
+
+    #[test]
+    fn un_archivo_enorme_no_se_lee() {
+        let folder = Folder::new();
+        let file = folder.join("ficha.json");
+        let created = File::create(&file).expect("crear el archivo");
+        created.set_len(MAX_FILE + 1).expect("darle tamaño");
+        assert!(matches!(read(&file), Err(ReadError::TooLarge)));
+    }
 }

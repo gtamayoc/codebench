@@ -1,7 +1,7 @@
 <script lang="ts">
   import Modal from '../../components/Modal.svelte';
   import { t } from '../../lib/i18n';
-  import { call, isProblem } from '../../lib/ipc';
+  import { call, failure } from '../../lib/ipc';
   import { formatDate, type JudgeInfo, type Session, type Summary } from '../../lib/leet';
   import ProblemPanel from './ProblemPanel.svelte';
 
@@ -22,9 +22,6 @@
   /** Cada cambio de ficha o cancelación deja sin efecto la descarga anterior. */
   let revision = 0;
 
-  const failure = (error: unknown) =>
-    isProblem(error) ? t(error.key, error.arg) : error instanceof Error ? error.message : String(error);
-
   const missing = $derived.by(() => {
     if (!draft) return '';
     const gaps = [
@@ -38,8 +35,12 @@
   async function lookForJudge(json: string) {
     const owner = draft;
     judge = null;
-    const found = await call<JudgeInfo | null>('judge_info', { session: json });
-    if (owner === draft) judge = found;
+    try {
+      const found = await call<JudgeInfo | null>('judge_info', { session: json });
+      if (owner === draft) judge = found;
+    } catch (error) {
+      if (owner === draft) status = failure(error);
+    }
   }
 
   function replace(json: string) {

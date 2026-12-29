@@ -130,6 +130,7 @@
   "submissions.slowest": "caso más lento: {0}",
   "submissions.load": "Cargar en el editor",
   "leet.fetchTooLarge": "La ficha pasa de 4 MB. Descárgala con el navegador y usa «Abrir archivo».",
+  "leet.fileTooLarge": "La ficha pasa de 128 MB.",
   "leet.includesJudge": "Incluye {0} casos juez",
   "export.judge": "Incluir casos juez ({0})",
   "export.judgeNone": "Incluir casos juez (este problema no tiene)",

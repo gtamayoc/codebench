@@ -11,7 +11,7 @@
   import { ConsoleBuffer, type ConsoleKind } from '../../lib/console.svelte';
   import { confirm } from '../../lib/dialogs.svelte';
   import { t } from '../../lib/i18n';
-  import { call, isProblem } from '../../lib/ipc';
+  import { call, failure, isProblem } from '../../lib/ipc';
   import { chord } from '../../lib/keys';
   import {
     fileName,
@@ -100,8 +100,6 @@
     void app.settings.extraJdkFolders;
     void loadToolchains();
   });
-  const failure = (error: unknown) =>
-    isProblem(error) ? t(error.key, error.arg) : error instanceof Error ? error.message : String(error);
   const json = () => {
     session!.code = editor!.getText();
     return JSON.stringify(session);
@@ -351,7 +349,13 @@
       toast('warning', t('cases.empty'));
       return;
     }
-    const typedError = await cases.typedError(ids);
+    let typedError: string | null;
+    try {
+      typedError = await cases.typedError(ids);
+    } catch (error) {
+      toast('error', failure(error));
+      return;
+    }
     if (typedError) {
       dock = 'cases';
       toast('warning', t('leet.typedError', typedError));
@@ -405,9 +409,13 @@
 
   async function openGenerator() {
     if (running || !session) return;
-    const why = await call<string | null>('check_generator', { session: json() });
-    if (why) toast('warning', t(why));
-    else generating = { references: candidates(), session: json() };
+    try {
+      const why = await call<string | null>('check_generator', { session: json() });
+      if (why) toast('warning', t(why));
+      else generating = { references: candidates(), session: json() };
+    } catch (error) {
+      toast('error', failure(error));
+    }
   }
 
   async function generate(settings: GeneratorSettings, reference: Candidate) {
@@ -456,7 +464,11 @@
     if (!(await validated())) return;
     await save();
     const examples = session!.cases.filter((c) => c.example).map((c) => c.name);
-    exporting = { examples, judge: await call<JudgeInfo | null>('judge_info', { session: json() }) };
+    try {
+      exporting = { examples, judge: await call<JudgeInfo | null>('judge_info', { session: json() }) };
+    } catch (error) {
+      toast('error', failure(error));
+    }
   }
 
   async function exportProblem(includeJudge: boolean) {

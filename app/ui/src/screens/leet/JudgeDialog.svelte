@@ -4,7 +4,7 @@
   import Modal from '../../components/Modal.svelte';
   import { confirm } from '../../lib/dialogs.svelte';
   import { t } from '../../lib/i18n';
-  import { call, isProblem } from '../../lib/ipc';
+  import { call, failure, isProblem } from '../../lib/ipc';
   import type { BuildReply, JudgeInfo, Limits, Range } from '../../lib/leet';
   import { randomSeed } from './Generator.svelte';
 
@@ -57,8 +57,6 @@
   let stopping = $state(false);
   let status = $state<{ kind: string; text: string }>({ kind: 'muted', text: '' });
   let detail = $state('');
-
-  const failure = (error: unknown) => (isProblem(error) ? t(error.key, error.arg) : String(error));
 
   async function refresh() {
     info = await call<JudgeInfo | null>('judge_info', { session });

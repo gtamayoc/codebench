@@ -1,3 +1,4 @@
+mod common;
 pub mod judge;
 pub mod leet;
 pub mod notes;

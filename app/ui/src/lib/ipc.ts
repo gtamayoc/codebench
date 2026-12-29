@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { t } from './i18n';
 
 export interface Settings {
   language: string;
@@ -26,6 +27,10 @@ export interface Problem {
 export function isProblem(value: unknown): value is Problem {
   return typeof value === 'object' && value !== null && 'key' in value && 'arg' in value;
 }
+
+/** El texto que explica un fallo, venga de un comando o de la propia interfaz. */
+export const failure = (error: unknown): string =>
+  isProblem(error) ? t(error.key, error.arg) : error instanceof Error ? error.message : String(error);
 
 export const call = <T = void>(command: string, args?: Record<string, unknown>): Promise<T> =>
   invoke<T>(command, args);

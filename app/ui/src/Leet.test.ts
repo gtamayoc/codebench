@@ -273,3 +273,51 @@ test('un caso se añade, se duplica y se borra con Deshacer', async () => {
   toasts.current!.action!();
   await vi.waitFor(() => expect(names()[1]).toBe('Ejemplo 1 (copia)'));
 });
+
+/** Lo que responde un comando que falla. */
+const broken = () => {
+  throw { key: 'error.message', arg: 'Dato no legible' };
+};
+const warned = () => vi.waitFor(() => expect(toasts.current?.text).toBe('Dato no legible'));
+
+test('si no se pueden revisar los casos, se avisa y no se ejecutan', async () => {
+  await openSession();
+  replies.check_cases = broken;
+  await press('Enter');
+  await warned();
+  expect(named('run_cases')).toEqual([]);
+});
+
+test('una firma no válida se explica con su texto y no se ejecuta', async () => {
+  await openSession();
+  replies.parse_signature = broken;
+  await press('Enter');
+  await warned();
+  expect(named('run_cases')).toEqual([]);
+});
+
+test('si no se puede comprobar el generador, se avisa y no se abre', async () => {
+  await openSession();
+  replies.check_generator = broken;
+  await choose('leet.generate');
+  await warned();
+  expect(document.querySelector('dialog')).toBeNull();
+});
+
+test('los ajustes del generador que no se pueden comprobar no lanzan la generación', async () => {
+  await openSession();
+  await choose('leet.generate');
+  await vi.waitFor(() => expect(document.querySelector('#generator')).not.toBeNull());
+  replies.check_generator = broken;
+  await fireEvent.submit(document.querySelector('#generator')!);
+  await vi.waitFor(() => expect(text('dialog .error-text')).toBe('Dato no legible'));
+  expect(named('generate_cases')).toEqual([]);
+});
+
+test('si no se puede saber qué casos juez hay, no se abre la exportación', async () => {
+  await openSession();
+  replies.judge_info = broken;
+  await choose('leet.export');
+  await warned();
+  expect(document.querySelector('dialog')).toBeNull();
+});
