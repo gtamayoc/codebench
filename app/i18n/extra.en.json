@@ -1,7 +1,5 @@
 {
   "engine.noKotlinc": "The Kotlin compiler was not found. Install it (for example: scoop install kotlin) or set KOTLIN_HOME to the kotlinc folder, then reopen CodeBench.",
-  "engine.jdkFallback": "The JDK chosen for this session is missing; using {0}.",
-  "engine.noPython": "Python was not found. Install it and try again.",
   "app.dataFallback": "The program folder is read-only: your data is saved in {0}",
   "shortcut.deleteKey": "Del",
   "error.message": "{0}",

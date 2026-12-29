@@ -1,7 +1,5 @@
 {
   "engine.noKotlinc": "No se encontró el compilador de Kotlin. Instálalo (por ejemplo: scoop install kotlin) o define KOTLIN_HOME con la carpeta de kotlinc y vuelve a abrir CodeBench.",
-  "engine.jdkFallback": "No está el JDK elegido para esta sesión; se usa {0}.",
-  "engine.noPython": "No se encontró Python. Instálalo y vuelve a intentarlo.",
   "app.dataFallback": "La carpeta del programa es de solo lectura: tus datos se guardan en {0}",
   "shortcut.deleteKey": "Supr",
   "error.message": "{0}",

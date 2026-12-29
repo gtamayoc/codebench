@@ -30,8 +30,8 @@ fn json_files(dir: &Path, found: &mut Vec<PathBuf>) {
 
 /// Archivos de referencia. Si cambia sin querer, falta alguno o sobra.
 const FIXTURES: usize = 21;
-/// Textos de la app Java en cada idioma. Si cambia sin haber tocado los textos, la copia no está entera.
-const JAVA_TEXTS: usize = 463;
+/// Textos generales en cada idioma. Si cambia sin haber tocado los textos, la copia no está entera.
+const GENERAL_TEXTS: usize = 385;
 
 #[test]
 fn todos_los_fixtures_son_json_valido() {
@@ -69,5 +69,5 @@ fn es_y_en_tienen_las_mismas_claves() {
     };
     let spanish = keys("es");
     assert_eq!(spanish, keys("en"));
-    assert_eq!(spanish.len(), JAVA_TEXTS);
+    assert_eq!(spanish.len(), GENERAL_TEXTS);
 }
