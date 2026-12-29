@@ -27,7 +27,7 @@ npm test
 npm run build
 ```
 
-No hay integración continua: estas comprobaciones se pasan a mano, así que indica su resultado en el pull request.
+GitHub las repite en cada pull request, junto con la aceptación del `.exe`. Pásalas antes en tu equipo e indica su resultado.
 
 Si tu cambio afecta a la interfaz, comprueba también el texto en español e inglés.
 

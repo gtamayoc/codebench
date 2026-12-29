@@ -50,6 +50,17 @@ núcleo simulado (`ui/src/mock/`).
 `tools\measure.ps1` mide el `.exe` en un escritorio aparte: tamaño, arranque y memoria (unos minutos; necesita Node).
 Las cifras con las que comparar están en [`docs/decisiones-stack.md`](../docs/decisiones-stack.md).
 
+## Publicar una versión
+
+`.github/workflows/comprobaciones.yml` pasa las comprobaciones, compila el `.exe`, recorre la aceptación y deja el
+paquete en la ejecución. `publicar.yml` hace lo mismo con una etiqueta y, si todo va bien, lo publica en Releases.
+
+1. Sube la versión en `src-tauri/tauri.conf.json`, `Cargo.toml` y `package.json`, y llévala a `main`.
+2. Descarga el paquete de esa ejecución y prueba lo que [`docs/ACEPTACION.md`](../docs/ACEPTACION.md) pide mirar a mano.
+3. Sube la etiqueta: `git tag v0.1.0` y `git push origin v0.1.0`. Tiene que coincidir con la de `tauri.conf.json`.
+
+Al cambiar una comprobación, cámbiala también en `comprobaciones.yml`.
+
 ## Datos de referencia
 
 `crates/core/tests/fixtures/` fija el comportamiento y los formatos que hay que conservar. Su

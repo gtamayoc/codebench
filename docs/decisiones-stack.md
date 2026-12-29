@@ -70,6 +70,12 @@ Cada comando tiene su permiso en `app/src-tauri/capabilities/default.json`. La �
 - **JDK 24:** kotlinc se ejecuta con `--sun-misc-unsafe-memory-access=allow`, porque JDK 24 escribe cuatro avisos en stderr en cada compilación. JDK 17 y 19 no reconocen esa opción y no arrancan si se pasa, por eso solo se usa con JDK 24 o posterior.
 - **Versión:** la app usa el `kotlinc` del equipo. Las pruebas, la 2.5.0 de `tools/dependencies/pom.xml`.
 
-## Sin integración continua
+## Integración continua
 
-Las comprobaciones de `AGENTS.md` se pasan a mano. La versión de Rust está fijada en `app/rust-toolchain.toml`. Subir un flujo de GitHub exige una credencial con el permiso `workflow`, y se decidió no usarla.
+- **Decisión (29-12-2026):** GitHub pasa las comprobaciones de `AGENTS.md` y la aceptación del `.exe`, y publica los paquetes. Antes se pasaban solo a mano.
+- **Equipo:** `windows-2022`, que trae Visual Studio 2022 con MSVC 14.44, lo mismo que pide `app/README.md`. `windows-latest` pasa a otra versión de Windows y de Visual Studio cuando GitHub lo decide.
+- **JDK:** el 11 como predeterminado y el 17 para el compilador de Kotlin. Así se prueba el mínimo que admite la aplicación.
+- **Kotlin:** la aceptación quita del `PATH` el `kotlinc` de GitHub y usa los JAR de `tools/dependencies/pom.xml`, para no depender de la versión que traiga el equipo.
+- **Seguridad:** solo acciones oficiales de GitHub, fijadas por su commit; Dependabot propone las nuevas. El permiso es de lectura, salvo en el trabajo que publica la versión.
+- **Sin caché de compilación:** cada paquete se compila desde cero.
+- **Permiso para cambiarlos:** por HTTPS, GitHub solo acepta cambios en `.github/workflows/` con una credencial que tenga el permiso `workflow`. También se pueden editar en su página web.

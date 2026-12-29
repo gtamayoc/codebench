@@ -18,13 +18,13 @@ Lo que sigue abierto de los planes de 2026, comprobado en el código el 29-12-20
 | Un enlace simbólico a un archivo de fuera del proyecto. La prueba existe, pero está ignorada: crear el enlace necesita un permiso de Windows. Con carpetas enlazadas sí está probado. | `prd-rust-opt-proyecto-onlicode.md` |
 | Un fallo en el hilo de la ventana (`window_layout` y el arranque). | `RUST_AUDIT_REPORT.md`, 7.5 |
 | Kotlin con una distribución de `kotlinc` instalada, con JDK 21 a 23 como compilador y con JDK 8 como ejecutor. | `prd-migracion-kotlin-jdk17.md` |
+| Los flujos de `.github/workflows/` en GitHub. Sus pasos se probaron en un equipo local; falta ver la primera ejecución, sobre todo la aceptación, que abre el `.exe`. | Integración continua |
 | La lista «Lo que hay que mirar a mano» de [ACEPTACION.md](ACEPTACION.md). | `prd-rust-migration.md` |
 
 ## Por decidir
 
 | Qué | Origen |
 | --- | --- |
-| Integración continua. Hoy no hay; el motivo está en las [decisiones técnicas](decisiones-stack.md#sin-integración-continua). | `rust-optimizacion-indice.md`, CFG-06 |
 | Más tipos en la firma: `int[][]`, `long`, `double` y `List<…>`. Sin ellos, muchos problemas de LeetCode no se pueden enviar. | `prd-leet-ejecutar-enviar.md` |
 | Comparar «en cualquier orden». Hoy un problema que lo admita puede dar un falso «Respuesta incorrecta». | `prd-leet-ejecutar-enviar.md` |
 | Entrada por teclado en la consola de OnliCode. | `prd-launcher-onlicode.md` |

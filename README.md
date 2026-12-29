@@ -8,7 +8,7 @@
 
 *CodeBench Desktop is an offline Windows app for practicing algorithms in Java and Kotlin: a local judge with time limits, saved sessions, Markdown notes and a portable single-file `.exe`.*
 
-[![Licencia: MIT](https://img.shields.io/github/license/gtamayoc/codebench)](LICENSE) [![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4)](docs/USO.md) [![Stack: Rust y Tauri 2](https://img.shields.io/badge/stack-Rust%20%2B%20Tauri%202-24C8DB)](app/README.md)
+[![Comprobaciones](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml/badge.svg?branch=main)](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml) [![Licencia: MIT](https://img.shields.io/github/license/gtamayoc/codebench)](LICENSE) [![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4)](docs/USO.md) [![Stack: Rust y Tauri 2](https://img.shields.io/badge/stack-Rust%20%2B%20Tauri%202-24C8DB)](app/README.md)
 
 CodeBench es una aplicación de escritorio para practicar algoritmos, resolver problemas al estilo LeetCode y trabajar con código en Windows. Compila y ejecuta tus soluciones en tu propio equipo y guarda las sesiones localmente.
 
@@ -42,13 +42,12 @@ CodeBench es una aplicación de escritorio para practicar algoritmos, resolver p
 
 ## Ejecutable portable
 
-```powershell
-.\CodeBench.bat export
-```
+- **Descargarlo.** Las versiones publicadas están en [Releases](https://github.com/gtamayoc/codebench/releases), en un `.zip` con `CodeBench.exe` y sus licencias. El de cada cambio de `main` se descarga desde su ejecución en [Actions](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml), en «Artifacts», durante 30 días y con una cuenta de GitHub.
+- **Generarlo.** `.\CodeBench.bat export` lo deja en `export\CodeBench.exe`.
 
-Genera `export\CodeBench.exe`: un solo archivo de pocos megabytes que se copia a cualquier carpeta y se abre, sin instalar nada ni extraer archivos. Sus datos (`workspace/`) quedan junto a él, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Necesita WebView2 (incluido en Windows actualizado) y, para compilar tus soluciones, un JDK. No tiene firma digital y Windows puede mostrar un aviso de SmartScreen.
+Es un solo archivo de pocos megabytes que se copia a cualquier carpeta y se abre, sin instalar nada. Sus datos (`workspace/`) quedan junto a él, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Necesita WebView2 (incluido en Windows actualizado) y, para compilar tus soluciones, un JDK. No tiene firma digital y Windows puede mostrar un aviso de SmartScreen.
 
-Solo recompila si cambió el código. Los requisitos de compilación están en [app/README.md](app/README.md).
+`CodeBench.bat` solo recompila si cambió el código. Los requisitos de compilación están en [app/README.md](app/README.md).
 
 ## Desarrollo
 
@@ -75,6 +74,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\restore-lib.ps1
 ```
 
 Antes de entregar un `.exe`, genera el definitivo con `npm run build:exe` y pasa el recorrido de [aceptación](docs/ACEPTACION.md).
+
+GitHub repite las comprobaciones y la aceptación en cada pull request y en cada cambio de `main`. Cómo publicar una versión está en [app/README.md](app/README.md#publicar-una-versión).
 
 ### Kotlin
 
