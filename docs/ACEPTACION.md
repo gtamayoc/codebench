@@ -29,7 +29,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1
 
 Con `-Workspace <carpeta>` abre además una copia de unos datos anteriores y comprueba que las sesiones conservan su código, sus casos, sus versiones y sus notas.
 
-**Última pasada: 29-12-2026.** 35 comprobaciones sin fallos, con el `.exe` de un clon limpio (10,7 MB). Los datos anteriores eran los de `app/crates/core/tests/fixtures/data`, con la interfaz en español y sin su retorno de carro suelto: al editar una sesión, el editor convierte ese carácter en un salto de línea.
+**Última pasada: 29-12-2026.** 35 comprobaciones sin fallos, con el `.exe` de `main` y `thiserror` 2.0.27 (10,7 MB). Los datos anteriores eran los de `app/crates/core/tests/fixtures/data`, con la interfaz en español y sin su retorno de carro suelto: al editar una sesión, el editor convierte ese carácter en un salto de línea.
 
 ## Lo que hay que mirar a mano
 
