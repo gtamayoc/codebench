@@ -19,7 +19,7 @@ Migración de la app Java según `tasks/prd-rust-migration.md`. La app Java sigu
 - Visual Studio 2022 Build Tools con MSVC (14.44) y Windows SDK (10.0.26100).
 - Node 22.22 o posterior de la serie 22, 24.15 o posterior de la serie 24, o 26 (probado con 24.21).
 - JDK 11 o posterior (`JAVA_HOME` o `javac` en el `PATH`): `crates/core/build.rs` compila con `--release 11` los
-  ayudantes de las pruebas tipadas y del juez desde `../src/codebench` y los embebe. Las pruebas de Kotlin usan los JAR de `../lib`, que se descargan antes con `..\tools\restore-lib.ps1`, y un JDK 17 o posterior para el compilador de Kotlin 2.5: la prueba se detiene con un mensaje si no lo encuentra.
+  ayudantes de las pruebas tipadas y del juez, que están en `crates/core/helper/`, y los embebe. Las pruebas de Kotlin usan los JAR de `../lib`, que se descargan antes con `..\tools\restore-lib.ps1`, y un JDK 17 o posterior para el compilador de Kotlin 2.5: la prueba se detiene con un mensaje si no lo encuentra.
 - Python 3 en el `PATH`, solo para las pruebas de OnliCode y `tools\e2e.ps1`.
 
 Quien solo ejecute `CodeBench.exe` necesita WebView2, incluido en Windows 10 y 11 actualizados.

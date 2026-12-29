@@ -12,10 +12,8 @@ try {
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { exit 1 }
     $built = (Get-Item -LiteralPath $exe).LastWriteTimeUtc
 
-    # Fuentes propias de app\, mas lo que el .exe embebe de la app Java.
-    $inputs = 'app\crates', 'app\src-tauri', 'app\ui', 'app\i18n', 'ayuda', 'assets',
-        'src\codebench\engine\TypedRuntime.java', 'src\codebench\engine\JudgeRuntime.java', 'src\codebench\engine\ProblemSignature.java',
-        'src\codebench\storage\Json.java' |
+    # Fuentes de app\, mas la ayuda y los recursos que el .exe lleva dentro.
+    $inputs = 'app\crates', 'app\src-tauri', 'app\ui', 'app\i18n', 'ayuda', 'assets' |
         ForEach-Object { Join-Path $AppDir $_ } | Where-Object { Test-Path -LiteralPath $_ }
     $files = @($inputs | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -File })
     $app = Join-Path $AppDir 'app'

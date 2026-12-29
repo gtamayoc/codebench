@@ -1,5 +1,5 @@
-//! Compila el ayudante Java de las pruebas tipadas con `javac --release 11` y lo embebe.
-//! Los fuentes son los de la app Java: una sola definición de cómo se convierten los datos.
+//! Compila con `javac --release 11` el Java que ejecuta las soluciones (`helper/`) y lo embebe: los casos con datos
+//! tipados y los casos juez. El motor llama a estas clases por su nombre completo.
 #![expect(
     clippy::expect_used,
     reason = "un build script no tiene a quién devolver un error: un fallo debe detener la compilación con el mensaje que indica qué falta"
@@ -18,7 +18,7 @@ const SOURCES: [&str; 4] = [
 ];
 
 fn main() {
-    let java = Path::new("../../../src/codebench");
+    let java = Path::new("helper/codebench");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     let classes = out.join("helper");
     let _ = fs::remove_dir_all(&classes);
