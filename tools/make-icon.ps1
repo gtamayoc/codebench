@@ -1,10 +1,10 @@
-# Genera assets\codebench.ico: logo "{}" del diseno Pro Developer Studio
+# Genera el icono de la aplicacion, app\src-tauri\icons\icon.ico: logo "{}" del diseno Pro Developer Studio
 # (fondo #111214, acento #4A88C7). Frames 16, 32, 48 y 256 px en PNG dentro del .ico.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $Root = Split-Path -Parent $PSScriptRoot
-$Out  = Join-Path $Root 'assets\codebench.ico'
+$Out  = Join-Path $Root 'app\src-tauri\icons\icon.ico'
 New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
 
 function New-Frame([int]$Size) {
