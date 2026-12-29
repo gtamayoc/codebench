@@ -247,7 +247,7 @@ impl Engine {
         let own: Vec<&TestCase> = request.own_cases.iter().filter(known).collect();
         for case in &own {
             typed::validate(request.signature, &case.input, Some(&case.expected))
-                .map_err(|error| wrong(case, error.to_string()))?;
+                .map_err(|error| wrong(case, error.message(self.texts)))?;
         }
         let inputs: Vec<&str> = own.iter().map(|case| case.input.as_str()).collect();
         let kind = typed::result_type(request.signature)?;

@@ -617,7 +617,7 @@ impl Engine {
         };
         let arguments = match typed_inputs() {
             Ok(arguments) => arguments,
-            Err(error) => return failed(format!("{error}\n")),
+            Err(error) => return failed(format!("{}\n", error.message(self.texts))),
         };
         let attempt = || -> Result<TestReport, EngineError> {
             check_class_name(suite.class_name)?;

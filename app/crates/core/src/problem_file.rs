@@ -12,6 +12,7 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use uuid::Uuid;
 
 use crate::files::write_atomic;
+use crate::i18n::{Arg, Texts};
 use crate::json::{self, Object, Value};
 use crate::judge::{self, FORMAT, Judge, JudgeCase, MAX_TIME_LIMIT_MS, MIN_TIME_LIMIT_MS};
 use crate::limits::{self, Limits};
@@ -40,7 +41,7 @@ pub enum Error {
     /// Los datos de un ejemplo.
     #[error(transparent)]
     Example(#[from] InputError),
-    #[error("Judge case / caso juez {number}: {problem}")]
+    #[error("Caso juez {number}: {problem}")]
     JudgeCase { number: usize, problem: InputError },
     #[error("judge: timeLimitMs")]
     JudgeTime,
@@ -52,6 +53,22 @@ pub enum Error {
     /// La clave `judge` no tiene la forma esperada: lo que dijo `serde_json`.
     #[error("judge: {0}")]
     Judge(String),
+}
+
+impl Error {
+    /// Lo que se enseña. Los datos tipados se explican en el idioma de la interfaz.
+    pub fn message(&self, texts: Texts) -> String {
+        match self {
+            Self::Json(error) => error.message(texts),
+            Self::Data(DataError::Signature(error)) => error.message(texts),
+            Self::Example(error) => error.message(texts),
+            Self::JudgeCase { number, problem } => texts.format(
+                "typed.judgeCase",
+                &[Arg::Int(*number as i64), Arg::Text(&problem.message(texts))],
+            ),
+            _ => self.to_string(),
+        }
+    }
 }
 
 pub fn export(session: &Session) -> String {

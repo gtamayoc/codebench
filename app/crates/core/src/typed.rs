@@ -1,41 +1,79 @@
 //! Entradas tipadas `nombre = valor`: se leen como datos, nunca como código (`TypedData` de Java).
 
+use std::fmt;
+
+use crate::i18n::{Arg, Texts};
 use crate::json::{self, Value};
 use crate::problem::{ParamKind, Signature, SignatureError};
 
-/// Por qué un valor no es del tipo que pide la firma. Los textos son los de `TypedData.validateValue`.
+/// Por qué un valor no es del tipo que pide la firma.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ValueError {
-    #[error(transparent)]
     Json(#[from] json::Error),
     /// Se esperaba una lista.
-    #[error("{0}")]
     NotAList(ParamKind),
-    #[error("Expected / esperado: {0}")]
     Kind(ParamKind),
-    #[error("Orphan node / nodo sin padre")]
+    /// Un nodo de un árbol sin padre.
     Orphan,
 }
 
-/// Por qué no vale una entrada escrita a mano. Los textos son los de `TypedData.arguments`.
+impl ValueError {
+    /// Lo que se enseña.
+    pub fn message(&self, texts: Texts) -> String {
+        match self {
+            Self::Json(error) => error.message(texts),
+            Self::NotAList(kind) => texts.format("typed.notAList", &[Arg::Text(kind.name())]),
+            Self::Kind(kind) => texts.format("typed.kind", &[Arg::Text(kind.name())]),
+            Self::Orphan => texts.get("typed.orphan").to_owned(),
+        }
+    }
+}
+
+/// En español, como el registro.
+impl fmt::Display for ValueError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message(Texts::new("es")))
+    }
+}
+
+/// Por qué no vale una entrada escrita a mano.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum InputError {
-    #[error("Complete signature / complete la firma")]
     NoSignature,
-    #[error(transparent)]
     Signature(#[from] SignatureError),
-    #[error("parameter = value / parámetro = valor")]
+    /// Una parte que no es `nombre = valor`.
     Form,
     /// No es de la firma, o está dos veces.
-    #[error("Parameter / parámetro: {0}")]
     Parameter(String),
-    #[error("{name}: {problem}")]
-    Argument { name: String, problem: ValueError },
-    #[error("Missing / falta: {0}")]
+    Argument {
+        name: String,
+        problem: ValueError,
+    },
     Missing(String),
     /// El resultado esperado.
-    #[error(transparent)]
     Expected(#[from] ValueError),
+}
+
+impl InputError {
+    /// Lo que se enseña.
+    pub fn message(&self, texts: Texts) -> String {
+        match self {
+            Self::NoSignature => texts.get("typed.noSignature").to_owned(),
+            Self::Signature(error) => error.message(texts),
+            Self::Form => texts.get("typed.form").to_owned(),
+            Self::Parameter(name) => texts.format("typed.parameter", &[Arg::Text(name)]),
+            Self::Argument { name, problem } => format!("{name}: {}", problem.message(texts)),
+            Self::Missing(name) => texts.format("typed.missing", &[Arg::Text(name)]),
+            Self::Expected(problem) => problem.message(texts),
+        }
+    }
+}
+
+/// En español, como el registro.
+impl fmt::Display for InputError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message(Texts::new("es")))
+    }
 }
 
 /// `String.trim` de Java: recorta todo lo que no supere el espacio.
@@ -239,4 +277,64 @@ pub fn equal(actual: &Value, expected: &Value, kind: ParamKind) -> Result<bool, 
         _ => json::write(value),
     };
     Ok(written(actual) == written(expected))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cada_error_se_explica_solo_en_el_idioma_de_la_interfaz() {
+        let list = ValueError::NotAList(ParamKind::IntArray);
+        let argument = InputError::Argument {
+            name: "nums".into(),
+            problem: ValueError::Kind(ParamKind::Int),
+        };
+        for (error, spanish, english) in [
+            (
+                InputError::NoSignature,
+                "Completa la firma del problema.",
+                "Complete the problem signature.",
+            ),
+            (
+                InputError::Signature(SignatureError::Type("long".into())),
+                "Tipo no admitido: long",
+                "Unsupported type: long",
+            ),
+            (
+                InputError::Form,
+                "Escribe cada dato como «parámetro = valor».",
+                "Write each input as \"parameter = value\".",
+            ),
+            (
+                InputError::Parameter("otro".into()),
+                "Parámetro desconocido o repetido: otro",
+                "Unknown or repeated parameter: otro",
+            ),
+            (argument, "nums: Se esperaba int", "nums: Expected int"),
+            (
+                InputError::Missing("nums".into()),
+                "Falta el parámetro: nums",
+                "Missing parameter: nums",
+            ),
+            (
+                InputError::Expected(list),
+                "Se esperaba una lista: int[]",
+                "Expected a list: int[]",
+            ),
+            (
+                InputError::Expected(ValueError::Orphan),
+                "El árbol tiene un nodo sin padre.",
+                "The tree has a node without a parent.",
+            ),
+            (
+                InputError::Expected(json::parse("[1").unwrap_err().into()),
+                "JSON no válido en la posición 2: fin inesperado",
+                "Invalid JSON at position 2: unexpected end",
+            ),
+        ] {
+            assert_eq!(error.message(Texts::new("es")), spanish);
+            assert_eq!(error.message(Texts::new("en")), english);
+        }
+    }
 }

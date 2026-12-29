@@ -256,12 +256,9 @@ fn una_ficha_con_un_caso_juez_no_valido_se_rechaza_entera() {
         problem_file::import(&text).unwrap_err().to_string()
     };
     let message = error(&|_, j| j.cases[1].input = "nums = [\"x\"]".into());
-    assert!(
-        message.starts_with("Judge case / caso juez 2: "),
-        "{message}"
-    );
+    assert!(message.starts_with("Caso juez 2: "), "{message}");
     let message = error(&|_, j| j.cases[0].expected = Some("[1]".into()));
-    assert!(message.contains("caso juez 1"), "{message}");
+    assert!(message.contains("Caso juez 1"), "{message}");
     assert_eq!(error(&|_, j| j.cases.clear()), "judge: cases");
     assert_eq!(error(&|_, j| j.time_limit_ms = 20), "judge: timeLimitMs");
     assert_eq!(

@@ -37,10 +37,9 @@ impl EngineError {
 
     /// Lo que se enseña.
     pub fn message(&self, texts: Texts) -> String {
-        if self.is_about_data() {
-            return self.to_string();
-        }
         let cause = match self {
+            Self::Input(error) => return error.message(texts),
+            Self::Signature(error) => return error.message(texts),
             Self::Unreadable => texts.get("engine.unreadable").to_owned(),
             other => other.to_string(),
         };
@@ -69,7 +68,12 @@ mod tests {
             EngineError::Unreadable.message(texts),
             "Error interno: Resultado ilegible"
         );
-        let missing = EngineError::from(InputError::NoSignature);
-        assert_eq!(missing.message(texts), InputError::NoSignature.to_string());
+        for texts in [texts, Texts::new("en")] {
+            let missing = EngineError::from(InputError::NoSignature);
+            assert_eq!(
+                missing.message(texts),
+                InputError::NoSignature.message(texts)
+            );
+        }
     }
 }

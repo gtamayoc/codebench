@@ -13,7 +13,7 @@ use codebench_core::engine::{
 };
 use codebench_core::generator;
 use codebench_core::history;
-use codebench_core::i18n::Arg;
+use codebench_core::i18n::{Arg, Texts};
 use codebench_core::json::{self, Value};
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::problem_file::{self, FetchError, Imported, ReadError};
@@ -188,7 +188,8 @@ pub async fn import_problem(
             message(error)
         }
     })?;
-    let imported = problem_file::import(&text).map_err(message)?;
+    let imported =
+        problem_file::import(&text).map_err(|error| message(error.message(app.texts)))?;
     Ok(Some(received(&app, imported)))
 }
 
@@ -212,7 +213,7 @@ pub fn fetch_problem(app: State<App>, url: &str) -> Result<String, Problem> {
             FetchError::TooLarge => problem("leet.fetchTooLarge", ""),
             FetchError::Incompatible => problem("leet.fetchIncompatible", ""),
             FetchError::Code => problem("leet.fetchCode", ""),
-            FetchError::Invalid(detail) => problem("leet.fetchInvalid", detail),
+            FetchError::Invalid(error) => problem("leet.fetchInvalid", error.message(app.texts)),
         }),
     }
 }
@@ -257,17 +258,22 @@ pub fn read_clipboard() -> Option<String> {
 /// La firma escrita en la ficha, como JSON; `None` si no hay texto.
 #[tauri::command(async)]
 pub fn parse_signature(app: State<App>, text: &str) -> Result<Option<String>, Problem> {
-    signature_json(text, app.texts.get("leet.signature"))
+    signature_json(text, app.texts)
 }
 
-fn signature_json(text: &str, field: &str) -> Result<Option<String>, Problem> {
-    let signature = Signature::parse(text, field).map_err(message)?;
+fn signature_json(text: &str, texts: Texts) -> Result<Option<String>, Problem> {
+    let signature = Signature::parse(text, texts.get("leet.signature"))
+        .map_err(|error| message(error.message(texts)))?;
     Ok(signature.map(|s| json::write(&s.to_json())))
 }
 
 /// Los casos tipados cuyos datos no encajan con la firma: (id, por qué).
 #[tauri::command(async)]
-pub fn check_cases(session: &str) -> Result<Vec<(String, String)>, Problem> {
+pub fn check_cases(app: State<App>, session: &str) -> Result<Vec<(String, String)>, Problem> {
+    invalid_cases(session, app.texts)
+}
+
+fn invalid_cases(session: &str, texts: Texts) -> Result<Vec<(String, String)>, Problem> {
     let session = session_of(session)?;
     let invalid = |case: &TestCase| {
         let Some(signature) = &session.signature else {
@@ -276,7 +282,7 @@ pub fn check_cases(session: &str) -> Result<Vec<(String, String)>, Problem> {
         let expected = case.has_expected.then_some(case.expected.as_str());
         typed::validate(signature, &case.input, expected)
             .err()
-            .map(|error| error.to_string())
+            .map(|error| error.message(texts))
     };
     let typed_cases = session.cases.iter().filter(|case| case.data);
     Ok(typed_cases
@@ -668,7 +674,10 @@ mod tests {
     #[test]
     fn una_sesion_ilegible_da_un_error_con_clave_y_no_una_respuesta_vacia() {
         for text in ["{", "[]", r#"{"id": "x", "cases": 5}"#] {
-            let errors = [check_cases(text).err(), check_generator(text, None).err()];
+            let errors = [
+                invalid_cases(text, Texts::new("es")).err(),
+                check_generator(text, None).err(),
+            ];
             for error in errors {
                 let error = error.unwrap_or_else(|| panic!("{text}: sin error"));
                 assert_eq!(error.key, "error.message", "{text}");
@@ -679,16 +688,36 @@ mod tests {
 
     #[test]
     fn una_firma_no_valida_da_un_error_con_clave() {
-        let error = signature_json("nums", "Firma").expect_err("no es una firma");
+        let texts = Texts::new("es");
+        let error = signature_json("nums", texts).expect_err("no es una firma");
         assert_eq!(error.key, "error.message");
         assert!(!error.arg.is_empty());
-        assert_eq!(signature_json("  ", "Firma"), Ok(None));
+        assert_eq!(signature_json("  ", texts), Ok(None));
+    }
+
+    #[test]
+    fn los_datos_no_validos_se_explican_en_el_idioma_de_la_interfaz() {
+        let texts = Texts::new("en");
+        let error = signature_json("n: long\n-> int", texts).expect_err("no hay long");
+        assert_eq!(error.arg, "Unsupported type: long");
+
+        let mut session = Session::blank("x");
+        session.signature = Signature::parse("n: int\n-> int", "").expect("es una firma");
+        session.cases.push(TestCase {
+            id: "c1".to_owned(),
+            data: true,
+            has_expected: false,
+            ..TestCase::new("x", "n = true", "")
+        });
+        let invalid = invalid_cases(&text_of(&session), texts);
+        let why = ("c1".to_owned(), "n: Expected int".to_owned());
+        assert_eq!(invalid, Ok(vec![why]));
     }
 
     #[test]
     fn sin_firma_el_generador_dice_por_que_no_puede() {
         let session = text_of(&Session::blank("x"));
         assert_eq!(check_generator(&session, None), Ok(Some("gen.unsupported")));
-        assert_eq!(check_cases(&session), Ok(Vec::new()));
+        assert_eq!(invalid_cases(&session, Texts::new("es")), Ok(Vec::new()));
     }
 }

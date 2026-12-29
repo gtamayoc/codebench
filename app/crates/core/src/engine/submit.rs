@@ -111,7 +111,7 @@ impl Engine {
             Ok(kind) => kind,
             Err(error) => {
                 result.verdict = Verdict::InternalError;
-                result.message = error.to_string();
+                result.message = error.message(self.texts);
                 return result;
             }
         };

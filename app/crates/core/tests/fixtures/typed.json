@@ -155,7 +155,7 @@
       },
       "input": "nums = [1.5], target = 1",
       "arguments": null,
-      "error": "nums: Expected / esperado: int",
+      "error": "nums: Se esperaba int",
       "fields": [
         {
           "name": "nums",
@@ -183,7 +183,7 @@
       },
       "input": "nums = [2147483648], target = 1",
       "arguments": null,
-      "error": "nums: Expected / esperado: int",
+      "error": "nums: Se esperaba int",
       "fields": [
         {
           "name": "nums",
@@ -211,7 +211,7 @@
       },
       "input": "nums = [1], target = \"1\"",
       "arguments": null,
-      "error": "target: Expected / esperado: int",
+      "error": "target: Se esperaba int",
       "fields": [
         {
           "name": "nums",
@@ -239,7 +239,7 @@
       },
       "input": "nums = [1]",
       "arguments": null,
-      "error": "Missing / falta: target",
+      "error": "Falta el parámetro: target",
       "fields": [
         {
           "name": "nums",
@@ -263,7 +263,7 @@
       },
       "input": "nums = [1], otro = 2",
       "arguments": null,
-      "error": "Parameter / parámetro: otro",
+      "error": "Parámetro desconocido o repetido: otro",
       "fields": [
         {
           "name": "nums",
@@ -291,7 +291,7 @@
       },
       "input": "nums = [1], nums = [2], target = 1",
       "arguments": null,
-      "error": "Parameter / parámetro: nums",
+      "error": "Parámetro desconocido o repetido: nums",
       "fields": [
         {
           "name": "nums",
@@ -319,7 +319,7 @@
       },
       "input": "= 1",
       "arguments": null,
-      "error": "parameter = value / parámetro = valor",
+      "error": "Escribe cada dato como «parámetro = valor».",
       "fields": [],
       "inputOfFields": ""
     },
@@ -338,7 +338,7 @@
       },
       "input": "nums [1]",
       "arguments": null,
-      "error": "parameter = value / parámetro = valor",
+      "error": "Escribe cada dato como «parámetro = valor».",
       "fields": [],
       "inputOfFields": ""
     },
@@ -357,7 +357,7 @@
       },
       "input": "",
       "arguments": null,
-      "error": "Missing / falta: nums",
+      "error": "Falta el parámetro: nums",
       "fields": [],
       "inputOfFields": ""
     },
@@ -526,7 +526,7 @@
       },
       "input": "s = \"a\", flag = false, words = [], head = [null], root = []",
       "arguments": null,
-      "error": "head: Expected / esperado: int",
+      "error": "head: Se esperaba int",
       "fields": [
         {
           "name": "s",
@@ -572,7 +572,7 @@
       },
       "input": "s = \"a\", flag = false, words = [], head = [], root = [null,1]",
       "arguments": null,
-      "error": "root: Orphan node / nodo sin padre",
+      "error": "root: El árbol tiene un nodo sin padre.",
       "fields": [
         {
           "name": "s",
@@ -618,7 +618,7 @@
       },
       "input": "s = \"a\", flag = 1, words = [], head = [], root = []",
       "arguments": null,
-      "error": "flag: Expected / esperado: boolean",
+      "error": "flag: Se esperaba boolean",
       "fields": [
         {
           "name": "s",
@@ -795,7 +795,7 @@
         "returns": "void",
         "observedArgument": -1
       },
-      "error": "Select observed argument / seleccione argumento a comparar"
+      "error": "El método no devuelve nada: indica qué argumento se compara con «observe»."
     },
     {
       "signature": {
@@ -808,7 +808,7 @@
         "returns": "void",
         "observedArgument": 0
       },
-      "error": "Observed must be an array or node / observado debe ser arreglo o nodo: a"
+      "error": "Solo se puede observar un arreglo o un nodo: a"
     },
     {
       "signature": {
@@ -821,7 +821,7 @@
         "returns": "int",
         "observedArgument": 1
       },
-      "error": "Return / retorno"
+      "error": "Falta el tipo de retorno o no se admite."
     },
     {
       "signature": {
@@ -836,7 +836,7 @@
         "returns": "int",
         "observedArgument": -1
       },
-      "error": "Parameter / parámetro: a"
+      "error": "Nombre de parámetro no válido o repetido: a"
     },
     {
       "signature": {
@@ -849,7 +849,7 @@
         "returns": "int",
         "observedArgument": -1
       },
-      "error": "Parameter / parámetro: 1a"
+      "error": "Nombre de parámetro no válido o repetido: 1a"
     },
     {
       "signature": {
@@ -862,7 +862,7 @@
         "returns": "int",
         "observedArgument": -1
       },
-      "error": "Parameter / parámetro: ñ"
+      "error": "Nombre de parámetro no válido o repetido: ñ"
     },
     {
       "signature": {
@@ -875,7 +875,7 @@
         "returns": "int",
         "observedArgument": -1
       },
-      "error": "Type / tipo: long"
+      "error": "Tipo no admitido: long"
     },
     {
       "signature": {
@@ -888,7 +888,7 @@
         "returns": "int",
         "observedArgument": -1
       },
-      "error": "Type / tipo: void"
+      "error": "Tipo no admitido: void"
     },
     {
       "signature": {
@@ -899,7 +899,7 @@
         "returns": "int",
         "observedArgument": -1
       },
-      "error": "Parameters / parámetros"
+      "error": "Cada parámetro necesita un nombre y un tipo."
     }
   ],
   "json": [

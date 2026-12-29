@@ -6,6 +6,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::i18n::{Arg, Texts};
 use crate::json::{Object, Value};
 use crate::language::Language;
 
@@ -71,31 +72,47 @@ impl fmt::Display for ParamKind {
     }
 }
 
-/// Por qué no vale una firma. Los textos son los de `ProblemSignature.validate`.
+/// Por qué no vale una firma.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum SignatureError {
     /// No hay un tipo por cada nombre.
-    #[error("Parameters / parámetros")]
     Parameters,
     /// El nombre no es un identificador o está repetido.
-    #[error("Parameter / parámetro: {0}")]
     Name(String),
-    #[error("Type / tipo: {0}")]
+    /// Un tipo de parámetro que no se conoce.
     Type(String),
     /// El retorno no es un tipo conocido, o el argumento observado no existe.
-    #[error("Return / retorno")]
     Return,
     /// `void` sin argumento observado.
-    #[error("Select observed argument / seleccione argumento a comparar")]
     NothingToCompare,
-    #[error("Observed must be an array or node / observado debe ser arreglo o nodo: {0}")]
+    /// El argumento observado no puede cambiar durante la llamada.
     Immutable(String),
     /// Una línea de la ficha sin `:`. El texto lo pone quien la lee.
-    #[error("{0}")]
     Line(String),
     /// `observe` con un nombre que no es de la firma. El texto es ese nombre, como en Java.
-    #[error("{0}")]
     Observed(String),
+}
+
+impl SignatureError {
+    /// Lo que se enseña.
+    pub fn message(&self, texts: Texts) -> String {
+        match self {
+            Self::Parameters => texts.get("signature.parameters").to_owned(),
+            Self::Name(name) => texts.format("signature.name", &[Arg::Text(name)]),
+            Self::Type(kind) => texts.format("signature.type", &[Arg::Text(kind)]),
+            Self::Return => texts.get("signature.return").to_owned(),
+            Self::NothingToCompare => texts.get("signature.nothingToCompare").to_owned(),
+            Self::Immutable(name) => texts.format("signature.immutable", &[Arg::Text(name)]),
+            Self::Line(text) | Self::Observed(text) => text.clone(),
+        }
+    }
+}
+
+/// En español, como el registro.
+impl fmt::Display for SignatureError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message(Texts::new("es")))
+    }
 }
 
 /// Por qué no se puede leer un dato guardado. En un campo, el texto es su clave, como en Java.
@@ -386,9 +403,15 @@ mod tests {
     #[test]
     fn de_varios_errores_se_ensena_el_primero_como_en_java() {
         let error = |text: &str| Signature::parse(text, "").unwrap_err().to_string();
-        assert_eq!(error("1a: long\n-> int"), "Parameter / parámetro: 1a");
-        assert_eq!(error("a: long\n1b: int\n-> int"), "Type / tipo: long");
-        assert_eq!(error("a: int\n-> long\nobserve a"), "Return / retorno");
+        assert_eq!(
+            error("1a: long\n-> int"),
+            "Nombre de parámetro no válido o repetido: 1a"
+        );
+        assert_eq!(error("a: long\n1b: int\n-> int"), "Tipo no admitido: long");
+        assert_eq!(
+            error("a: int\n-> long\nobserve a"),
+            "Falta el tipo de retorno o no se admite."
+        );
     }
 
     #[test]

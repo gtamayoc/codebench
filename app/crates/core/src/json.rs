@@ -6,6 +6,8 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
+use crate::i18n::{Arg, Texts};
+
 /// Java desborda la pila con un anidamiento enorme; aquí se rechaza.
 const MAX_DEPTH: usize = 512;
 /// Claves a partir de las que un objeto se lee con índice: recorrerlas en cada inserción es cuadrático.
@@ -146,6 +148,42 @@ pub enum Syntax {
     InvalidEscape,
     #[error("escape unicode incompleto")]
     IncompleteUnicodeEscape,
+}
+
+impl Error {
+    /// Lo que se enseña. `Display` lleva su propio texto porque los de `app/i18n` también se leen con [`parse`].
+    pub fn message(&self, texts: Texts) -> String {
+        match self {
+            Self::Syntax { position, problem } => texts.format(
+                "json.syntax",
+                &[
+                    Arg::Text(&position.to_string()),
+                    Arg::Text(&problem.message(texts)),
+                ],
+            ),
+            Self::Number(text) => texts.format("json.number", &[Arg::Text(text)]),
+        }
+    }
+}
+
+impl Syntax {
+    fn message(self, texts: Texts) -> String {
+        let with = |key, c: char| texts.format(key, &[Arg::Text(c.encode_utf8(&mut [0; 4]))]);
+        let key = match self {
+            Self::ExpectedChar(c) => return with("json.expectedChar", c),
+            Self::ExpectedCommaOr(c) => return with("json.expectedCommaOr", c),
+            Self::ExpectedWord(word) => {
+                return texts.format("json.expectedWord", &[Arg::Text(word)]);
+            }
+            Self::UnexpectedEnd => "json.unexpectedEnd",
+            Self::TrailingText => "json.trailingText",
+            Self::TooDeep => "json.tooDeep",
+            Self::InvalidValue => "json.invalidValue",
+            Self::InvalidEscape => "json.invalidEscape",
+            Self::IncompleteUnicodeEscape => "json.incompleteUnicodeEscape",
+        };
+        texts.get(key).to_owned()
+    }
 }
 
 /// Lee un único valor JSON, con espacios alrededor si los hay.
@@ -596,6 +634,33 @@ mod tests {
         ] {
             assert_eq!(message(text), expected, "{text}");
         }
+    }
+
+    #[test]
+    fn cada_error_se_explica_en_el_idioma_de_la_interfaz() {
+        let (spanish, english) = (Texts::new("es"), Texts::new("en"));
+        let too_deep = "[".repeat(MAX_DEPTH + 1);
+        for (text, expected) in [
+            ("", "position 0: unexpected end"),
+            ("1 2", "position 2: unexpected text at the end"),
+            (&too_deep, "position 512: nested too deeply"),
+            ("{\"a\" 1}", "position 6: expected ':'"),
+            ("nulo", "position 0: expected null"),
+            ("[1 2]", "position 4: expected ',' or ']'"),
+            ("?", "position 0: invalid value"),
+            ("\"\\x\"", "position 3: invalid escape"),
+            ("\"\\u12", "position 3: incomplete unicode escape"),
+        ] {
+            let error = parse(text).unwrap_err();
+            assert_eq!(
+                error.message(english),
+                format!("Invalid JSON at {expected}")
+            );
+            assert_eq!(error.message(spanish), error.to_string(), "{text}");
+        }
+        let number = parse("1-2").unwrap_err();
+        assert_eq!(number.message(english), "Invalid number: 1-2");
+        assert_eq!(number.message(spanish), "Número no válido: 1-2");
     }
 
     #[test]
