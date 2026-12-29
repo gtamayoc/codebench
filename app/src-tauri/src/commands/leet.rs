@@ -231,7 +231,8 @@ pub fn leetcode_link(app: State<App>, url: &str) -> Result<Option<LeetCodeLink>,
     if !problem_file::is_leetcode(url.trim()) {
         return Ok(None);
     }
-    let origin = problem_file::canonical_leetcode(url.trim()).map_err(message)?;
+    let origin = problem_file::canonical_leetcode(url.trim())
+        .map_err(|error| problem(error.text_key(), ""))?;
     let slug = origin
         .trim_end_matches('/')
         .rsplit('/')

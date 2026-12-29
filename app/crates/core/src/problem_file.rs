@@ -1,6 +1,7 @@
 //! Fichas de ejercicio `.codebench.json` (versión 1): exportar, importar, descargar y normalizar enlaces.
 //! El trabajo personal (notas, versiones, casos propios) nunca sale de la sesión.
 
+use std::fmt;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
@@ -26,17 +27,18 @@ const MAX_DOWNLOAD: u64 = 4 * 1024 * 1024;
 /// escribirse dentro de otro JSON pueden ocupar el doble: tienen que poder volver a abrirse.
 const MAX_FILE: u64 = 128 * 1024 * 1024;
 
-/// Por qué no vale una ficha. Los textos son los de la app Java, salvo los de los casos juez, que ella no lee.
+/// Por qué no vale una ficha.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// No es una ficha, o es de una versión que no se conoce.
-    #[error("Unsupported format / formato incompatible")]
+    #[error("{}", Texts::new("es").get("leet.fileUnsupported"))]
     Unsupported,
     #[error(transparent)]
     Json(#[from] json::Error),
     #[error(transparent)]
     Data(#[from] DataError),
-    #[error("Title / título")]
+    /// Sin título.
+    #[error("{}", Texts::new("es").get("leet.fileNoTitle"))]
     Title,
     /// Los datos de un ejemplo.
     #[error(transparent)]
@@ -56,17 +58,21 @@ pub enum Error {
 }
 
 impl Error {
-    /// Lo que se enseña. Los datos tipados se explican en el idioma de la interfaz.
+    /// Lo que se enseña. De los casos juez mal escritos se dice la clave, igual en todos los idiomas.
     pub fn message(&self, texts: Texts) -> String {
         match self {
+            Self::Unsupported => texts.get("leet.fileUnsupported").to_owned(),
             Self::Json(error) => error.message(texts),
-            Self::Data(DataError::Signature(error)) => error.message(texts),
+            Self::Data(error) => error.message(texts),
+            Self::Title => texts.get("leet.fileNoTitle").to_owned(),
             Self::Example(error) => error.message(texts),
             Self::JudgeCase { number, problem } => texts.format(
                 "typed.judgeCase",
                 &[Arg::Int(*number as i64), Arg::Text(&problem.message(texts))],
             ),
-            _ => self.to_string(),
+            Self::JudgeTime | Self::NoJudgeCases | Self::JudgeLimits(_) | Self::Judge(_) => {
+                self.to_string()
+            }
         }
     }
 }
@@ -300,11 +306,26 @@ pub fn is_leetcode(url: &str) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LinkError {
     /// No es una dirección `https` de leetcode.com.
-    #[error("HTTPS LeetCode problem URL / enlace de problema")]
     NotLeetCode,
     /// Es de leetcode.com, pero no de un problema.
-    #[error("Problem URL / enlace de problema")]
     NotAProblem,
+}
+
+impl LinkError {
+    /// La clave del aviso en `app/i18n`.
+    pub fn text_key(self) -> &'static str {
+        match self {
+            Self::NotLeetCode => "leet.linkNotLeetCode",
+            Self::NotAProblem => "leet.linkNotAProblem",
+        }
+    }
+}
+
+/// En español, como el registro.
+impl fmt::Display for LinkError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(Texts::new("es").get(self.text_key()))
+    }
 }
 
 /// `https://leetcode.com/problems/<nombre>/`, sin nada detrás.

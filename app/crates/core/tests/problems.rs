@@ -9,6 +9,7 @@
 mod common;
 
 use codebench_core::engine::Language;
+use codebench_core::i18n::Texts;
 use codebench_core::json::{self, Value};
 use codebench_core::judge::{Judge, JudgeCase, Reference};
 use codebench_core::limits::detect;
@@ -59,6 +60,45 @@ fn los_enlaces_de_leetcode_se_normalizan_como_en_java() {
     }
     assert!(problem_file::is_leetcode("https://LeetCode.com/otra/cosa"));
     assert!(!problem_file::is_leetcode("https://leetcode.com.example/x"));
+}
+
+#[test]
+fn una_ficha_o_un_enlace_no_validos_se_explican_en_el_idioma_de_la_interfaz() {
+    let (spanish, english) = (Texts::new("es"), Texts::new("en"));
+    for (ficha, expected) in [
+        (
+            "[]",
+            "The file is not a CodeBench problem file, or it is from another version.",
+        ),
+        (
+            r#"{"formatVersion":1,"title":" "}"#,
+            "The title is missing.",
+        ),
+        (
+            r#"{"formatVersion":1,"title":"T","language":"RUBY"}"#,
+            "The language is unknown.",
+        ),
+    ] {
+        let error = problem_file::import(ficha).unwrap_err();
+        assert_eq!(error.message(english), expected);
+        assert_eq!(error.message(spanish), error.to_string());
+        assert_ne!(error.message(spanish), expected);
+    }
+    for (url, expected) in [
+        (
+            "http://leetcode.com/problems/two-sum/",
+            "Type the HTTPS link of a LeetCode problem.",
+        ),
+        (
+            "https://leetcode.com/explore/",
+            "The link is from LeetCode, but not from a problem.",
+        ),
+    ] {
+        let error = problem_file::canonical_leetcode(url).unwrap_err();
+        assert_eq!(english.get(error.text_key()), expected);
+        assert_eq!(spanish.get(error.text_key()), error.to_string());
+        assert_ne!(error.to_string(), expected);
+    }
 }
 
 #[test]

@@ -13,17 +13,17 @@
     {
       "input": "{\"formatVersion\":2,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
       "exported": null,
-      "error": "Unsupported format / formato incompatible"
+      "error": "El archivo no es una ficha de CodeBench, o es de otra versión."
     },
     {
       "input": "{\"formatVersion\":\"1\",\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
       "exported": null,
-      "error": "Unsupported format / formato incompatible"
+      "error": "El archivo no es una ficha de CodeBench, o es de otra versión."
     },
     {
       "input": "{\"formatVersion\":1,\"title\":\"  \",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
       "exported": null,
-      "error": "Title / título"
+      "error": "Falta el título."
     },
     {
       "input": "{\"formatVersion\":1,\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
@@ -33,7 +33,7 @@
     {
       "input": "{\"formatVersion\":1,\"title\":\"T\",\"language\":\"SCALA\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = 1\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",
       "exported": null,
-      "error": "Language / lenguaje"
+      "error": "El lenguaje es desconocido."
     },
     {
       "input": "{\"formatVersion\":1,\"title\":\"T\",\"method\":\"m\",\"signature\":{\"names\":[\"n\"],\"types\":[\"int\"],\"returns\":\"boolean\",\"observedArgument\":-1},\"notes\":\"privadas\",\"examples\":[{\"name\":\"e\",\"input\":\"n = x\",\"expected\":\"true\",\"data\":true,\"id\":\"i\"}]}",

@@ -123,10 +123,21 @@ pub enum DataError {
     /// Falta, o no es del tipo esperado.
     #[error("{0}")]
     Field(&'static str),
-    #[error("Language / lenguaje")]
+    #[error("{}", Texts::new("es").get("leet.fileLanguage"))]
     Language,
     #[error(transparent)]
     Signature(#[from] SignatureError),
+}
+
+impl DataError {
+    /// Lo que se enseña.
+    pub fn message(&self, texts: Texts) -> String {
+        match self {
+            Self::Language => texts.get("leet.fileLanguage").to_owned(),
+            Self::Signature(error) => error.message(texts),
+            Self::NotAnObject | Self::Field(_) => self.to_string(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

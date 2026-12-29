@@ -6,7 +6,6 @@ Lo que sigue abierto de los planes de 2026, comprobado en el código el 29-12-20
 
 | Qué | Origen |
 | --- | --- |
-| Cinco avisos de `app/crates/core` siguen fijos y en dos idiomas a la vez: ficha sin título, de otra versión o con un lenguaje desconocido, y enlace de LeetCode que no es de un problema (`problem_file.rs` y `problem.rs`). Deberían salir de `app/i18n/`. | Textos de los datos tipados |
 | Hay comentarios del código que citan archivos de la app Java (`Theme.java`, `Harness.java`, `Markdown.java`…). Solo existen en `java-final`. | Retirada de la app Java |
 
 ## Sin comprobar
