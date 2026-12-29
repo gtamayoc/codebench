@@ -14,22 +14,22 @@ El generador original y la app Java están en la etiqueta `java-final`.
 
 ## Contenido
 
-| Archivo | Qué fija | Historia |
-| --- | --- | --- |
-| `data/` | Sesiones, `state.json`, `config.json`, `onlicode-state.json` y la ficha exportada `problem.codebench.json` | US-004, US-005, US-006 |
-| `compatibility.json` | Entradas antiguas o dañadas y lo que Java reescribe | US-004, US-005 |
-| `onlicode.json` | Claves de proyecto y los 50 paneles que se recuerdan | US-005 |
-| `history.json` | Esquema, modo WAL y filas de `history.db` | US-005 |
-| `problems.json` | Importar fichas y normalizar enlaces de LeetCode | US-006 |
-| `harness.json` | Harness Java y Kotlin, imports, nodos y archivos `case-N.json` | US-009, US-010 |
-| `diagnostics.json` | Errores del compilador por línea | US-009 |
-| `typed.json` | Datos tipados, comparación de resultados, firmas y JSON | US-006, US-010 |
-| `random.json`, `generator.json` | `java.util.Random` y el generador de casos | US-011 |
-| `stats.json` | Estadísticas, redondeo y veredictos | US-011 |
-| `markdown.json` | HTML, casillas y contadores de notas | US-018 |
-| `note-editing.json` | Formato de cada fragmento de una nota y lo que escribe cada botón. Solo lo lee la interfaz (`ui/src/lib/notes/notes.test.ts`) | US-018 |
-| `help.json` | Texto de las páginas, búsqueda y plegado de acentos. Solo lo lee la interfaz (`ui/src/lib/help.test.ts`) | US-024 |
-| `format.json` | `Texts.format` con sus argumentos | US-014 |
+| Archivo | Qué fija |
+| --- | --- |
+| `data/` | Sesiones, `state.json`, `config.json`, `onlicode-state.json` y la ficha exportada `problem.codebench.json` |
+| `compatibility.json` | Entradas antiguas o dañadas y lo que Java reescribe |
+| `onlicode.json` | Claves de proyecto y los 50 paneles que se recuerdan |
+| `history.json` | Esquema, modo WAL y filas de `history.db` |
+| `problems.json` | Importar fichas y normalizar enlaces de LeetCode |
+| `harness.json` | Harness Java y Kotlin, imports, nodos y archivos `case-N.json` |
+| `diagnostics.json` | Errores del compilador por línea |
+| `typed.json` | Datos tipados, comparación de resultados, firmas y JSON |
+| `random.json`, `generator.json` | `java.util.Random` y el generador de casos |
+| `stats.json` | Estadísticas, redondeo y veredictos |
+| `markdown.json` | HTML, casillas y contadores de notas |
+| `note-editing.json` | Formato de cada fragmento de una nota y lo que escribe cada botón. Solo lo lee la interfaz (`ui/src/lib/notes/notes.test.ts`) |
+| `help.json` | Texto de las páginas, búsqueda y plegado de acentos. Solo lo lee la interfaz (`ui/src/lib/help.test.ts`) |
+| `format.json` | `Texts.format` con sus argumentos |
 
 ## Comportamientos de Java que se conservan
 

@@ -14,7 +14,7 @@ use state::App;
 use tauri::WebviewWindowBuilder;
 
 /// Sin GPU la memoria con Leet abierto baja de 125 a 75 MB y teclear tarda lo mismo
-/// (`tasks/rust-linea-base.md`). Lo de `--disable-features` es lo que wry pasa por su cuenta
+/// (`docs/decisiones-stack.md`). Lo de `--disable-features` es lo que wry pasa por su cuenta
 /// y se pierde al dar argumentos propios.
 const BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu";

@@ -5,7 +5,7 @@ bin/
 # Ejecutable portable generado (CodeBench.bat export) y salidas de empaquetado
 export/
 dist/
-# Copia del .exe de Rust que abre CodeBench.bat
+# Copia del .exe que abre CodeBench.bat
 /CodeBench.exe
 # Claves y certificados de firma: nunca se suben al repositorio
 *.pfx
@@ -25,14 +25,14 @@ target/
 **/*.rs.bk
 rustc-ice-*.txt
 
-# Ejecuciones temporales de la aplicación (sección 6 del PRD)
+# Ejecuciones temporales de la aplicación
 tmp/
 runs/
 
-# Logs locales (sección 9 del PRD)
+# Logs locales
 logs/
 
-# Datos locales del usuario (sección 7 del PRD)
+# Datos locales del usuario
 workspace/
 
 # IDEs

@@ -148,7 +148,7 @@ impl OnliCodeState {
     }
 
     /// Lee campo a campo. Un tipo inesperado en `activeFile` corta la lectura; en `lastProjectPath` y en los recientes
-    /// solo se omite ese dato y se registra (DOM-02). La paridad con la app Java en este caso no está verificada.
+    /// solo se omite ese dato y se registra.
     fn apply(&mut self, map: &Object) -> Result<(), String> {
         let text = |map: &Object, key: &str| match map.get(key) {
             Some(value) => value
