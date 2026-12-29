@@ -9,11 +9,16 @@ original no se toca): comprueba que se abre y que se conserva todo lo que tenía
 
 .PARAMETER Workspace
 Carpeta workspace con datos anteriores.
+
+.PARAMETER SameDesktop
+Abre la aplicación en el escritorio actual, a la vista. Es para GitHub: allí todo corre como administrador, y con esos
+permisos WebView2 no funciona en un escritorio aparte (0x80070578, «Invalid window handle»; WebView2Feedback 2005).
 #>
 param(
     [string]$Rust = '',
     [string]$Workspace = '',
-    [string]$OutDir = ''
+    [string]$OutDir = '',
+    [switch]$SameDesktop
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,7 +43,7 @@ function New-AppFolder([string]$Name) {
 $failed = 0
 function Invoke-Stage([string]$Stage, [string]$Folder, [string]$From = $Folder) {
     Write-Host "--- $Stage"
-    $launch = New-Object Launch (Join-Path $Folder (Split-Path -Leaf $Rust)), $From
+    $launch = New-Object Launch (Join-Path $Folder (Split-Path -Leaf $Rust)), $From, (-not $SameDesktop)
     try {
         & node (Join-Path $PSScriptRoot 'e2e.mjs') 9334 $Stage $Folder
         if ($LASTEXITCODE -ne 0) {
@@ -96,7 +101,7 @@ try {
     Write-Host '--- sin WebView2'
     $env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = New-Item -ItemType Directory -Force (Join-Path $run 'sin-runtime')
     $folder = New-AppFolder 'sin-webview2'
-    $launch = New-Object Launch (Join-Path $folder (Split-Path -Leaf $Rust))
+    $launch = New-Object Launch (Join-Path $folder (Split-Path -Leaf $Rust)), $folder, (-not $SameDesktop)
     try {
         $wait = [Diagnostics.Stopwatch]::StartNew()
         do { Start-Sleep -Milliseconds 200; $windows = $launch.Describe() } while (-not $windows -and $wait.ElapsedMilliseconds -lt 10000)

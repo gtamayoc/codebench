@@ -4,6 +4,8 @@ Qué tiene que cumplir `CodeBench.exe` antes de entregarlo y cómo se comprueba.
 
 `app\tools\e2e.ps1` copia el `.exe` solo a una carpeta vacía, lo abre en un escritorio de Windows aparte y maneja la página por el puerto de depuración de WebView2. No usa el ratón ni el teclado de quien lo lanza. Termina con error si falla algún paso.
 
+En una terminal de administrador, WebView2 no funciona en un escritorio aparte: usa una normal, o `-SameDesktop` para abrir la aplicación a la vista. Es lo que hace GitHub.
+
 ```powershell
 cd app
 npm run build:exe

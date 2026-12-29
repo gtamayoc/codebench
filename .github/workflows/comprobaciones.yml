@@ -52,6 +52,8 @@ jobs:
           java-version: |
             17
             11
+          # Guarda los JAR de Kotlin entre ejecuciones, para no descargarlos cada vez.
+          cache: maven
       - name: Versión de Rust de rust-toolchain.toml
         run: rustup toolchain install --no-self-update
       - name: JAR de Kotlin para las pruebas
@@ -80,6 +82,8 @@ jobs:
           java-version: |
             17
             11
+          # Guarda los JAR de Kotlin entre ejecuciones, para no descargarlos cada vez.
+          cache: maven
       - name: Versión de Rust de rust-toolchain.toml
         run: rustup toolchain install --no-self-update
       - name: JAR de Kotlin para la aceptación
@@ -91,9 +95,12 @@ jobs:
       - run: npm run build:exe
       - name: Aceptación sobre el .exe
         # Sin el kotlinc del equipo de GitHub: e2e.ps1 usa entonces los JAR de lib\, la versión que fija el proyecto.
+        # Desde WebView2 150, una aplicación abierta como administrador solo admite el puerto de depuración desde HKLM.
         run: |
+          $directiva = New-Item -Force 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          $directiva | Set-ItemProperty -Name CodeBench.exe -Value '--remote-debugging-port=9334'
           $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'kotlinc.bat')) }) -join ';'
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1 | Tee-Object -Variable salida
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1 -SameDesktop | Tee-Object -Variable salida
           $codigo = $LASTEXITCODE
           # Lo que falló, en el resumen de la ejecución: el registro completo solo se ve con una cuenta de GitHub.
           if ($codigo) { '::error title=Aceptación::' + (($salida -match '^(---|FALLA|Registro|WebView2)') -join '%0A') }

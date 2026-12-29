@@ -1,4 +1,5 @@
 // Lanza un programa en un escritorio de Windows aparte, dentro de un Job Object (lo usan measure.ps1 y e2e.ps1).
+// e2e.ps1 -SameDesktop lo abre en el escritorio actual.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -42,6 +43,8 @@ public sealed class Launch : IDisposable {
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr CreateDesktop(string name, string device, IntPtr devmode, int flags, uint access, IntPtr sa);
     [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("user32.dll")] static extern IntPtr GetThreadDesktop(uint thread);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool EnumDesktopWindows(IntPtr desktop, EnumProc proc, IntPtr l);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
@@ -69,6 +72,7 @@ public sealed class Launch : IDisposable {
     const int MaxProcesses = 512;
 
     readonly IntPtr desktop, job;
+    readonly bool ownDesktop;
     readonly Stopwatch clock;
     public readonly long StartedEpochMs;
 
@@ -79,9 +83,15 @@ public sealed class Launch : IDisposable {
     public Launch(string exe) : this(exe, System.IO.Path.GetDirectoryName(exe)) {
     }
 
-    public Launch(string exe, string folder) {
-        string name = "codebench-" + Guid.NewGuid().ToString("N");
-        desktop = CreateDesktop(name, null, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+    public Launch(string exe, string folder) : this(exe, folder, true) {
+    }
+
+    public Launch(string exe, string folder, bool ownDesktop) {
+        this.ownDesktop = ownDesktop;
+        string name = ownDesktop ? "codebench-" + Guid.NewGuid().ToString("N") : null;
+        desktop = ownDesktop
+                ? CreateDesktop(name, null, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero)
+                : GetThreadDesktop(GetCurrentThreadId());
         if (desktop == IntPtr.Zero) throw Fail("CreateDesktop");
         job = CreateJobObject(IntPtr.Zero, null);
         if (job == IntPtr.Zero) throw Fail("CreateJobObject");
@@ -173,6 +183,6 @@ public sealed class Launch : IDisposable {
         var wait = Stopwatch.StartNew();
         while (Pids().Length > 0 && wait.ElapsedMilliseconds < 15000) Thread.Sleep(20);
         CloseHandle(job);
-        CloseDesktop(desktop);
+        if (ownDesktop) CloseDesktop(desktop);
     }
 }
