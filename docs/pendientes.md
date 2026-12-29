@@ -18,7 +18,7 @@ Lo que sigue abierto de los planes de 2026, comprobado en el código el 29-12-20
 | Un enlace simbólico a un archivo de fuera del proyecto. La prueba existe, pero está ignorada: crear el enlace necesita un permiso de Windows. Con carpetas enlazadas sí está probado. | `prd-rust-opt-proyecto-onlicode.md` |
 | Un fallo en el hilo de la ventana (`window_layout` y el arranque). | `RUST_AUDIT_REPORT.md`, 7.5 |
 | Kotlin con una distribución de `kotlinc` instalada, con JDK 21 a 23 como compilador y con JDK 8 como ejecutor. | `prd-migracion-kotlin-jdk17.md` |
-| Los flujos de `.github/workflows/` en GitHub. Sus pasos se probaron en un equipo local; falta ver la primera ejecución, sobre todo la aceptación, que abre el `.exe`. | Integración continua |
+| La aceptación en GitHub. En la primera ejecución (29-12-2026) pasaron la interfaz y las pruebas de Rust, pero la aceptación falló: parece que la página del `.exe` no llega a abrirse allí. Hasta que pase no hay paquete para descargar. En un equipo local pasa. | Integración continua |
 | La lista «Lo que hay que mirar a mano» de [ACEPTACION.md](ACEPTACION.md). | `prd-rust-migration.md` |
 
 ## Por decidir

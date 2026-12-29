@@ -41,7 +41,12 @@ function Invoke-Stage([string]$Stage, [string]$Folder, [string]$From = $Folder) 
     $launch = New-Object Launch (Join-Path $Folder (Split-Path -Leaf $Rust)), $From
     try {
         & node (Join-Path $PSScriptRoot 'e2e.mjs') 9334 $Stage $Folder
-        if ($LASTEXITCODE -ne 0) { $script:failed++ }
+        if ($LASTEXITCODE -ne 0) {
+            $script:failed++
+            Write-Host "FALLA la etapa $Stage. Ventanas: $($launch.Describe())"
+            Get-Content (Join-Path $Folder 'logs\codebench.log') -Tail 5 -Encoding UTF8 -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "Registro: $_" }
+        }
         $wait = [Diagnostics.Stopwatch]::StartNew()
         while ($launch.Pids().Length -gt 0 -and $wait.ElapsedMilliseconds -lt 15000) { Start-Sleep -Milliseconds 100 }
         if ($launch.Pids().Length -gt 0) { Write-Host 'FALLA la aplicación no se cerró'; $script:failed++ }
@@ -61,6 +66,10 @@ if ($ownKotlin) {
     $env:KOTLIN_HOME = Split-Path -Parent $jars.FullName
 }
 
+$runtime = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+$version = "HKLM:\SOFTWARE\WOW6432Node\$runtime", "HKCU:\Software\$runtime" |
+    ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Select-Object -First 1
+Write-Host "WebView2: $version"
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'
 try {
     $leet = New-AppFolder 'leet'

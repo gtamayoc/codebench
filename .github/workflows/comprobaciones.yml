@@ -93,7 +93,21 @@ jobs:
         # Sin el kotlinc del equipo de GitHub: e2e.ps1 usa entonces los JAR de lib\, la versión que fija el proyecto.
         run: |
           $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'kotlinc.bat')) }) -join ';'
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1 | Tee-Object -Variable salida
+          $codigo = $LASTEXITCODE
+          # Lo que falló, en el resumen de la ejecución: el registro completo solo se ve con una cuenta de GitHub.
+          if ($codigo) { '::error title=Aceptación::' + (($salida -match '^(---|FALLA|Registro|WebView2)') -join '%0A') }
+          exit $codigo
+      - name: Capturas y registros si la aceptación falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aceptacion-fallida
+          path: |
+            app/target/e2e/**/falla-*.png
+            app/target/e2e/**/logs/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Reunir el paquete
         run: Copy-Item target\release\CodeBench.exe, ..\LICENSE paquete
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
