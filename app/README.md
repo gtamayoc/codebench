@@ -11,7 +11,7 @@ La aplicación, en Rust, Tauri 2 y Svelte 5. Sustituye a una versión anterior e
 | `src-tauri` | Ventana y puente con la interfaz |
 | `ui` | Interfaz Svelte 5 + TypeScript |
 | `i18n` | Textos en español e inglés |
-| `tools` | Medición de tamaño, arranque y memoria (`measure.ps1`), aceptación sobre el `.exe` (`e2e.ps1`), capturas de la interfaz (`capture.mjs`) y licencias de las dependencias (`licenses.mjs`) |
+| `tools` | Medición de tamaño, arranque y memoria (`measure.ps1`), aceptación sobre el `.exe` (`e2e.ps1`), capturas de la interfaz (`capture.mjs`), licencias de las dependencias (`licenses.mjs`) y prueba del instalador (`installer-test.ps1`) |
 
 ## Requisitos para compilar
 
@@ -40,6 +40,18 @@ npm run build
 npm run build:exe   # target\release\CodeBench.exe
 ```
 
+El instalador se hace después, con ese mismo `.exe`. La primera vez Tauri descarga NSIS:
+
+```powershell
+node tools\licenses.mjs paquete\licencias
+Copy-Item ..\LICENSE paquete
+npm run build:installer   # target\release\bundle\nsis\CodeBench_<versión>_x64-setup.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\installer-test.ps1
+```
+
+`installer-test.ps1` instala, actualiza y desinstala en una carpeta aparte, sin accesos directos, y no deja nada
+instalado. La configuración está en `src-tauri/tauri.installer.conf.json`.
+
 `tools\e2e.ps1` copia el `.exe` solo a una carpeta vacía y recorre la aceptación en un escritorio de Windows aparte, por
 el puerto de depuración de WebView2 (necesita JDK, Python y Node). Con `-Workspace <carpeta>` abre además una copia
 de unos datos anteriores y comprueba que no pierden nada. [`docs/ACEPTACION.md`](../docs/ACEPTACION.md) dice qué cubre.
@@ -52,12 +64,14 @@ Las cifras con las que comparar están en [`docs/decisiones-stack.md`](../docs/d
 
 ## Publicar una versión
 
-`.github/workflows/comprobaciones.yml` pasa las comprobaciones, compila el `.exe`, recorre la aceptación y deja el
-paquete en la ejecución. `publicar.yml` hace lo mismo con una etiqueta y, si todo va bien, lo publica en Releases.
+`.github/workflows/comprobaciones.yml` pasa las comprobaciones, compila el `.exe`, recorre la aceptación, prueba el
+instalador y deja los dos en la ejecución. `publicar.yml` hace lo mismo con una etiqueta y, si todo va bien, publica en
+Releases el instalador, el portable y un `.zip`.
 
-1. Sube la versión en `src-tauri/tauri.conf.json`, `Cargo.toml` y `package.json`, y llévala a `main`.
+1. Sube la versión en `src-tauri/tauri.conf.json` y `Cargo.toml`, y con `npm version <versión> --no-git-tag-version`.
+   Actualiza `Cargo.lock` con `cargo update --workspace --offline` y llévalo todo a `main`.
 2. Descarga el paquete de esa ejecución y prueba lo que [`docs/ACEPTACION.md`](../docs/ACEPTACION.md) pide mirar a mano.
-3. Sube la etiqueta: `git tag v0.1.0` y `git push origin v0.1.0`. Tiene que coincidir con la de `tauri.conf.json`.
+3. Sube la etiqueta: `git tag v0.1.1` y `git push origin v0.1.1`. Tiene que coincidir con la de `tauri.conf.json`.
 
 Al cambiar una comprobación, cámbiala también en `comprobaciones.yml`.
 

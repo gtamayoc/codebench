@@ -77,5 +77,6 @@ Cada comando tiene su permiso en `app/src-tauri/capabilities/default.json`. La �
 - **JDK:** el 11 como predeterminado y el 17 para el compilador de Kotlin. Así se prueba el mínimo que admite la aplicación.
 - **Kotlin:** la aceptación quita del `PATH` el `kotlinc` de GitHub y usa los JAR de `tools/dependencies/pom.xml`, para no depender de la versión que traiga el equipo.
 - **Seguridad:** solo acciones oficiales de GitHub, fijadas por su commit; Dependabot propone las nuevas. El permiso es de lectura, salvo en el trabajo que publica la versión.
+- **Instalador (29-12-2026):** NSIS, el de Tauri, por usuario y sin permisos de administrador. Los datos quedan junto al `.exe`, igual que en el portable, y desinstalar los conserva. La casilla de Tauri para eliminar los datos borraba otras carpetas; `installer.nsh` la corrige.
 - **Sin caché de compilación:** cada paquete se compila desde cero.
 - **Permiso para cambiarlos:** por HTTPS, GitHub solo acepta cambios en `.github/workflows/` con una credencial que tenga el permiso `workflow`. También se pueden editar en su página web.

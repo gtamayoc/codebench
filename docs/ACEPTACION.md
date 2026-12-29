@@ -38,6 +38,7 @@ Con `-Workspace <carpeta>` abre además una copia de unos datos anteriores y com
 El recorrido no lo cubre. Conviene probarlo antes de una entrega con cambios de interfaz:
 
 - Doble clic en `CodeBench.bat` y en el `.exe`.
+- El instalador con sus ventanas: idioma, acceso directo del menú Inicio y del escritorio, y desinstalar desde Aplicaciones. Lo demás lo prueba `app\tools\installer-test.ps1`.
 - Selectores nativos de carpeta y de archivo.
 - Arrastre de divisores y cambio de tamaño de la ventana con el ratón.
 - Navegación con Tab y foco visible.

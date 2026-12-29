@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "gtamayoc",
+    "copyright": "Copyright (c) 2026 gtamayoc",
+    "homepage": "https://github.com/gtamayoc/codebench",
+    "resources": {
+      "../paquete/LICENSE": "LICENSE",
+      "../paquete/licencias/": "licencias/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Spanish"],
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "installer.nsh"
+      }
+    }
+  }
+}

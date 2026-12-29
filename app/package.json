@@ -9,7 +9,8 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
-    "build:exe": "tauri build --no-bundle"
+    "build:exe": "tauri build --no-bundle",
+    "build:installer": "tauri bundle --bundles nsis --no-binary-patching --config src-tauri/tauri.installer.conf.json"
   },
   "devDependencies": {
     "@sveltejs/ts-content-mapper": "0.2.2",
