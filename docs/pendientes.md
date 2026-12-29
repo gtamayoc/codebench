@@ -6,7 +6,6 @@ Lo que sigue abierto de los planes de 2026, comprobado en el código el 29-12-20
 
 | Qué | Origen |
 | --- | --- |
-| `tools\restore-lib.ps1` borra los JAR de `lib/` antes de mover los nuevos: si falla al mover, `lib/` queda vacía o a medias. Se arregla volviendo a ejecutarlo. | Revisión de los cambios, 29-12-2026 |
 | Los errores de datos tipados están fijos y en dos idiomas a la vez («Complete signature / complete la firma»), en `app/crates/core/src/typed.rs`. Deberían salir de `app/i18n/`. | `prd-modo-leet.md`, `PRD_RUST_BEST_PRACTICES.md` |
 | Si el archivo de envíos de un problema está dañado, los envíos siguientes dan veredicto pero no se guardan. El archivo se conserva. | `prd-rust-opt-juez.md` |
 | «Generar casos propios…» se puede pulsar aunque la firma no lo admita, y entonces avisa. Debería estar desactivado, con el motivo. | `prd-modo-leet.md`, US-013 |
