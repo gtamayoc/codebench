@@ -14,7 +14,7 @@ Aplicación de Windows en Rust, Tauri 2 y Svelte 5. El código está en `app/`; 
 
 - Antes de un commit, desde `app/`: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm run check`, `npm test` y `npm run build`.
 - Antes de entregar el `.exe`: `npm run build:exe` y `tools\e2e.ps1` (recorrido de aceptación en un escritorio aparte, sin usar el ratón ni el teclado).
-- `.github/workflows/comprobaciones.yml` repite todo esto en GitHub: si cambia una comprobación, cambia en los dos sitios. Las acciones van fijadas por su commit.
+- `.github/workflows/comprobaciones.yml` repite todo esto en GitHub y prueba el instalador: si cambia una comprobación, cambia en los dos sitios. Las acciones van fijadas por su commit.
 
 ## Reglas del código
 

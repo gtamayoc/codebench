@@ -117,9 +117,19 @@ jobs:
           retention-days: 7
       - name: Reunir el paquete
         run: Copy-Item target\release\CodeBench.exe, ..\LICENSE paquete
+      # Lleva el mismo .exe que pasó la aceptación: empaqueta, no compila.
+      - run: npm run build:installer
+      - name: Prueba del instalador
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\installer-test.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CodeBench-windows-x64
           path: app/paquete
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CodeBench-instalador
+          path: app/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 30

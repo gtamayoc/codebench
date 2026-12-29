@@ -40,12 +40,26 @@ CodeBench es una aplicación de escritorio para practicar algoritmos, resolver p
 2. Abre `CodeBench.bat` y elige **Leet** u **OnliCode**. La primera vez compila la aplicación, que además necesita lo indicado en [app/README.md](app/README.md).
 3. Pulsa **F1** para consultar la ayuda de la aplicación. Para ejecutar Python en OnliCode, instala Python 3.
 
+## Descargar
+
+Cada versión de [Releases](https://github.com/gtamayoc/codebench/releases) trae lo mismo de tres formas:
+
+| Archivo | Para qué |
+| --- | --- |
+| `CodeBench-<versión>-setup.exe` | **Instalador.** Añade CodeBench al menú Inicio y a Aplicaciones, solo para tu usuario y sin permisos de administrador. |
+| `CodeBench-<versión>-portable.exe` | **Portable.** Un solo archivo: se copia y se abre. |
+| `CodeBench-<versión>-windows-x64.zip` | El portable con las licencias de sus componentes. |
+
+El instalador pone la aplicación en `%LOCALAPPDATA%\CodeBench`, con tus datos (`workspace\`) al lado. Al actualizar o desinstalar se conservan; para borrarlos, marca la casilla de eliminar los datos al desinstalar.
+
+Ninguno tiene firma digital, y Windows puede mostrar un aviso de SmartScreen.
+
 ## Ejecutable portable
 
-- **Descargarlo.** Las versiones publicadas están en [Releases](https://github.com/gtamayoc/codebench/releases), en un `.zip` con `CodeBench.exe`, su licencia y las de sus componentes. El de cada cambio de `main` se descarga desde su ejecución en [Actions](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml), en «Artifacts», durante 30 días y con una cuenta de GitHub.
+- **Descargarlo.** Está en [Releases](#descargar). El de cada cambio de `main` se descarga desde su ejecución en [Actions](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml), en «Artifacts», durante 30 días y con una cuenta de GitHub.
 - **Generarlo.** `.\CodeBench.bat export` lo deja en `export\CodeBench.exe`.
 
-Es un solo archivo de pocos megabytes que se copia a cualquier carpeta y se abre, sin instalar nada. Sus datos (`workspace/`) quedan junto a él, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Necesita WebView2 (incluido en Windows actualizado) y, para compilar tus soluciones, un JDK. No tiene firma digital y Windows puede mostrar un aviso de SmartScreen.
+Es un solo archivo de pocos megabytes que se copia a cualquier carpeta y se abre, sin instalar nada. Sus datos (`workspace/`) quedan junto a él, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Necesita WebView2 (incluido en Windows actualizado) y, para compilar tus soluciones, un JDK.
 
 `CodeBench.bat` solo recompila si cambió el código. Los requisitos de compilación están en [app/README.md](app/README.md).
 
@@ -96,7 +110,7 @@ Kotlin 2.5 necesita un JDK 17 o posterior para ejecutar su compilador. Por qué,
 
 ### ¿Necesito instalar CodeBench?
 
-No. El ejecutable es portable. Solo necesitas un JDK 11 o posterior para compilar tus soluciones de Java (para Kotlin, `kotlinc` y un JDK 17 o posterior), y WebView2, que viene con Windows 10 y 11 actualizados.
+No. Hay un [instalador](#descargar), pero el portable funciona igual sin instalar nada. Solo necesitas un JDK 11 o posterior para compilar tus soluciones de Java (para Kotlin, `kotlinc` y un JDK 17 o posterior), y WebView2, que viene con Windows 10 y 11 actualizados.
 
 ### ¿Funciona sin Internet?
 
@@ -133,4 +147,4 @@ CodeBench Desktop se distribuye bajo la [licencia MIT](LICENSE). Puedes usarlo, 
 Componentes de terceros:
 
 - Las fuentes **CodeBench Sans** de `assets/fonts/` se distribuyen bajo la [SIL Open Font License 1.1](assets/fonts/OFL.txt).
-- Las dependencias (por ejemplo Tauri, SQLite, CodeMirror o Svelte) mantienen sus propias licencias, en su mayoría permisivas. Los paquetes publicados las llevan en `licencias/`. Si redistribuyes un ejecutable que hayas compilado tú, genéralas desde `app/` con `node tools\licenses.mjs <carpeta>` y entrégalas con él.
+- Las dependencias (por ejemplo Tauri, SQLite, CodeMirror o Svelte) mantienen sus propias licencias, en su mayoría permisivas. El instalador y el `.zip` las llevan en `licencias/`. Si redistribuyes un ejecutable que hayas compilado tú, genéralas desde `app/` con `node tools\licenses.mjs <carpeta>` y entrégalas con él.

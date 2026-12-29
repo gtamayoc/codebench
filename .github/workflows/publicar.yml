@@ -1,4 +1,4 @@
-# Al subir una etiqueta v<versión>, pasa las comprobaciones y publica en Releases el paquete que las superó.
+# Al subir una etiqueta v<versión>, pasa las comprobaciones y publica en Releases el instalador, el portable y el .zip.
 name: Publicar versión
 
 on:
@@ -41,11 +41,22 @@ jobs:
         with:
           name: CodeBench-windows-x64
           path: CodeBench
-      - name: Crear la versión con su paquete
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: CodeBench-instalador
+          path: instalador
+      - name: Crear la versión con sus descargas
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          paquete="CodeBench-${GITHUB_REF_NAME#v}-windows-x64.zip"
-          zip -r "$paquete" CodeBench
-          gh release create "$GITHUB_REF_NAME" "$paquete" --repo "$GITHUB_REPOSITORY" \
-            --title "CodeBench ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+          nombre="CodeBench-${GITHUB_REF_NAME#v}"
+          zip -r "$nombre-windows-x64.zip" CodeBench
+          cp CodeBench/CodeBench.exe "$nombre-portable.exe"
+          mv instalador/*-setup.exe "$nombre-setup.exe"
+          notas="| Descarga | Para qué / What for |
+          | --- | --- |
+          | \`$nombre-setup.exe\` | Instalador: menú Inicio y desinstalación, sin permisos de administrador / Installer, no admin rights needed |
+          | \`$nombre-portable.exe\` | Portable: se copia y se abre / Portable, just copy and open |
+          | \`$nombre-windows-x64.zip\` | El portable con las licencias de sus componentes / The portable with third-party licenses |"
+          gh release create "$GITHUB_REF_NAME" "$nombre-setup.exe" "$nombre-portable.exe" "$nombre-windows-x64.zip" \
+            --repo "$GITHUB_REPOSITORY" --title "CodeBench ${GITHUB_REF_NAME#v}" --notes "$notas" --generate-notes --verify-tag
