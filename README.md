@@ -89,6 +89,7 @@ Kotlin 2.5 necesita un JDK 17 o posterior para ejecutar su compilador. Por qué,
 - [Criterios de aceptación](docs/ACEPTACION.md)
 - [Decisiones técnicas](docs/decisiones-stack.md)
 - [Sistema de diseño](docs/sistema-de-diseno.md)
+- [Pendientes](docs/pendientes.md)
 
 ## Preguntas frecuentes
 
