@@ -62,11 +62,8 @@ pub fn boot(app: State<App>) -> Boot {
 
 #[tauri::command(async)]
 pub fn set_last_mode(app: State<App>, mode: &str) {
-    let mut onli = lock(&app.onli);
-    onli.set_last_mode(mode);
-    if let Err(error) = onli.save() {
-        app.log.error("No se pudo guardar el último modo", error);
-    }
+    lock(&app.onli).set_last_mode(mode);
+    app.save_onli();
 }
 
 /// Los ajustes en vigor, por si algo los cambió fuera del diálogo.
@@ -86,12 +83,11 @@ pub fn save_settings(app: State<App>, settings: SettingsDto) -> Result<(), Probl
     for folder in &settings.extra_jdk_folders {
         current.add_jdk_folder(Path::new(folder));
     }
-    current
-        .save(&app.data.workspace(), &app.log)
-        .map_err(|_| Problem {
-            key: "status.saveFailed",
-            arg: String::new(),
-        })
+    drop(current);
+    app.save_settings().map_err(|_| Problem {
+        key: "status.saveFailed",
+        arg: String::new(),
+    })
 }
 
 /// `None` si se cancela.

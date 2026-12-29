@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use codebench_core::alert;
 use codebench_core::data_dir::DataDir;
+use codebench_core::i18n::Arg;
 
 use commands::{judge, leet, notes, onli, shell};
 use state::App;
@@ -51,18 +52,25 @@ fn main() {
         alert::error("CodeBench", state.texts.get("app.noWebView2"));
         return;
     }
+    let log_file = log_file.display().to_string();
     let failed = state
         .texts
-        .get("app.startFailed")
-        .replace("{0}", &log_file.display().to_string());
+        .format("app.startFailed", &[Arg::Text(&log_file)]);
     let (setup_log, setup_failed) = (log.clone(), failed.clone());
     let started = tauri::Builder::default()
         .setup(move |app| {
+            // `tauri.conf.json` define una. Sin ella se abre la de Tauri por defecto, que también se llama `main`.
+            let window = app
+                .config()
+                .app
+                .windows
+                .first()
+                .cloned()
+                .unwrap_or_default();
             // Recién cerrada otra instancia, WebView2 puede tener aún ocupado su perfil: se reintenta.
             for attempt in 1..=WINDOW_ATTEMPTS {
-                let window = &app.config().app.windows[0];
                 let built =
-                    WebviewWindowBuilder::from_config(app.handle(), window).and_then(|builder| {
+                    WebviewWindowBuilder::from_config(app.handle(), &window).and_then(|builder| {
                         builder
                             .data_directory(webview_data.clone())
                             .additional_browser_args(BROWSER_ARGS)
@@ -80,6 +88,7 @@ fn main() {
                 std::thread::sleep(WINDOW_RETRY);
             }
             alert::error("CodeBench", &setup_failed);
+            // Con un `Err`, Tauri 2.13 entra en pánico (`Failed to setup app`) y `run` no llega a devolverlo.
             std::process::exit(1);
         })
         .plugin(tauri_plugin_dialog::init())
@@ -158,6 +167,8 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     #[test]
     fn la_ventana_usa_el_fondo_del_tema() {
         let conf: serde_json::Value =
@@ -166,5 +177,31 @@ mod tests {
             conf["app"]["windows"][0]["backgroundColor"],
             codebench_core::BACKGROUND
         );
+    }
+
+    /// Un comando sin permiso compila, pero falla al llamarlo.
+    #[test]
+    fn cada_comando_tiene_su_permiso() {
+        let (_, handler) = include_str!("main.rs")
+            .split_once("generate_handler![")
+            .expect("la lista de comandos");
+        let (handler, _) = handler.split_once(']').expect("el final de la lista");
+        let commands: BTreeSet<String> = handler
+            .split(',')
+            .filter_map(|path| path.trim().rsplit_once("::"))
+            .map(|(_, command)| format!("allow-{}", command.replace('_', "-")))
+            .collect();
+        let capability: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/default.json"))
+                .expect("JSON válido");
+        let allowed: BTreeSet<String> = capability["permissions"]
+            .as_array()
+            .expect("una lista")
+            .iter()
+            .filter_map(|permission| permission.as_str())
+            .filter(|permission| !permission.contains(':'))
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(commands, allowed);
     }
 }

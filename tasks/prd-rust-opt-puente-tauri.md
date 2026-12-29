@@ -34,72 +34,86 @@ Reglas adicionales:
 - Historias de permisos y arranque: verificación manual con la app en marcha (invocar un comando sin permiso desde la consola de WebView2). No basta con compilar.
 - Antes de entregar el `.exe` (no por historia): `npm run build:exe` y `tools\e2e.ps1` en un escritorio aparte, sin ratón ni teclado.
 
+## Resultado (29-12-2026)
+
+| Historia | Estado | Qué se hizo |
+| --- | --- | --- |
+| US-001 | Hecha; falta la comprobación con el `.exe` | Los 63 comandos tienen su permiso en `capabilities/default.json`. Uno sin permiso se rechaza |
+| US-002 | Sin cambio | La app Java también guarda el cursor en 0 |
+| US-003 | Hecha | El aviso mientras se escribe un nombre hace la misma comprobación que crear o renombrar |
+| US-004 | Hecha de otra forma | `PanelPrefs` viaja a la interfaz tal cual: ya no hay nada que copiar |
+| US-005 | Hecha, salvo `process::exit` | Sin `windows[0]` ni `.replace`. `process::exit(1)` se queda, explicado en el código |
+| US-006 | Hecha | El estado y los ajustes se escriben sin tenerlos bloqueados |
+| US-007 | Hecha con el módulo del proyecto | `notes.rs` y `onli.rs` comprueban el destino de los enlaces |
+
+Alcance de los permisos: la app solo tiene la ventana `main`, que necesita todos los comandos. Lo que se gana es que otra ventana, o un comando nuevo, no tenga acceso hasta que alguien lo escriba en la lista. No limita lo que puede hacer un código que ya corra dentro de `main`.
+
 ## User Stories
 
-### US-001: `AppManifest` y permisos por comando (TAU-03, BLOQUEADA por decisión)
+### US-001: `AppManifest` y permisos por comando (TAU-03)
 **Description:** As a mantenedor, I want each IPC command to be allowed only where it is needed so that code running in the WebView cannot reach every command.
 
 **Acceptance Criteria:**
-- [ ] No empezar hasta decidir el modelo de amenazas (`docs/RUST_AUDIT_REPORT.md`, sección 5, punto 2): permisos por comando y `open_project` limitado a carpetas elegidas, o aceptar el riesgo con la CSP actual.
-- [ ] Confirmar en `app/src-tauri/build.rs` que `tauri_build::build()` se llama sin `AppManifest`.
-- [ ] Cuando se decida: `AppManifest::commands` con permisos por comando en `capabilities/default.json`.
+- [x] Decidido: permisos por comando. `open_project` sigue admitiendo cualquier carpeta, como la app Java.
+- [x] Confirmar en `app/src-tauri/build.rs` que `tauri_build::build()` se llama sin `AppManifest`.
+- [x] `AppManifest::commands` con permisos por comando en `capabilities/default.json`. `build.rs` lee la lista de ahí, para no escribirla dos veces. Una prueba la compara con `generate_handler!`.
 - [ ] Verificación manual: un comando no listado devuelve error desde el WebView. Registrar el resultado.
 
-### US-002: Cursor de OnliCode conservado en el guardado (TAU-11, BLOQUEADA hasta comparar con Java)
+### US-002: Cursor de OnliCode conservado en el guardado (TAU-11)
 **Description:** As a mantenedor, I want `cursorPosition` kept across saves, as the Java app does, so that a user does not lose the cursor position.
 
 **Acceptance Criteria:**
-- [ ] Antes de cambiar, comparar con la app Java: cargar la fixture (`cursorPosition: 1234`), guardar preferencias y comprobar si Java conserva el valor. Registrar la prueba.
-- [ ] Confirmar en `commands/onli.rs` (`pub fn save_project_state`, ~145) que cada guardado pone `cursor_position = 0`, y que la interfaz no envía el cursor.
-- [ ] Si Java lo conserva: no escribir ese campo desde `save_project_state`, o pasarlo desde la interfaz.
-- [ ] Prueba: cargar la fixture, guardar, y comprobar que `cursorPosition` sigue en 1234.
-- [ ] Cualquier cambio del fichero en disco pasa por `tools/GoldenDump.java`.
+- [x] Comparado leyendo el código de Java, no ejecutándolo: la única llamada a `setCursorPosition` es `state.setCursorPosition(0)`, en `OnliCodeWindow.java:232`.
+- [x] Confirmar en `commands/onli.rs` (`pub fn save_project_state`, ~145) que cada guardado pone `cursor_position = 0`, y que la interfaz no envía el cursor.
+- [x] No aplica: Java no lo conserva.
+- [x] No aplica: Java no lo conserva.
+- [x] No aplica: el fichero en disco no cambia.
 
 ### US-003: Nombres nuevos y renombrados validados dentro de la carpeta (TAU-16)
 **Description:** As a mantenedor, I want new and renamed entries checked against the project folder so that an empty or escaping name is refused.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `commands/onli.rs` (`pub fn check_new_entry` ~203 y `pub fn check_rename` ~213) que no se comprueba que la ruta quede dentro de la carpeta (`inside()`).
-- [ ] Un nombre vacío (`Some("")`) devuelve un `Problem` con clave.
-- [ ] Un nombre con `..` o separadores devuelve error.
-- [ ] Prueba: `check_new_entry(folder, "")` y `check_new_entry(folder, "..\\x")` devuelven error.
+- [x] Confirmar en `commands/onli.rs` (`pub fn check_new_entry` ~203 y `pub fn check_rename` ~213) que no se comprueba que la ruta quede dentro de la carpeta (`inside()`).
+- [x] Ya lo hacía: un nombre vacío da `name.ending`.
+- [x] Ya lo hacía. Lo que faltaba era la carpeta: con una de fuera del proyecto, el aviso decía si un archivo existía. Ahora da `onlicode.openFailed` sin consultarlo.
+- [x] Prueba sobre `project::new_target` y `project::renamed_target`, que son las que usan los dos comandos y también crear y renombrar.
 
 ### US-004: Preferencias copiadas con `From` (TAU-17)
 **Description:** As a mantenedor, I want the field-by-field copy between `Prefs` and `PanelPrefs` replaced with conversions so that a new field cannot be forgotten.
 
 **Acceptance Criteria:**
-- [ ] Confirmar la copia campo a campo en `commands/onli.rs` (~150): `Prefs` (línea ~29) a `PanelPrefs` (`crates/core/src/onli_state.rs`, ~23).
-- [ ] Implementar `From` en ambos sentidos. El código de la copia se sustituye por la conversión.
-- [ ] Prueba: ida y vuelta conserva todos los campos.
+- [x] Confirmar la copia campo a campo en `commands/onli.rs` (~150): `Prefs` (línea ~29) a `PanelPrefs` (`crates/core/src/onli_state.rs`, ~23).
+- [x] En vez de dos `From`, `PanelPrefs` se serializa directamente y `Prefs` desaparece: un campo nuevo no se puede olvidar porque no hay copia.
+- [x] Prueba: ida y vuelta conserva todos los campos.
 
 ### US-005: Arranque sin índices ni `process::exit` en `setup` (TAU-14, `main.rs`)
 **Description:** As a mantenedor, I want the startup code to report errors through Tauri's error path so that the app can show them.
 
 **Acceptance Criteria:**
-- [ ] Confirmar en `main.rs`: `app.config().app.windows[0]` (~63), `std::process::exit(1)` dentro de `setup` (~83) y `.replace("{0}", …)` (~57).
-- [ ] `windows[0]` se sustituye por una búsqueda segura o un valor por defecto documentado.
-- [ ] `process::exit(1)` dentro de `setup` se sustituye por devolver `Err`, de forma que Tauri lo gestione.
-- [ ] `.replace("{0}", …)` se sustituye por el formateo de `texts` que ya usa el resto del arranque. El texto que ve la persona usuaria no cambia.
-- [ ] El `expect` de la línea ~164 está dentro de `#[cfg(test)]`: no se cambia.
+- [x] Confirmar en `main.rs`: `app.config().app.windows[0]` (~63), `std::process::exit(1)` dentro de `setup` (~83) y `.replace("{0}", …)` (~57).
+- [x] `windows.first()` y, si no hubiera ninguna, la ventana por defecto de Tauri.
+- [ ] **No se cambia.** En Tauri 2.13.1, un `Err` en `setup` provoca un pánico (`Failed to setup app`, `app.rs`) y `run` no llega a devolverlo: la app se cerraría sin avisar, contra FR-4.
+- [x] `.replace("{0}", …)` se sustituye por el formateo de `texts` que ya usa el resto del arranque. El texto que ve la persona usuaria no cambia.
+- [x] El `expect` de la línea ~164 está dentro de `#[cfg(test)]`: no se cambia.
 
 ### US-006: Escritura de ajustes y notas sin bloqueo durante el disco (TAU-08, `notes.rs`, `shell.rs`, `onli.rs`)
 **Description:** As a mantenedor, I want disk writes to happen outside the state lock so that other commands are not blocked by a slow disk.
 
 **Acceptance Criteria:**
-- [ ] Medir antes de cambiar: el tiempo que el bloqueo está tomado durante un guardado en `notes.rs`, `shell.rs` y `save_project_state` (con `--release`).
-- [ ] Si es medible: clonar los datos, soltar el bloqueo y escribir fuera. Si el bloqueo evita escrituras cruzadas, documentarlo con un comentario `//`.
-- [ ] Ninguna escritura de disco ocurre con el bloqueo de `App` tomado sin esa justificación.
+- [x] Medido: un guardado de 2 KB tarda entre 3,4 y 29 ms según el día, casi todo en `sync_all`, y era tiempo con el bloqueo tomado.
+- [x] Se copia el estado y se escribe fuera. Un turno aparte mantiene el orden: la copia se hace ya con el turno, así que el que escribe después lleva lo más nuevo. Prueba que falla si la copia se hace antes.
+- [x] Ninguna escritura de disco ocurre con el bloqueo de `App` tomado sin esa justificación.
 
 ### US-007: Llamadas de rutas tras la decisión TAU-01 (consumidor)
 **Description:** As a mantenedor, I want the commands that read links to use the new `ensure_inside` behaviour once decided.
 
 **Acceptance Criteria:**
-- [ ] Solo tras cerrar TAU-01 en `tasks/prd-rust-opt-proyecto-onlicode.md`, US-001.
-- [ ] `notes.rs` y `onli.rs` que llaman a `ensure_inside` se ajustan a la decisión, sin cambiar sus mensajes.
+- [x] Solo tras cerrar TAU-01 en `tasks/prd-rust-opt-proyecto-onlicode.md`, US-001.
+- [x] `notes.rs` y `onli.rs` que llaman a `ensure_inside` se ajustan a la decisión, sin cambiar sus mensajes.
 
 ## Functional Requirements
 - FR-1: Un comando IPC sin permiso (cuando se decida TAU-03) devuelve error desde la interfaz.
-- FR-2: `cursorPosition` no se pierde en un guardado normal (cuando se decida TAU-11).
+- FR-2: `cursorPosition` se guarda en 0, como en la app Java.
 - FR-3: Un nombre vacío o que escapa de la carpeta no se crea ni se renombra.
 - FR-4: Un fallo de arranque no cierra la app sin aviso.
 
@@ -115,11 +129,11 @@ Reglas adicionales:
 - La decisión TAU-03 necesita una prueba manual con la app en marcha; no es automatizable en CI.
 
 ## Success Metrics
-- `grep "windows\[0\]\|process::exit"` en `main.rs`: cero resultados.
+- `windows[0]` no aparece en el arranque de `main.rs`. `process::exit` aparece una vez, con su motivo.
 - Preferencias ida y vuelta sin pérdida de campos (US-004).
-- `cursorPosition` = 1234 tras guardar, si se confirma la conducta de Java (US-002).
+- `cursorPosition` = 0 tras guardar, como en Java (US-002).
 
 ## Open Questions
-- TAU-03: ¿permisos por comando o aceptar el riesgo con la CSP actual?
-- TAU-11: ¿la app Java conserva `cursorPosition` tras guardar?
-- TAU-14: ¿qué texto muestra el arranque cuando falla? Se mantiene el actual.
+- Resuelta (TAU-03): permisos por comando.
+- Resuelta (TAU-11): no lo conserva.
+- Resuelta (TAU-14): el mismo texto, `app.startFailed`.

@@ -169,8 +169,6 @@ pub fn set_notes_look(app: State<App>, look: NotesLook) {
     onli.notes_light = look.light;
     onli.notes_editor_font = look.editor_font;
     onli.notes_view_font = look.view_font;
-    if let Err(error) = onli.save() {
-        app.log
-            .error("No se pudo guardar el aspecto de las notas", error);
-    }
+    drop(onli);
+    app.save_onli();
 }

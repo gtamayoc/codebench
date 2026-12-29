@@ -287,7 +287,12 @@ pub fn hidden_files_in(folder: &Path) -> usize {
     count(folder, false)
 }
 
-fn new_target(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem> {
+/// La ruta que tendría una entrada nueva, sin crearla: sirve también para avisar mientras se escribe su nombre.
+///
+/// # Errors
+/// `name.*` si el nombre no vale o ya existe y `onlicode.openFailed` si queda fuera del proyecto. Lo de fuera no se
+/// consulta: no se dice si existe.
+pub fn new_target(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem> {
     if let Some(problem) = path_problem(name) {
         return Err(problem);
     }
@@ -332,24 +337,35 @@ pub fn create_folder(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, 
 /// `name.*` si el nombre no vale o ya existe, `onlicode.openFailed` si la ruta está fuera del proyecto y
 /// `onlicode.renameFailed` si es el propio proyecto o Windows no lo permite.
 pub fn rename(root: &Path, path: &Path, new_name: &str) -> Result<PathBuf, Problem> {
+    let target = renamed_target(root, path, new_name)?;
+    fs::rename(path, &target).map_err(|_| rename_failed(path))?;
+    Ok(target)
+}
+
+fn rename_failed(path: &Path) -> Problem {
+    let name = path.file_name().unwrap_or_default();
+    Problem::new("onlicode.renameFailed", name.to_string_lossy())
+}
+
+/// La ruta que tendría `path` con otro nombre, sin cambiar nada: sirve también para avisar mientras se escribe.
+///
+/// # Errors
+/// Los de [`rename`], salvo que Windows no lo permita.
+pub fn renamed_target(root: &Path, path: &Path, new_name: &str) -> Result<PathBuf, Problem> {
     if let Some(problem) = name_problem(new_name) {
         return Err(problem);
     }
     ensure_inside(root, path)?;
-    let old = path
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into_owned();
     if project_key(&path.to_string_lossy()) == project_key(&root.to_string_lossy()) {
-        return Err(Problem::new("onlicode.renameFailed", old));
+        return Err(rename_failed(path));
     }
     let target = path.with_file_name(new_name);
     ensure_inside(root, &target)?;
+    let old = path.file_name().unwrap_or_default().to_string_lossy();
+    // Cambiar solo mayúsculas es válido aunque Windows diga que el archivo ya existe.
     if new_name.to_lowercase() != old.to_lowercase() && target.exists() {
         return Err(Problem::new("name.exists", ""));
     }
-    fs::rename(path, &target).map_err(|_| Problem::new("onlicode.renameFailed", old))?;
     Ok(target)
 }
 

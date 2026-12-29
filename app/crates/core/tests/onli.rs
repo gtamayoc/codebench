@@ -162,6 +162,46 @@ fn los_nombres_se_validan_como_en_windows() {
 }
 
 #[test]
+fn el_aviso_mientras_se_escribe_un_nombre_es_el_de_crearlo() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let outside = temp.0.join("fuera");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("secreto.txt"), "").unwrap();
+    let key = |folder: &Path, name: &str| {
+        let target = project::new_target(&root, folder, name);
+        target.err().map(|problem| problem.key)
+    };
+    assert_eq!(key(&root, ""), Some("name.ending"));
+    assert_eq!(key(&root, "..\\x"), Some("name.ending"));
+    assert_eq!(key(&root, "Main.java"), Some("name.exists"));
+    assert_eq!(key(&root, "util/Nuevo.java"), None);
+    // Fuera del proyecto no se dice si existe.
+    assert_eq!(key(&outside, "secreto.txt"), Some("onlicode.openFailed"));
+    assert_eq!(key(&outside, "otro.txt"), Some("onlicode.openFailed"));
+}
+
+#[test]
+fn el_aviso_mientras_se_renombra_es_el_de_renombrarlo() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let file = project::create_file(&root, &root, "Datos.java").unwrap();
+    let outside = temp.0.join("secreto.txt");
+    fs::write(&outside, "").unwrap();
+    let key = |path: &Path, name: &str| {
+        let target = project::renamed_target(&root, path, name);
+        target.err().map(|problem| problem.key)
+    };
+    assert_eq!(key(&file, ""), Some("name.ending"));
+    assert_eq!(key(&file, "..\\x"), Some("name.forbidden"));
+    assert_eq!(key(&file, "Main.java"), Some("name.exists"));
+    assert_eq!(key(&file, "datos.java"), None, "solo cambia mayúsculas");
+    assert_eq!(key(&outside, "demo"), Some("onlicode.openFailed"));
+    assert_eq!(key(&root, "otro"), Some("onlicode.renameFailed"));
+    assert!(file.is_file(), "avisar no cambia nada");
+}
+
+#[test]
 fn crear_renombrar_y_borrar_dentro_del_proyecto() {
     let temp = Temp::new();
     let root = project::create_project(&temp.0, "demo").unwrap();

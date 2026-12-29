@@ -4,6 +4,8 @@ use std::env;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
+
 use crate::files::{read_text, write_data};
 use crate::json::{self, Object, Value};
 use crate::log::Log;
@@ -19,7 +21,8 @@ pub struct RecentProject {
 }
 
 /// Qué se ve en un proyecto. Al abrirlo por primera vez, solo el Explorador y el Editor.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PanelPrefs {
     pub explorer: bool,
     pub notes: bool,
@@ -42,7 +45,7 @@ impl Default for PanelPrefs {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct OnliCodeState {
     file: PathBuf,
     log: Log,

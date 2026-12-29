@@ -21,7 +21,7 @@ pub struct App {
     pub texts: Texts,
     pub language: String,
     pub settings: Mutex<Settings>,
-    /// Turno para escribir los ajustes. Ver [`App::save_settings`].
+    /// Turno para escribir los ajustes o el estado de OnliCode. Ver [`App::save_settings`].
     saving: Mutex<()>,
     pub onli: Mutex<OnliCodeState>,
     /// Proyecto abierto en OnliCode.
@@ -77,6 +77,14 @@ impl App {
         let settings = lock(&self.settings).clone();
         settings.save(&self.data.workspace(), &self.log)
     }
+
+    /// Guarda el estado de OnliCode igual que [`Self::save_settings`]. Si no se puede, queda registrado y en vigor hasta
+    /// cerrar.
+    pub fn save_onli(&self) {
+        let _turn = lock(&self.saving);
+        let onli = lock(&self.onli).clone();
+        let _ = onli.save();
+    }
 }
 
 /// Un comando que falló a medias no debe dejar inservibles a los demás.
@@ -84,4 +92,34 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::thread;
+    use std::time::Duration;
+
+    use super::*;
+
+    /// Con la copia hecha antes de tener el turno, el que espera escribiría después un estado ya viejo.
+    #[test]
+    fn el_guardado_que_espera_su_turno_lleva_lo_mas_nuevo() {
+        let root = std::env::temp_dir().join(format!("codebench-estado-{}", std::process::id()));
+        let app = App::open(DataDir {
+            root: root.clone(),
+            is_fallback: false,
+        });
+        thread::scope(|scope| {
+            let turn = lock(&app.saving);
+            let waiting = scope.spawn(|| app.save_onli());
+            // Tiempo de sobra para que llegue a esperar. Si no llega, la prueba pasa igual: no puede fallar sin motivo.
+            thread::sleep(Duration::from_millis(200));
+            assert!(!waiting.is_finished());
+            lock(&app.onli).add_recent_project("demo", "C:\\demo");
+            drop(turn);
+        });
+        let saved = OnliCodeState::load(&app.data.workspace(), app.log);
+        std::fs::remove_dir_all(&root).expect("borrar la carpeta de la prueba");
+        assert_eq!(saved.recent_projects().len(), 1);
+    }
 }
