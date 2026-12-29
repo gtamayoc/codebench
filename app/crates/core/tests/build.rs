@@ -8,6 +8,7 @@
 
 mod common;
 
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use codebench_core::engine::Language;
@@ -17,7 +18,8 @@ use codebench_core::judge::Reference;
 use codebench_core::limits::{Reason, detect};
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
-use common::{Temp, engine_in, java_env, jdk, signature};
+use common::java::{engine_in, java_env, jdk, signature};
+use common::temp::Temp;
 
 const TWO_SUM: &str = "2 <= nums.length <= 3000\n-10^9 <= nums[i] <= 10^9\n-10^9 <= target <= 10^9";
 
@@ -79,39 +81,59 @@ const BRUTE: &str = "class Solution { int[] f(int[] nums, int target) { int[] r 
  for (int i = 0; i < nums.length; i++) for (int j = i + 1; j < nums.length; j++) if (nums[i] + nums[j] == target) { r = new int[]{i, j}; found++; }
  if (found != 1) throw new IllegalArgumentException(\"una solución\"); return r; } }";
 
-#[test]
-fn las_entradas_rechazadas_se_sustituyen_y_el_juez_distingue_soluciones() {
-    let signature = two_sum();
-    let mine = [
-        own("Ejemplo", "nums = [2,7,11,15], target = 9", "[0, 1]", true),
-        own("Expresión", "new int[]{3, 3}, 6", "[0, 1]", false),
-    ];
-    let built = build(BRUTE, &signature, TWO_SUM, 60, &mine).unwrap();
-    assert!(built.discarded > 0);
-    assert_eq!(built.requested, 60);
-    let judge = &built.judge;
-    println!(
-        "{} casos, {} descartados",
-        judge.cases.len(),
-        built.discarded
-    );
-    assert!(judge.cases.len() >= 55, "{}", judge.cases.len());
-    assert_eq!((judge.timing_only(), built.low_coverage()), (0, false));
-    assert!(!judge.is_outdated(Some(&signature), TWO_SUM));
-    // De menor a mayor: un fallo sale primero con una entrada legible.
-    assert!(judge.cases[0].input.len() < 60);
-    assert!(judge.cases.last().unwrap().input.len() > 5_000);
+const REQUESTED: usize = 60;
 
-    let temp = Temp::new();
-    let jdk = jdk();
+/// El juez de `BRUTE`, creado una vez para todas las pruebas que lo miran.
+fn brute_judge() -> &'static Built {
+    static BUILT: OnceLock<Built> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        let mine = [
+            own("Ejemplo", "nums = [2,7,11,15], target = 9", "[0, 1]", true),
+            own("Expresión", "new int[]{3, 3}, 6", "[0, 1]", false),
+        ];
+        build(BRUTE, &two_sum(), TWO_SUM, REQUESTED, &mine).unwrap()
+    })
+}
+
+#[test]
+fn las_entradas_que_la_referencia_rechaza_se_sustituyen() {
+    let built = brute_judge();
+    assert!(built.discarded > 0);
+    assert_eq!(built.requested, REQUESTED);
+    // Con la mayoría basta: un grupo puede quedarse sin entradas distintas que valgan.
+    let cases = built.judge.cases.len();
+    assert!(cases >= REQUESTED * 9 / 10, "{cases}");
+    assert_eq!(
+        (built.judge.timing_only(), built.low_coverage()),
+        (0, false)
+    );
+}
+
+#[test]
+fn un_juez_recien_creado_esta_al_dia() {
+    let judge = &brute_judge().judge;
+    assert!(!judge.is_outdated(Some(&two_sum()), TWO_SUM));
+}
+
+/// Un fallo sale primero con una entrada legible.
+#[test]
+fn los_casos_van_de_menor_a_mayor() {
+    let cases = &brute_judge().judge.cases;
+    assert!(cases[0].input.len() < 60);
+    assert!(cases.last().unwrap().input.len() > 5_000);
+}
+
+#[test]
+fn el_juez_distingue_una_solucion_correcta_de_otra_que_no() {
+    let (temp, jdk) = (Temp::new(), jdk());
     let submit = |body: &str| {
         let source = format!("class Solution {{ int[] f(int[] nums, int target) {{ {body} }} }}");
         engine_in(&temp).submit(
             &source,
             "Solution",
             "f",
-            &signature,
-            judge,
+            &two_sum(),
+            &brute_judge().judge,
             java_env(&jdk),
             &Cancel::default(),
             |_| {},
@@ -200,12 +222,16 @@ fn una_referencia_lenta_deja_casos_solo_de_tiempo() {
 }
 
 #[test]
-fn cancelar_o_pedir_mal_no_devuelve_un_juez() {
+fn una_cantidad_de_casos_fuera_de_los_limites_no_crea_un_juez() {
     let one = signature(&["n"], &["int"], "int", -1);
     let source = "class Solution { int f(int n) { return n; } }";
     let count = build(source, &one, "1 <= n <= 9000", 19, &[]).unwrap_err();
     assert!(matches!(count, BuildError::Limits(invalid) if invalid.reason == Reason::Count));
+}
 
+#[test]
+fn cancelar_no_devuelve_un_juez() {
+    let one = signature(&["n"], &["int"], "int", -1);
     let temp = Temp::new();
     let jdk = jdk();
     let cancel = Cancel::default();

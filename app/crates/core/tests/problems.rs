@@ -8,15 +8,16 @@
 
 mod common;
 
+use codebench_core::engine::Language;
 use codebench_core::json::{self, Value};
 use codebench_core::judge::{Judge, JudgeCase, Reference};
-use codebench_core::language::Language;
 use codebench_core::limits::detect;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::problem_file::{self, FetchError};
 use codebench_core::session::Session;
 use codebench_core::typed;
-use common::{Temp, cases, text};
+use common::fixtures::{cases, fixture, text};
+use common::temp::Temp;
 
 fn signature(value: &serde_json::Value) -> Signature {
     Signature::from_json(&json::parse(&value.to_string()).unwrap()).unwrap()
@@ -93,7 +94,7 @@ fn las_entradas_tipadas_se_leen_como_en_java() {
 fn los_resultados_se_comparan_como_en_java() {
     for case in cases("typed.json", "equal") {
         let parse = |key: &str| json::parse(text(&case[key])).unwrap();
-        let kind = common::kind(text(&case["type"]));
+        let kind = common::java::kind(text(&case["type"]));
         let result = typed::equal(&parse("actual"), &parse("expected"), kind);
         assert_eq!(result.ok(), case["equal"].as_bool(), "{case}");
     }
@@ -241,4 +242,12 @@ fn una_ficha_con_un_caso_juez_no_valido_se_rechaza_entera() {
         "judge: limits (otro)"
     );
     assert!(error(&|s, _| s.signature = None).contains("firma"));
+}
+
+#[test]
+fn la_ficha_que_exporta_java_se_importa_y_se_exporta_igual() {
+    let written = fixture("data/problem.codebench.json");
+    let imported = problem_file::import(&written).unwrap();
+    assert_eq!(imported.judge, None);
+    assert_eq!(problem_file::export(&imported.session), written);
 }

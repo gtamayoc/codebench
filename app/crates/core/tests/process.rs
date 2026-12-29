@@ -19,7 +19,9 @@ use uuid::Uuid;
 use codebench_core::i18n::{Arg, Texts};
 use codebench_core::process::{self, Cancel, MAX_OUTPUT, Spec, Stream};
 use codebench_core::tools::{self, SystemEnv};
-use common::{Temp, fixture};
+use common::fixtures::fixture;
+use common::temp::Temp;
+use common::wait::wait_until;
 
 /// Un `.bat` en la carpeta temporal, listo para ejecutar.
 fn script(temp: &Temp, name: &str, lines: &str) -> Spec {
@@ -74,13 +76,16 @@ fn sleep(seconds: u32) -> String {
     format!("@waitfor /t {seconds} cb{signal} >nul 2>&1")
 }
 
-/// `padre.bat` deja un nieto que escribe `marca.txt` pasados unos 2 s y sigue ocupado.
+/// `padre.bat` deja un nieto que escribe `empezado.txt` y espera a `sigue.txt` para escribir `marca.txt`.
 fn with_grandchild(temp: &Temp, parent_waits: &str) -> Spec {
-    fs::write(
-        temp.0.join("nieto.bat"),
-        format!("{}\r\n@echo x>\"%~dp0marca.txt\"\r\n", sleep(2)),
-    )
-    .unwrap();
+    let lines = [
+        "@echo x>\"%~dp0empezado.txt\"",
+        ":espera",
+        &sleep(1),
+        "@if not exist \"%~dp0sigue.txt\" goto espera",
+        "@echo x>\"%~dp0marca.txt\"",
+    ];
+    fs::write(temp.0.join("nieto.bat"), lines.join("\r\n")).unwrap();
     script(
         temp,
         "padre.bat",
@@ -88,17 +93,31 @@ fn with_grandchild(temp: &Temp, parent_waits: &str) -> Spec {
     )
 }
 
+/// Pide al nieto que siga y espera su marca, como mucho `limit`. Mira la señal cada segundo.
+fn grandchild_is_alive(temp: &Temp, limit: Duration) -> bool {
+    fs::write(temp.0.join("sigue.txt"), "").unwrap();
+    let mark = temp.0.join("marca.txt");
+    wait_until(limit, || mark.exists())
+}
+
 #[test]
 fn agotar_el_tiempo_mata_tambien_a_los_nietos() {
     let temp = Temp::new();
     let mut spec = with_grandchild(&temp, &sleep(30));
-    spec.timeout = Duration::from_millis(800);
-    let start = Instant::now();
-    let output = run(&spec);
-    assert!(output.timed_out && output.exit_code == -1, "{output:?}");
-    assert!(start.elapsed() < Duration::from_secs(8));
-    thread::sleep(Duration::from_secs(3));
-    assert!(!temp.0.join("marca.txt").exists());
+    let started = temp.0.join("empezado.txt");
+    // Con el equipo cargado, el nieto puede no haber arrancado cuando se agota el tiempo: entonces se le da más.
+    for millis in [1_500, 5_000, 15_000] {
+        spec.timeout = Duration::from_millis(millis);
+        let start = Instant::now();
+        let output = run(&spec);
+        assert!(output.timed_out && output.exit_code == -1, "{output:?}");
+        assert!(start.elapsed() < Duration::from_secs(25));
+        if started.exists() {
+            break;
+        }
+    }
+    assert!(started.exists(), "no llegó a haber nieto");
+    assert!(!grandchild_is_alive(&temp, Duration::from_secs(4)));
 }
 
 #[test]
@@ -106,16 +125,17 @@ fn detener_mata_el_arbol() {
     let temp = Temp::new();
     let spec = with_grandchild(&temp, &sleep(30));
     let cancel = Cancel::default();
-    let stopper = cancel.clone();
-    let thread = thread::spawn(move || {
-        thread::sleep(Duration::from_millis(500));
-        stopper.cancel();
+    let started = temp.0.join("empezado.txt");
+    let output = thread::scope(|scope| {
+        scope.spawn(|| {
+            wait_until(Duration::from_secs(10), || started.exists());
+            cancel.cancel();
+        });
+        process::run(&spec, &cancel).unwrap()
     });
-    let output = process::run(&spec, &cancel).unwrap();
-    thread.join().unwrap();
     assert!(output.cancelled && !output.timed_out, "{output:?}");
-    thread::sleep(Duration::from_secs(3));
-    assert!(!temp.0.join("marca.txt").exists());
+    assert!(started.exists(), "no llegó a haber nieto");
+    assert!(!grandchild_is_alive(&temp, Duration::from_secs(4)));
     // Ya detenido, no arranca nada más.
     assert!(process::run(&spec, &cancel).unwrap().cancelled);
 }
@@ -123,15 +143,10 @@ fn detener_mata_el_arbol() {
 #[test]
 fn si_termina_solo_lo_que_dejo_en_marcha_sigue() {
     let temp = Temp::new();
+    // El nieto no acaba hasta que se le pide: esperarlo agotaría el tiempo.
     let output = run(&with_grandchild(&temp, "echo listo"));
-    println!("{output:?}");
-    for f in fs::read_dir(&temp.0).unwrap() {
-        println!("{:?}", f.unwrap().path());
-    }
-    println!("{}", fs::read_to_string(temp.0.join("padre.bat")).unwrap());
-    assert_eq!(output.exit_code, 0);
-    thread::sleep(Duration::from_secs(4));
-    assert!(temp.0.join("marca.txt").exists());
+    assert_eq!(output.exit_code, 0, "{output:?}");
+    assert!(grandchild_is_alive(&temp, Duration::from_secs(20)));
 }
 
 /// Un servidor cierra su salida y sigue: hay que esperarlo igual, hasta su final o hasta el límite.
@@ -145,7 +160,7 @@ fn se_espera_a_un_programa_que_cierra_su_salida_y_sigue() {
          Thread.sleep(Long.parseLong(a[0])); System.exit(7); } }",
     )
     .unwrap();
-    let java = common::jdk().home.join("bin").join("java.exe");
+    let java = common::java::jdk().home.join("bin").join("java.exe");
     let mut spec = Spec::new(java, &temp.0, Duration::from_secs(20)).args(["Callado.java", "400"]);
     let output = run(&spec);
     assert_eq!((output.exit_code, output.stdout.as_str()), (7, "listo"));

@@ -11,7 +11,6 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::thread;
 use std::time::Duration;
 
 use codebench_core::i18n::Texts;
@@ -21,7 +20,7 @@ use codebench_core::process::{Cancel, Stream};
 use codebench_core::project;
 use codebench_core::tools::SystemEnv;
 use codebench_core::{notes_store, project::Problem};
-use common::Temp;
+use common::temp::Temp;
 
 fn run(
     file: &Path,
@@ -96,7 +95,7 @@ fn java_informa_de_la_compilacion_y_del_codigo_de_salida() {
 }
 
 #[test]
-fn python_entrega_en_vivo_se_detiene_y_agota_el_tiempo() {
+fn python_se_ejecuta_y_escribe_en_utf8() {
     let temp = Temp::new();
     let hello = write(&temp, "hola.py", "print('año')\n");
     let (outcome, out, ..) = run(&hello, LONG, &Cancel::default());
@@ -106,27 +105,42 @@ fn python_entrega_en_vivo_se_detiene_y_agota_el_tiempo() {
         "esta prueba necesita Python en el PATH"
     );
     assert_eq!((outcome.status, out.trim()), (Status::Ok, "año"));
+}
 
-    let forever = write(
-        &temp,
-        "bucle.py",
-        "import time\nprint('empieza')\nwhile True: time.sleep(1)\n",
-    );
-    let (outcome, out, ..) = run(&forever, Duration::from_secs(3), &Cancel::default());
+/// Un programa de Python que no termina.
+fn endless(temp: &Temp) -> PathBuf {
+    let source = "import time\nprint('empieza')\nwhile True: time.sleep(1)\n";
+    write(temp, "bucle.py", source)
+}
+
+#[test]
+fn un_programa_que_no_termina_agota_el_tiempo_y_conserva_lo_escrito() {
+    let temp = Temp::new();
+    let (outcome, out, ..) = run(&endless(&temp), Duration::from_secs(5), &Cancel::default());
     assert_eq!(outcome.status, Status::Timeout);
     assert_eq!(out.trim(), "empieza");
+}
 
+#[test]
+fn la_salida_llega_en_vivo_y_se_puede_detener() {
+    let temp = Temp::new();
+    let runner = Runner::new(SystemEnv::current(), Texts::new("es"), Log::new(&temp.0));
     let cancel = Cancel::default();
-    let stop = cancel.clone();
-    let stopper = thread::spawn(move || {
-        thread::sleep(Duration::from_secs(1));
-        stop.cancel();
-    });
-    let (outcome, ..) = run(&forever, LONG, &cancel);
-    stopper.join().unwrap();
+    // Se detiene al ver lo primero que escribe: si no llegara en vivo, agotaría el tiempo.
+    let outcome = runner
+        .with_timeout(LONG)
+        .run(&endless(&temp), &cancel, |event| {
+            if let Event::Output(..) = event {
+                cancel.cancel();
+            }
+        });
     assert_eq!(outcome.status, Status::Stopped);
+}
 
-    // La salida abundante llega entera: quien la recibe decide cuánta conserva.
+/// Quien la recibe decide cuánta conserva.
+#[test]
+fn la_salida_abundante_llega_entera() {
+    let temp = Temp::new();
     let many = write(&temp, "mucho.py", "for _ in range(3000): print('x' * 99)\n");
     let (outcome, out, ..) = run(&many, LONG, &Cancel::default());
     assert_eq!(outcome.status, Status::Ok);
@@ -202,43 +216,54 @@ fn el_aviso_mientras_se_renombra_es_el_de_renombrarlo() {
 }
 
 #[test]
-fn crear_renombrar_y_borrar_dentro_del_proyecto() {
+fn un_proyecto_nuevo_trae_un_main_y_volver_a_crearlo_no_lo_pisa() {
     let temp = Temp::new();
     let root = project::create_project(&temp.0, "demo").unwrap();
-    assert!(
-        fs::read_to_string(root.join("Main.java"))
-            .unwrap()
-            .contains("Hello, World!")
-    );
-    fs::write(root.join("Main.java"), "// mío").unwrap();
+    let main = root.join("Main.java");
+    let written = fs::read_to_string(&main).unwrap();
+    assert!(written.contains("Hello, World!"), "{written}");
+    fs::write(&main, "// mío").unwrap();
     project::create_project(&temp.0, "demo").unwrap();
-    assert_eq!(
-        fs::read_to_string(root.join("Main.java")).unwrap(),
-        "// mío"
-    );
+    assert_eq!(fs::read_to_string(&main).unwrap(), "// mío");
+}
 
+#[test]
+fn crear_un_archivo_crea_sus_carpetas_y_no_pisa_otro() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
     let file = project::create_file(&root, &root, "util/Datos.java").unwrap();
+    assert!(file.is_file());
+    let again = project::create_file(&root, &root, "util/Datos.java");
     assert_eq!(
-        project::create_file(&root, &root, "util/Datos.java"),
+        again,
         Err(Problem {
             key: "name.exists",
             arg: String::new()
         })
     );
-    let folder = project::create_folder(&root, &root, "vacía").unwrap();
+}
+
+#[test]
+fn renombrar_admite_cambiar_solo_mayusculas_y_no_mueve_de_carpeta() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let file = project::create_file(&root, &root, "Datos.java").unwrap();
     let renamed = project::rename(&root, &file, "datos.java").unwrap();
     assert!(renamed.ends_with("datos.java") && renamed.is_file());
-    assert_eq!(
-        project::rename(&root, &renamed, "a/b").unwrap_err().key,
-        "name.forbidden"
-    );
-    assert_eq!(
-        project::rename(&root, &root, "otro").unwrap_err().key,
-        "onlicode.renameFailed"
-    );
+    let key = |path: &Path, name: &str| project::rename(&root, path, name).unwrap_err().key;
+    assert_eq!(key(&renamed, "a/b"), "name.forbidden");
+    assert_eq!(key(&root, "otro"), "onlicode.renameFailed");
+}
+
+#[test]
+fn borrar_quita_archivos_y_carpetas() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let file = project::create_file(&root, &root, "Datos.java").unwrap();
+    let folder = project::create_folder(&root, &root, "vacía").unwrap();
     project::delete(&root, &folder).unwrap();
-    project::delete(&root, &renamed).unwrap();
-    assert!(!renamed.exists() && !folder.exists());
+    project::delete(&root, &file).unwrap();
+    assert!(!file.exists() && !folder.exists());
 }
 
 /// Una unión de carpetas: no necesita privilegios, al contrario que un enlace simbólico.

@@ -8,11 +8,11 @@
 
 mod common;
 
+use codebench_core::engine::Language;
 use codebench_core::engine::submit::Verdict;
-use codebench_core::language::Language;
 use codebench_core::log::Log;
 use codebench_core::submissions::{Entry, KEPT, SubmissionStore};
-use common::Temp;
+use common::temp::Temp;
 
 fn entry(at: i64) -> Entry {
     Entry {

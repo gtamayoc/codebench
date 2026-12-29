@@ -9,14 +9,15 @@
 mod common;
 
 use codebench_core::compare::{self, REPETITIONS, Row};
-use codebench_core::engine::{Environment, Language, RUN_TIMEOUT, Suite};
+use codebench_core::engine::{Environment, RUN_TIMEOUT, Suite};
 use codebench_core::generator::{self, Kind, Random, Settings};
 use codebench_core::i18n::Texts;
 use codebench_core::json;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
-use codebench_core::tools::{self, SystemEnv};
-use common::{Temp, cases, fixture, text};
+use common::fixtures::{cases, fixture, text};
+use common::java::{engine_in, java_env, jdk};
+use common::temp::Temp;
 use serde_json::Value;
 
 fn all(file: &str) -> Value {
@@ -32,7 +33,7 @@ fn signature(value: &Value) -> Option<Signature> {
             let list = map.get(key).and_then(json::Value::as_array).unwrap();
             list.iter().map(|v| v.as_str().unwrap()).collect()
         };
-        common::signature(
+        common::java::signature(
             &strings("names"),
             &strings("types"),
             map.get("returns").and_then(json::Value::as_str).unwrap(),
@@ -198,22 +199,15 @@ fn suite<'a>(source: &'a str, signature: &'a Signature, cases: &'a [TestCase]) -
     }
 }
 
-/// Generar, calcular lo esperado con la referencia y comparar dos versiones, con el JDK real.
-#[test]
-fn referencia_y_comparacion_de_versiones() {
-    let jdk = tools::find_jdks(&SystemEnv::current(), &[]).remove(0);
-    let env = Environment {
-        language: Language::Java,
-        jdk: Some(&jdk),
-        kotlinc: None,
-        kotlin_compiler: None,
-    };
-    let temp = Temp::new();
-    let texts = Texts::new("es");
-    let engine = common::engine_in(&temp);
-    let signature = common::signature(&["nums"], &["int[]"], "int", -1);
-    let reference =
-        "class Solution { int f(int[] nums) { int s = 0; for (int n : nums) s += n; return s; } }";
+const REFERENCE: &str =
+    "class Solution { int f(int[] nums) { int s = 0; for (int n : nums) s += n; return s; } }";
+
+fn sum() -> Signature {
+    common::java::signature(&["nums"], &["int[]"], "int", -1)
+}
+
+/// Casos generados con lo esperado según la referencia, ejecutada con el JDK real.
+fn generated_cases(temp: &Temp, env: Environment) -> Vec<TestCase> {
     let settings = Settings {
         seed: 7,
         count: 3,
@@ -223,28 +217,40 @@ fn referencia_y_comparacion_de_versiones() {
         max_value: 9,
         kinds: vec![Kind::Random],
     };
-    let mut cases =
-        generator::generate(&settings, &signature, "Referencia", reference, texts).unwrap();
-    let cancel = Cancel::default();
-    let report = engine.run_all(
-        &suite(reference, &signature, &cases),
+    let texts = Texts::new("es");
+    let mut cases = generator::generate(&settings, &sum(), "Referencia", REFERENCE, texts).unwrap();
+    let report = engine_in(temp).run_all(
+        &suite(REFERENCE, &sum(), &cases),
         RUN_TIMEOUT,
         env,
-        &cancel,
+        &Cancel::default(),
         |_| {},
     );
-    assert_eq!(
-        generator::fill_expected(&mut cases, &report),
-        0,
-        "{report:?}"
-    );
-    assert!(cases.iter().all(|c| c.has_expected));
+    let missing = generator::fill_expected(&mut cases, &report);
+    assert_eq!(missing, 0, "{report:?}");
+    cases
+}
 
+#[test]
+fn la_referencia_completa_lo_esperado_de_cada_caso() {
+    let (temp, jdk) = (Temp::new(), jdk());
+    let cases = generated_cases(&temp, java_env(&jdk));
+    assert_eq!(cases.len(), 3);
+    assert!(cases.iter().all(|c| c.has_expected));
+}
+
+#[test]
+fn las_versiones_se_comparan_y_la_que_no_compila_no_compite() {
+    let (temp, jdk) = (Temp::new(), jdk());
+    let env = java_env(&jdk);
+    let (cases, signature) = (generated_cases(&temp, env), sum());
+    let engine = engine_in(&temp);
     let run = |name: &str, source: &str| {
         let suite = suite(source, &signature, &cases);
+        let cancel = Cancel::default();
         engine.compare(name, &suite, REPETITIONS, RUN_TIMEOUT, env, &cancel)
     };
-    let good = run("buena", reference);
+    let good = run("buena", REFERENCE);
     assert_eq!(
         (good.compiled, good.passed, good.total),
         (true, 3, 3),
@@ -256,7 +262,7 @@ fn referencia_y_comparacion_de_versiones() {
         !broken.compiled && broken.message.contains("error"),
         "{broken:?}"
     );
-    let verdicts = compare::verdicts(&[good, broken], texts);
+    let verdicts = compare::verdicts(&[good, broken], Texts::new("es"));
     assert_eq!(
         verdicts,
         ["Más rápida · Menos memoria", "Error de compilación"]

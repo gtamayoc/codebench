@@ -13,7 +13,8 @@ use std::fs;
 use codebench_core::history::{Execution, History};
 use codebench_core::log::Log;
 use codebench_core::onli_state::{OnliCodeState, PanelPrefs, project_key};
-use common::{Temp, cases, fixture, text};
+use common::fixtures::{cases, fixture, text};
+use common::temp::Temp;
 use rusqlite::Connection;
 
 fn load(temp: &Temp) -> OnliCodeState {

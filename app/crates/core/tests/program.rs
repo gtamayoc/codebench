@@ -17,7 +17,8 @@ use codebench_core::engine::{Environment, Language};
 use codebench_core::json;
 use codebench_core::problem::Signature;
 use codebench_core::process::Cancel;
-use common::{Temp, engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::java::{engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::temp::Temp;
 
 const LIMIT: Duration = Duration::from_millis(1_000);
 
@@ -132,11 +133,9 @@ fn sin_seguir_se_para_en_el_primer_fallo() {
 fn ciento_cuarenta_y_cinco_casos_usan_un_proceso() {
     let inputs: Vec<String> = (10..155).map(|x| format!("x = {x}")).collect();
     let inputs: Vec<&str> = inputs.iter().map(String::as_str).collect();
-    let start = Instant::now();
     let outcome = run(MIXED, &inputs, false).unwrap();
     assert_eq!((outcome.calls.len(), outcome.launches), (145, 1));
     assert_eq!(outcome.answers()[144], "1540");
-    println!("145 casos: {:?}", start.elapsed());
 }
 
 #[test]

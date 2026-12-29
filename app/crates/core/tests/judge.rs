@@ -8,12 +8,12 @@
 
 mod common;
 
+use codebench_core::engine::Language;
 use codebench_core::judge::{self, Judge, JudgeCase, JudgeStore, Reference};
-use codebench_core::language::Language;
 use codebench_core::limits;
 use codebench_core::log::Log;
 use codebench_core::problem::Signature;
-use common::Temp;
+use common::temp::Temp;
 
 fn store(temp: &Temp) -> JudgeStore {
     JudgeStore::new(&temp.workspace(), Log::new(&temp.0))

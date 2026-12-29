@@ -42,12 +42,12 @@ panic = "warn"
 dbg_macro = "warn"
 todo = "warn"
 
-# Tamaño mínimo del ejecutable.
+# Tamaño mínimo del ejecutable. Sin `panic = "abort"`, que lo dejaba en 6,0 MB en vez de 10,7 (el límite son 15): con él,
+# un fallo en un comando cerraba la app con el trabajo sin guardar.
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = "s"
-panic = "abort"
 strip = true
 
 # Menos símbolos en desarrollo: target/ ocupa bastante menos disco.

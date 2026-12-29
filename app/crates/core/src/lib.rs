@@ -1,4 +1,11 @@
 //! Lógica de CodeBench sin dependencias de Tauri.
+//!
+//! Son públicos los módulos que usa la app (`src-tauri`). [`judge_cases`] lo es solo para sus pruebas de `tests/`.
+
+#[cfg(not(windows))]
+compile_error!(
+    "CodeBench solo funciona en Windows: usa WebView2, Job Objects y el portapapeles del sistema"
+);
 
 pub mod alert;
 pub mod browser;
@@ -14,7 +21,7 @@ pub mod i18n;
 pub mod json;
 pub mod judge;
 pub mod judge_cases;
-pub mod language;
+mod language;
 pub mod limits;
 pub mod log;
 pub mod markdown;

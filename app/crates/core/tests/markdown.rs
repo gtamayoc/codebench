@@ -9,7 +9,7 @@
 mod common;
 
 use codebench_core::markdown;
-use common::fixture;
+use common::fixtures::fixture;
 
 #[test]
 fn el_html_y_las_casillas_son_los_de_java() {

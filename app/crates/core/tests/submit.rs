@@ -14,7 +14,8 @@ use codebench_core::engine::submit::{Submission, Verdict};
 use codebench_core::engine::{Environment, Language};
 use codebench_core::judge::{self, Judge, JudgeCase};
 use codebench_core::process::Cancel;
-use common::{Temp, engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::java::{engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::temp::Temp;
 
 /// `f(nums)` suma: casos con 1, 2, 3… elementos iguales a 1.
 fn sums(count: usize) -> Judge {

@@ -96,7 +96,7 @@ Diferencias con la app Java, a propósito:
 - [x] Prueba roja→verde: una referencia guardada en minúsculas no omite los casos de expresión (con `java`, para no depender de `kotlinc`).
 - [x] El cambio de firma abarca el juez y la persistencia de Leet: US-005 de `tasks/prd-rust-opt-persistencia-leet.md` queda hecha en este commit.
 
-### US-006: Error tipado del motor (BLOQUEADA por DOM-01)
+### US-006: Error tipado del motor (DOM-01)
 **Description:** As a mantenedor, I want engine errors typed so that `io::ErrorKind` is not lost (ENG-04).
 
 **Acceptance Criteria:**

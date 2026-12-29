@@ -129,7 +129,8 @@ fn todas_las_firmas_dan_entradas_validas_y_distintas() {
         }
         // Los grandes llegan al tamaño máximo de los límites.
         let large: Vec<&Input> = inputs.iter().filter(|i| i.group == Group::Large).collect();
-        assert_eq!(large.len(), 14);
+        let [.., (_, wanted)] = shares(DEFAULT_COUNT);
+        assert_eq!(large.len(), wanted);
         let most = limits
             .iter()
             .filter_map(|l| l.size.or(l.length))

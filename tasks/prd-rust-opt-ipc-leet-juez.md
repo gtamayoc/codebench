@@ -45,7 +45,7 @@ Reglas adicionales:
 | US-006 | Hecha con el motor | `Verdict::name` |
 | US-007 | Hecha | Los ajustes se escriben sin tenerlos bloqueados (`App::save_settings`), y también los casos juez que llegan con una ficha |
 | US-008 | Hecha con la persistencia | `list_sessions` mantiene su firma |
-| US-009 | Pendiente | Se decide al medir `panic = "abort"` en `tasks/prd-rust-opt-calidad-transversal.md`, US-012 |
+| US-009 | Hecha | Sin `panic = "abort"`, el código que recupera un fallo ya sirve en el `.exe`: se mantiene |
 
 En la interfaz, seis sitios no capturaban el error de un comando o lo enseñaban como `[object Object]`. Cada uno tiene su prueba, que fallaba antes del cambio. El texto de un fallo sale de una sola función, `failure` en `app/ui/src/lib/ipc.ts`.
 
@@ -118,12 +118,12 @@ En la interfaz, seis sitios no capturaban el error de un comando o lo enseñaban
 - [x] TAU-12 (`list_sessions` → `store.list()`) se implementa en `tasks/prd-rust-opt-persistencia-leet.md`, US-009. Este PRD no la toca.
 - [x] `list_sessions` mantiene su firma y su tipo `Summary` para la interfaz.
 
-### US-009: Guardas de `lock()` y `panic = "abort"` (TAU-05, BLOQUEADA por decisión)
+### US-009: Guardas de `lock()` y `panic = "abort"` (TAU-05)
 **Description:** As a mantenedor, I want the poisoning and join-error code either active or removed, depending on the decision.
 
 **Acceptance Criteria:**
-- [ ] No empezar hasta decidir TAU-05 (`panic = "abort"` en `app/Cargo.toml`, línea 47): ver `tasks/prd-rust-opt-calidad-transversal.md`.
-- [ ] Cuando se decida: el código de recuperación de `lock()` y de `JoinError` en `leet.rs` se mantiene o se elimina según la decisión, con la nota en el código.
+- [x] Decidido: se quita `panic = "abort"` (`tasks/prd-rust-opt-calidad-transversal.md`, US-012).
+- [x] Se mantiene. En el `.exe`, un fallo dentro de `work` llega a la interfaz como `status.internalError` y la app sigue abierta. El motivo está en `app/Cargo.toml`, junto al perfil.
 
 ## Functional Requirements
 - FR-1: Los comandos IPC de Leet tienen el mismo nombre y devuelven la misma información para casos válidos.

@@ -38,7 +38,7 @@ Reglas adicionales:
 
 | Historia | Estado | Qué se hizo |
 | --- | --- | --- |
-| US-001 | Hecha; falta la comprobación con el `.exe` | Los 63 comandos tienen su permiso en `capabilities/default.json`. Uno sin permiso se rechaza |
+| US-001 | Hecha | Los 63 comandos tienen su permiso en `capabilities/default.json`. Uno sin permiso se rechaza |
 | US-002 | Sin cambio | La app Java también guarda el cursor en 0 |
 | US-003 | Hecha | El aviso mientras se escribe un nombre hace la misma comprobación que crear o renombrar |
 | US-004 | Hecha de otra forma | `PanelPrefs` viaja a la interfaz tal cual: ya no hay nada que copiar |
@@ -57,7 +57,7 @@ Alcance de los permisos: la app solo tiene la ventana `main`, que necesita todos
 - [x] Decidido: permisos por comando. `open_project` sigue admitiendo cualquier carpeta, como la app Java.
 - [x] Confirmar en `app/src-tauri/build.rs` que `tauri_build::build()` se llama sin `AppManifest`.
 - [x] `AppManifest::commands` con permisos por comando en `capabilities/default.json`. `build.rs` lee la lista de ahí, para no escribirla dos veces. Una prueba la compara con `generate_handler!`.
-- [ ] Verificación manual: un comando no listado devuelve error desde el WebView. Registrar el resultado.
+- [x] Verificación manual en un `.exe` compilado sin el permiso de `task_box`: la ventana recibe `Command task_box not allowed by ACL`, y `boot` y `render_markdown` responden.
 
 ### US-002: Cursor de OnliCode conservado en el guardado (TAU-11)
 **Description:** As a mantenedor, I want `cursorPosition` kept across saves, as the Java app does, so that a user does not lose the cursor position.

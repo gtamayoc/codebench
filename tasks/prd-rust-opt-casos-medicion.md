@@ -95,7 +95,7 @@ Diferencia con Java encontrada y no tocada, porque ninguna historia la pide: en 
 - [x] Si Java hace lo mismo, documentar la paridad con un comentario `//` y una prueba. Si no, corregir el mensaje de Rust y añadir prueba roja→verde.
 - [x] La decisión queda en el mensaje del commit.
 
-### US-006: Errores tipados en `typed.rs`, `generator.rs` y `limits.rs` (BLOQUEADA por DOM-01)
+### US-006: Errores tipados en `typed.rs`, `generator.rs` y `limits.rs` (DOM-01)
 **Description:** As a mantenedor, I want these modules to return typed errors instead of `String` (UTL-04, UTL-11).
 
 **Acceptance Criteria:**

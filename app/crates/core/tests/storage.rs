@@ -22,7 +22,8 @@ use codebench_core::onli_state::OnliCodeState;
 use codebench_core::problem::Signature;
 use codebench_core::session::Session;
 use codebench_core::store::{SessionStore, State};
-use common::{Temp, cases, fixture, text};
+use common::fixtures::{cases, fixture, text};
+use common::temp::Temp;
 
 const SESSIONS: [&str; 3] = [
     "00000000-0000-4000-8000-000000000001",
@@ -213,15 +214,23 @@ fn guardar_una_sesion_que_no_era_utf8_conserva_el_original() {
     assert!(copy(".corrupt-2").is_err());
     assert!(std::str::from_utf8(&fs::read(&file).unwrap()).is_ok());
     assert_eq!(store.list().len(), 1);
+}
 
-    // Otro daño distinto no sustituye a la primera copia; el mismo no la repite.
-    let mut second = original.clone();
-    second.insert(name, 0xE1);
-    for bytes in [&second, &original, &second] {
-        fs::write(&file, bytes).unwrap();
+#[test]
+fn cada_dano_distinto_de_una_sesion_tiene_una_sola_copia() {
+    let temp = Temp::new();
+    let store = temp.store();
+    let session = Session::blank("Ejemplo");
+    let file = format!("sessions/{}.json", session.id);
+    temp.write(&file, "");
+    let file = temp.workspace().join(file);
+    let (first, second): (&[u8], &[u8]) = (b"\xF1", b"\xE1");
+    for damaged in [first, second, first, second] {
+        fs::write(&file, damaged).unwrap();
         store.save(&session).unwrap();
     }
-    assert_eq!(copy(".corrupt").unwrap(), original);
+    let copy = |suffix: &str| fs::read(file.with_extension(format!("json{suffix}")));
+    assert_eq!(copy(".corrupt").unwrap(), first);
     assert_eq!(copy(".corrupt-2").unwrap(), second);
     assert!(copy(".corrupt-3").is_err());
 }
@@ -287,26 +296,78 @@ fn los_datos_van_junto_al_exe_si_se_puede_escribir() {
     assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
 }
 
+/// Una carpeta en la que esta cuenta no puede crear archivos. Al soltarla se quita la regla, también si la prueba falla.
+struct Locked<'a> {
+    folder: &'a Path,
+    user: String,
+}
+
+impl<'a> Locked<'a> {
+    fn new(folder: &'a Path) -> Self {
+        let user = env::var("USERNAME").expect("USERNAME: la cuenta a la que se le niega escribir");
+        let locked = Self { folder, user };
+        // WD: crear archivos. Los atributos de solo lectura no lo impiden en una carpeta.
+        locked
+            .icacls(&["/deny", &format!("{}:(WD)", locked.user)])
+            .unwrap();
+        locked
+    }
+
+    fn icacls(&self, arguments: &[&str]) -> Result<(), String> {
+        let output = Command::new("icacls")
+            .arg(self.folder)
+            .args(arguments)
+            .output();
+        match output {
+            Ok(output) if output.status.success() => Ok(()),
+            failed => Err(format!(
+                "icacls {} {arguments:?}: {failed:?}",
+                self.folder.display()
+            )),
+        }
+    }
+}
+
+impl Drop for Locked<'_> {
+    fn drop(&mut self) {
+        // Sin fallar: dentro de otro fallo cerraría el programa de pruebas.
+        if let Err(error) = self.icacls(&["/remove:d", &self.user]) {
+            eprintln!("la carpeta queda sin permiso de escritura: {error}");
+        }
+    }
+}
+
+#[test]
+fn una_carpeta_bloqueada_se_desbloquea_aunque_la_prueba_falle() {
+    let temp = Temp::new();
+    let failed = std::panic::catch_unwind(|| {
+        let _locked = Locked::new(&temp.0);
+        assert!(fs::write(temp.0.join("a"), "").is_err(), "no se bloqueó");
+        panic!("fallo a propósito");
+    });
+    let message = failed.unwrap_err();
+    assert_eq!(message.downcast_ref(), Some(&"fallo a propósito"));
+    fs::write(temp.0.join("a"), "").unwrap();
+}
+
+/// El camino de `main`: los demás usan carpetas de prueba.
+#[test]
+fn los_datos_de_este_programa_estan_en_su_carpeta() {
+    let data = DataDir::for_current_exe().unwrap();
+    let exe = env::current_exe().unwrap();
+    assert_eq!(Some(data.root.as_path()), exe.parent());
+    assert!(!data.is_fallback);
+}
+
 #[test]
 fn con_la_carpeta_de_solo_lectura_los_datos_van_a_localappdata() {
     let temp = Temp::new();
     let exe = temp.0.join("programa");
     let local = temp.0.join("local");
     fs::create_dir_all(&exe).unwrap();
-    let user = env::var("USERNAME").unwrap();
-    let icacls = |arguments: &[&str]| {
-        let status = Command::new("icacls")
-            .arg(&exe)
-            .args(arguments)
-            .output()
-            .unwrap()
-            .status;
-        assert!(status.success(), "icacls {arguments:?}");
-    };
-    // WD: crear archivos. Los atributos de solo lectura no lo impiden en una carpeta.
-    icacls(&["/deny", &format!("{user}:(WD)")]);
+    let locked = Locked::new(&exe);
     let data = DataDir::resolve(&exe, Some(&local));
-    icacls(&["/remove:d", &user]);
+    drop(locked);
     let data = data.unwrap();
     assert!(data.is_fallback);
     assert_eq!(data.root, local.join("CodeBench").join("data"));
@@ -408,7 +469,10 @@ fn los_datos_reales_se_reescriben_sin_cambios() {
     // El historial se abre sobre una copia: registrar no toca el real.
     if workspace.join("history.db").is_file() {
         for name in ["history.db", "history.db-wal"] {
-            let _ = fs::copy(workspace.join(name), temp.workspace().join(name));
+            // El `-wal` solo está si la app Java no llegó a cerrar bien.
+            if workspace.join(name).is_file() {
+                fs::copy(workspace.join(name), temp.workspace().join(name)).unwrap();
+            }
         }
         let history = History::open(&temp.workspace(), log).expect("historial de Java");
         let before = history.count("prueba");
@@ -420,10 +484,9 @@ fn los_datos_reales_se_reescriben_sin_cambios() {
         });
         assert_eq!(history.count("prueba"), before + 1);
         assert_eq!(temp.log(), "");
-        println!("history.db de Java: se abre y admite registros");
     }
-    println!("{checked} archivos comprobados, distintos: {different:?}");
-    assert!(different.is_empty());
+    assert!(checked > 0, "no hay datos en {}", workspace.display());
+    assert!(different.is_empty(), "de {checked}: {different:?}");
 }
 
 /// Antes los paneles eran globales: la app Java actual quita esas claves y añade `projectPanels` al guardar.
