@@ -77,7 +77,7 @@ Las exactas están en `Cargo.lock` y `package-lock.json`.
 | @codemirror/lang-java, lang-python, legacy-modes, lint, search | 6.0.3, 6.2.1, 6.5.5, 6.9.8, 6.7.3 |
 | wry / tao | 0.58.2 / 0.38.0 |
 | serde_json | 1.0.157 |
-| uuid / windows-sys / thiserror | 1.30.0 / 0.101.0 / 2.0.21 |
+| uuid / windows-sys / thiserror | 1.30.0 / 0.101.0 / 2.0.27 |
 | rusqlite (SQLite compilado dentro del `.exe`) | 0.44.0 |
 | ureq (TLS de Windows) | 3.6.0 |
 | svelte / svelte-check | 5.63.0 / 4.8.2 |
