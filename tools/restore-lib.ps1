@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-Descarga a lib\ los JAR que usan la app Java y las pruebas de Kotlin. El repositorio no guarda binarios.
+Descarga a lib\ los JAR de Kotlin que usan las pruebas de app\ y e2e.ps1. El repositorio no guarda binarios y el .exe no
+los necesita.
 
 .DESCRIPTION
 Las versiones salen de tools\dependencies\pom.xml. Necesita Maven en el PATH y acceso a Maven Central.

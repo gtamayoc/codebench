@@ -14,7 +14,7 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 5
 
-  # Dependencias de la app Java (tools/dependencies/pom.xml).
+  # Kotlin para las pruebas de app/ (tools/dependencies/pom.xml).
   - package-ecosystem: "maven"
     directory: "/tools/dependencies"
     schedule:

@@ -39,7 +39,7 @@ pub fn java_env(jdk: &Jdk) -> Environment<'_> {
     }
 }
 
-/// `KOTLIN_HOME` armado con los JAR de `lib/` de la app Java.
+/// `KOTLIN_HOME` armado con los JAR de `lib/`.
 pub fn kotlin_home(temp: &Temp) -> Kotlinc {
     let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../lib");
     let target = temp.0.join("kotlinc/lib");
