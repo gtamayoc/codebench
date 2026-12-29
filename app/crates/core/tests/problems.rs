@@ -126,6 +126,33 @@ fn una_respuesta_remota_solo_se_acepta_si_es_una_ficha() {
 }
 
 #[test]
+fn una_ficha_con_ejemplos_en_codigo_no_se_acepta_de_un_enlace() {
+    let signature = r#"{"names":["n"],"types":["int"],"returns":"int","observedArgument":-1}"#;
+    let ficha = |example: &str| {
+        format!(
+            r#"{{"formatVersion":1,"title":"T","method":"f","signature":{signature},"examples":[{{"name":"d","input":"n = 1","expected":"1","data":true}},{example}]}}"#
+        )
+    };
+    let read = |ficha: &str| problem_file::read_response(200, "application/json", ficha);
+    // Sin `data`, el ejemplo es una expresión: se compila tal cual.
+    for example in [
+        r#"{"name":"e","input":"System.exit(1)","expected":"1"}"#,
+        r#"{"name":"e","input":"System.exit(1)","expected":"1","data":false}"#,
+    ] {
+        let ficha = ficha(example);
+        assert_eq!(read(&ficha).unwrap_err(), FetchError::Code, "{example}");
+        // De un archivo sí se lee, para que la interfaz lo enseñe y pregunte: la app exporta fichas así.
+        let cases = problem_file::import(&ficha).unwrap().session.cases;
+        assert_eq!(
+            cases.iter().map(|c| c.data).collect::<Vec<_>>(),
+            [true, false]
+        );
+    }
+    let data = ficha(r#"{"name":"e","input":"n = 2","expected":"2","data":true}"#);
+    assert_eq!(read(&data).unwrap().session.cases.len(), 2);
+}
+
+#[test]
 fn solo_se_descarga_por_https_sin_credenciales() {
     for url in [
         "http://example.com/ficha.json",

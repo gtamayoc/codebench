@@ -24,11 +24,14 @@ CodeBench ejecuta código escrito por el usuario. Ese código puede ser cualquie
 
 La aplicación no impide ninguna de estas acciones.
 
-**Los casos de prueba se interpolan en código fuente generado.** El motor (`Harness.java`) construye un programa auxiliar que llama al método del usuario con la entrada de cada caso. Esa entrada se inserta literalmente en el código fuente Java o Kotlin que se compila y ejecuta. Esto es por diseño: la entrada debe ser una expresión válida del lenguaje (por ejemplo `new int[]{3, 5, 7}`), y el usuario ya tiene ejecución de código irrestricta a través del editor, así que la interpolación no amplía la superficie de ataque.
+**Los casos de prueba se interpolan en código fuente generado.** El motor (`Harness.java`) construye un programa auxiliar que llama al método del usuario con la entrada de cada caso. Esa entrada se inserta literalmente en el código fuente Java o Kotlin que se compila y ejecuta. Esto es por diseño: la entrada debe ser una expresión válida del lenguaje (por ejemplo `new int[]{3, 5, 7}`), y el usuario ya tiene ejecución de código irrestricta a través del editor, así que en los casos que escribe él mismo la interpolación no amplía la superficie de ataque.
+
+**Una ficha ajena puede traer código.** Un ejemplo que no es un dato tipado es una expresión, y se compila al ejecutar los casos. La versión Rust no acepta esas fichas desde un enlace; al abrirlas desde un archivo, enseña el código y pide confirmación.
 
 ## Recomendaciones de uso
 
 - Ejecute solo código que entienda o que haya escrito usted.
+- Abra solo fichas de personas en las que confíe.
 - Revise el código antes de pegar soluciones ajenas, sobre todo si incluye llamadas a archivos, red o `Runtime.exec`.
 - No deje CodeBench abierto con datos sensibles en el editor si comparte el equipo: el código se guarda en `workspace\`.
 - Para un aislamiento real (cuentas separadas, contenedores o máquinas virtuales) use una herramienta de ese tipo; esta aplicación no la sustituye.

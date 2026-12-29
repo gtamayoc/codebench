@@ -14,6 +14,8 @@ export interface Confirmation {
   kind: 'confirm';
   title: string;
   message: string;
+  /** Código que hay que ver antes de aceptar. */
+  code?: string;
   okText: string;
   done: (accepted: boolean) => void;
 }

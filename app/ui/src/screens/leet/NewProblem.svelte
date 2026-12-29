@@ -1,5 +1,6 @@
 <script lang="ts">
   import Modal from '../../components/Modal.svelte';
+  import { confirm } from '../../lib/dialogs.svelte';
   import { t } from '../../lib/i18n';
   import { call, failure } from '../../lib/ipc';
   import { formatDate, type JudgeInfo, type Session, type Summary } from '../../lib/leet';
@@ -63,10 +64,24 @@
 
   start(false);
 
+  /** Un ejemplo que no es un dato se compila al ejecutar los casos: de una ficha ajena, solo si se acepta. */
+  async function trusted(json: string) {
+    const code = (JSON.parse(json) as Session).cases.filter((example) => !example.data);
+    if (!code.length) return true;
+    return confirm({
+      title: t('leet.codeTitle'),
+      message: t('leet.codeMessage'),
+      code: code.map(({ name, input }) => `${name}:\n${input}`).join('\n\n'),
+      okText: t('leet.codeAccept'),
+    });
+  }
+
   async function openFile() {
     try {
       const json = await call<string | null>('import_problem');
-      if (json) replace(json);
+      if (!json) return;
+      if (await trusted(json)) replace(json);
+      else status = t('leet.fetchCancelled');
     } catch (error) {
       status = failure(error);
     }

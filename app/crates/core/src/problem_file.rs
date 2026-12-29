@@ -125,7 +125,8 @@ pub struct Imported {
     pub judge: Option<Judge>,
 }
 
-/// Lee una ficha. La sesión que devuelve es nueva: no se ha guardado.
+/// Lee una ficha. La sesión que devuelve es nueva: no se ha guardado. Un ejemplo que no es un dato (`data`) es código
+/// que se compilará: quien la abra tiene que enseñarlo y preguntar.
 ///
 /// # Errors
 /// Si no es una ficha de la versión 1, o si algún dato, ejemplo o caso juez no vale: se rechaza entera.
@@ -319,6 +320,8 @@ pub enum FetchError {
     Html,
     TooLarge,
     Incompatible,
+    /// Trae ejemplos que son expresiones: se compilarían al ejecutar los casos.
+    Code,
     Invalid(Error),
 }
 
@@ -375,7 +378,8 @@ pub fn fetch(url: &str) -> Result<Imported, FetchError> {
 /// Qué se hace con la respuesta: solo se lee, no se escribe ni se ejecuta nada.
 ///
 /// # Errors
-/// Si el servidor no respondió 200, si devolvió una página HTML o si el texto no es una ficha válida.
+/// Si el servidor no respondió 200, si devolvió una página HTML, si el texto no es una ficha válida o si trae ejemplos
+/// que son código.
 pub fn read_response(status: u16, content_type: &str, body: &str) -> Result<Imported, FetchError> {
     if status != 200 {
         return Err(FetchError::Http(status));
@@ -383,10 +387,14 @@ pub fn read_response(status: u16, content_type: &str, body: &str) -> Result<Impo
     if content_type.contains("text/html") || java_trim(body).starts_with('<') {
         return Err(FetchError::Html);
     }
-    import(body).map_err(|error| match error {
+    let imported = import(body).map_err(|error| match error {
         Error::Unsupported => FetchError::Incompatible,
         error => FetchError::Invalid(error),
-    })
+    })?;
+    if imported.session.cases.iter().any(|case| !case.data) {
+        return Err(FetchError::Code);
+    }
+    Ok(imported)
 }
 
 #[cfg(test)]

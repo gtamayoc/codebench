@@ -211,6 +211,7 @@ pub fn fetch_problem(app: State<App>, url: &str) -> Result<String, Problem> {
             FetchError::Html => problem("leet.fetchHtml", ""),
             FetchError::TooLarge => problem("leet.fetchTooLarge", ""),
             FetchError::Incompatible => problem("leet.fetchIncompatible", ""),
+            FetchError::Code => problem("leet.fetchCode", ""),
             FetchError::Invalid(detail) => problem("leet.fetchInvalid", detail),
         }),
     }
