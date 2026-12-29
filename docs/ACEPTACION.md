@@ -16,7 +16,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1
 
 | # | Criterio | Cómo se comprueba |
 |---|---|---|
-| 1 | Se inicia y se cierra | El lanzador abre Leet a 1140×720, y al cerrar no quedan procesos. |
+| 1 | Se inicia y se cierra | El lanzador abre Leet a 1140×720, o lo que quepa en la pantalla, y al cerrar no quedan procesos. |
 | 2 | Escribe y ejecuta código | Una solución correcta aprueba los casos propios, en Java y en Kotlin. «Ejecutar main» muestra tiempo y memoria. |
 | 3 | Prueba varias entradas | Cada caso propio queda aprobado o fallido por separado. |
 | 4 | Detecta resultados incorrectos | Un esperado cambiado deja ese caso como «Resultado distinto». |

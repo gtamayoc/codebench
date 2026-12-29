@@ -110,13 +110,16 @@ async function addCase(input, expected) {
 }
 
 async function leet() {
-  await check('el lanzador abre Leet a 1140×720', async () => {
+  await check('el lanzador abre Leet a 1140×720, o lo que quepa en la pantalla', async () => {
     await page.click('Leet Mode');
     await page.until(`!!document.querySelector('dialog[open]')`, 'diálogo inicial');
     if (!(await page.evaluate(`document.body.textContent.includes(${JSON.stringify(t('leet.blank'))})`))) {
       await page.click(t('action.newSession'));
     }
-    await page.until('innerWidth === 1140 && innerHeight === 720', 'tamaño de la ventana', 5000);
+    // Como `window_layout`: la de GitHub es de 1024×768.
+    const fits = 'innerWidth === Math.min(1140, screen.availWidth) && innerHeight === Math.min(720, screen.availHeight)';
+    await page.until(fits, 'tamaño de la ventana', 5000);
+    return page.evaluate('`${innerWidth}×${innerHeight}`');
   });
   await check('crea un problema con restricciones y firma', async () => {
     const field = (key) => `dialog[open] .problem textarea[aria-label="${t(key)}"]`;
