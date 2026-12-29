@@ -1,6 +1,6 @@
 # Informe de auditoría Rust — CodeBench Desktop
 
-**Fecha:** 28 de diciembre de 2026
+**Fecha:** 28 de diciembre de 2026. **Segunda fase:** 29 de diciembre de 2026 (sección 7)
 **Alcance:** `app/`: `codebench-core` (`app/crates/core`) y `codebench` (`app/src-tauri`), con sus pruebas, build scripts y configuración de Cargo.
 **Estándar:** skill `rust-best-practices` (Apollo GraphQL), capítulos 1–9.
 **Documentos relacionados:** [PRD](PRD_RUST_BEST_PRACTICES.md) · [Plan de implementación](RUST_IMPLEMENTATION_PLAN.md)
@@ -10,6 +10,8 @@ Este informe tiene tres partes: la auditoría inicial, que fija la línea base a
 ---
 
 ## Resumen
+
+> **Al 29-12-2026 solo queda abierto el CI (CFG-06):** 76 hallazgos están implementados, 10 cerrados sin cambio y CFG-06 hecho en parte. Las secciones 1 a 6 cuentan la primera fase tal como se cerró el 28-12-2026; lo que allí figura como pendiente está resuelto en la sección 7.
 
 - **Punto de partida sólido en lo básico.** `cargo fmt` y `cargo clippy` con lints por defecto estaban limpios. Los 10 bloques `unsafe` tenían `// SAFETY:`. Las 119 pruebas activas pasaban (tras restaurar `lib/`).
 - **Faltaba el estándar aplicado por herramienta.** No había `[workspace.lints]`, ni `clippy.toml`, ni `rust-toolchain`, ni CI. La única regla de lint estaba en la plantilla de PR, y nada la imponía.
@@ -224,3 +226,71 @@ Estas decisiones cambian superficies de seguridad, de API o de entrega. No se ha
 - **El `e2e` no se ha ejecutado.** La aceptación sobre el `.exe` queda pendiente, en un escritorio aparte, antes de entregarlo.
 - **El caso dañado de OnliCode no se ha comparado con la app Java.** Ver 3.3, punto 3.
 - **Sin commits.** Los cambios están en el árbol de trabajo, para revisión. Los ficheros modificados aparecen con avisos de CRLF/LF de git porque `.gitattributes` normaliza a LF; eso no cambia el contenido.
+
+---
+
+## 7. Segunda fase (28 y 29 de diciembre de 2026)
+
+Los hallazgos se repartieron en diez módulos, cada uno con su PRD y su commit (`tasks/rust-optimizacion-indice.md`).
+
+### 7.1 Resultado
+
+| Prioridad | Total | Implementados | Cerrados sin cambio |
+| --- | --- | --- | --- |
+| P1 | 10 | 10 | 0 |
+| P2 | 44 | 41, y CFG-06 en parte | 2 (TAU-11, ENG-06) |
+| P3 | 33 | 25 | 8 (ENG-09, ENG-10, UTL-14, DOM-10, DOM-11, DOM-14, CFG-08, CFG-09) |
+
+Pruebas de Rust: 220 pasan, 0 fallan y 2 están ignoradas (eran 125 y 1).
+
+### 7.2 Mediciones
+
+Perfil `release`, contra el commit `422ffc9`, salvo que se diga otra cosa.
+
+| Qué | Antes | Ahora | Hallazgo |
+| --- | --- | --- | --- |
+| Markdown: 100 KB de `[` | 13 265 ms | 0,93 ms | UTL-05 |
+| Markdown: una nota normal de 100 KB | 3,38 ms | 2,18 ms | UTL-05, UTL-10 |
+| JSON: objeto de 10 000 claves | 234,7 ms | 8,3 ms | UTL-07 |
+| JSON: leer una sesión de 1 MB | 11,7 ms | 1,5 ms | TAU-12 |
+| JSON: escribirla | 4,8 ms | 1,6 ms | TAU-12 |
+| Listar 20 sesiones de 1 MB | 273 ms | 72 ms | TAU-12 |
+| Listar 100 sesiones de 56 KB | 75 ms | 30 ms | TAU-12 |
+| Árbol de un proyecto de 30 000 entradas | 1 390 ms | 155 ms | DOM-12 |
+| Árbol de 3 300 entradas | 133 ms | 25 ms | DOM-12 |
+| Guardar una sesión pequeña y su estado | 11,7 ms | 7,0 ms | DOM-09 |
+| Arrancar y cerrar un proceso (`cmd /c exit`) | 97,7 ms | 31,2 ms | ENG-14 |
+| Compilar y ejecutar 10 casos de Java | 3 645 ms | 2 620 ms | ENG-14 |
+| Tamaño de `CodeBench.exe` | 6,0 MB | 10,7 MB | TAU-05 |
+
+El tamaño se midió con el mismo código, con y sin `panic = "abort"`. El arranque de un proceso depende de cuántos hilos haya en el equipo: había unos 5 900.
+
+Medido y sin cambio:
+
+- **ENG-09:** los dos clones de 64 KiB cuestan 21 µs por caso, frente a unos 230 ms del proceso Java.
+- **ENG-10:** un caso de 100 000 nodos tarda 12,3–12,4 ms con la copia y 12,5–13,4 ms sin ella.
+- **ENG-06:** diez ejecuciones con un nieto vivo dejan 20 hilos, que desaparecen cuando mueren los nietos.
+
+### 7.3 Que no cambia el resultado
+
+Se comparó la salida con la del código anterior, en el mismo proceso:
+
+- 30 585 000 textos JSON al azar (7 051 943 válidos): mismo valor o mismo mensaje.
+- 3,8 millones de textos Markdown al azar: mismo HTML.
+- 817 489 entradas de casos juez: las mismas.
+- 1 785 674 firmas y 6 146 380 entradas tipadas al azar: mismo valor o mismo mensaje.
+
+### 7.4 Comprobado en el `.exe`
+
+- **Permisos (TAU-03):** en un `.exe` compilado sin el permiso de `task_box`, la ventana recibe `Command task_box not allowed by ACL` y los demás comandos responden.
+- **Fallos (TAU-05):** con dos fallos puestos a propósito, la app sigue abierta y los registra. Un trabajo en segundo plano devuelve «Error interno»; un comando directo deja sin respuesta a quien lo llamó.
+- **Sin carpeta de datos (TAU-02):** en una carpeta sin escritura y sin carpeta de respaldo, aparece el aviso y no se crea nada.
+- **Aceptación (`tools\e2e.ps1`):** las 32 comprobaciones pasan: Leet en Java y Kotlin, juez, envíos, reapertura, OnliCode y aviso sin WebView2.
+
+### 7.5 Límites
+
+- No hay CI: las comprobaciones se pasan a mano (CFG-06).
+- No se ha medido la cobertura de código.
+- No se ha probado un fallo en el hilo de la ventana (`window_layout` y el arranque).
+- La prueba con un enlace a un archivo está ignorada: crearlo necesita un permiso de Windows que la cuenta de desarrollo no tiene. Con carpetas enlazadas sí está probado.
+- Los datos de rendimiento son de un solo equipo.
