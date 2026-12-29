@@ -30,13 +30,14 @@ CodeBench es una aplicación de escritorio para practicar algoritmos, resolver p
 ## Requisitos
 
 - Windows 10 u 11 con **WebView2** (viene incluido en Windows actualizado).
-- **JDK 11 o posterior** con `javac`, para compilar tus soluciones de Java. Para Kotlin hace falta además un **JDK 17 o posterior**, que la aplicación usa solo para su compilador.
+- **JDK 11 o posterior** con `javac`, para compilar tus soluciones de Java.
+- Para Kotlin, además, **`kotlinc`** (en el `PATH` o en `KOTLIN_HOME`) y un **JDK 17 o posterior**, que la aplicación usa solo para ese compilador.
 - Python 3, solo si quieres ejecutar Python en OnliCode.
 
 ## Empezar
 
-1. Comprueba que tienes un **JDK 11 o posterior** con `javac` (`javac -version`). La aplicación lo busca en el `PATH` y en `JAVA_HOME`. Si quieres programar en Kotlin, instala también un **JDK 17 o posterior**: sin él, Kotlin no aparece en la lista de lenguajes.
-2. Abre `CodeBench.bat` y elige **Leet** u **OnliCode**. La primera vez compila la versión Rust, que además necesita lo indicado en [app/README.md](app/README.md). Con `CodeBench.bat java` se abre la versión Java anterior, que necesita antes los JAR de `lib/` (ver [Descargar los JAR](#descargar-los-jar)).
+1. Comprueba que tienes un **JDK 11 o posterior** con `javac` (`javac -version`). La aplicación lo busca en el `PATH` y en `JAVA_HOME`. Si quieres programar en Kotlin, instala también `kotlinc` y un **JDK 17 o posterior**: sin ese JDK, Kotlin no aparece en la lista de lenguajes.
+2. Abre `CodeBench.bat` y elige **Leet** u **OnliCode**. La primera vez compila la aplicación, que además necesita lo indicado en [app/README.md](app/README.md).
 3. Pulsa **F1** para consultar la ayuda de la aplicación. Para ejecutar Python en OnliCode, instala Python 3.
 
 ## Ejecutable portable
@@ -47,76 +48,39 @@ CodeBench es una aplicación de escritorio para practicar algoritmos, resolver p
 
 Genera `export\CodeBench.exe`: un solo archivo de pocos megabytes que se copia a cualquier carpeta y se abre, sin instalar nada ni extraer archivos. Sus datos (`workspace/`) quedan junto a él, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Necesita WebView2 (incluido en Windows actualizado) y, para compilar tus soluciones, un JDK. No tiene firma digital y Windows puede mostrar un aviso de SmartScreen.
 
-Solo recompila si cambió el código. La aplicación está en `app/` (Rust + Tauri); sus requisitos de compilación están en [app/README.md](app/README.md) y las cifras frente a Java en [tasks/rust-linea-base.md](tasks/rust-linea-base.md).
-
-El portable de la versión Java anterior se genera con `.\CodeBench.bat export java` (JDK 17+ con `jpackage`) en `export\java\CodeBench.exe`.
+Solo recompila si cambió el código. Los requisitos de compilación están en [app/README.md](app/README.md).
 
 ## Desarrollo
 
-### Descargar los JAR
+El código está en `app/`: Rust y Tauri 2 para la aplicación y Svelte 5 para la interfaz. [app/README.md](app/README.md) explica la estructura, lo que hay que instalar y las versiones fijadas.
 
-El repositorio no guarda binarios. La app Java, sus comprobaciones y las pruebas Rust de Kotlin usan los JAR de `lib/`; descárgalos una vez con Maven. La app Rust no los necesita.
+### Comprobaciones locales
+
+Desde `app/`:
+
+```powershell
+npm ci
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+npm run check
+npm test
+npm run build
+```
+
+Las pruebas de Kotlin necesitan los JAR del compilador en `lib/`. El repositorio no guarda binarios: descárgalos una vez con Maven, desde la raíz.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\restore-lib.ps1
 ```
 
-### Comprobaciones locales
+Antes de entregar un `.exe`, genera el definitivo con `npm run build:exe` y pasa el recorrido de [aceptación](docs/ACEPTACION.md).
 
-Compila el proyecto desde PowerShell en la raíz del repositorio.
+### Kotlin
 
-```powershell
-$fuentes = Get-ChildItem .\src -Recurse -Filter *.java
-$pruebas = Get-ChildItem .\tools -Filter '*Check.java'
-javac --release 11 -encoding UTF-8 -cp 'lib/*' -d build/verify $fuentes.FullName $pruebas.FullName
-```
+La aplicación usa el `kotlinc` instalado en el equipo; no lleva ninguno dentro. Las pruebas usan la versión de [tools/dependencies/pom.xml](tools/dependencies/pom.xml), hoy la 2.5.0. Para probar otra, cámbiala ahí y vuelve a ejecutar `restore-lib.ps1`.
 
-Después de compilar correctamente, ejecuta las comprobaciones.
-
-```powershell
-$classpath = 'build/verify;assets;lib/*'
-java '-Djava.awt.headless=true' -cp $classpath EditorUndoCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.NotesScrollCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.NotesWorkspaceCheck tabs
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.NotesWorkspaceCheck tree
-java '-Djava.awt.headless=true' -cp $classpath LeetWorkspaceCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.UiPerfCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.PanelDockCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.PanelShortcutsCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.NotesHeaderCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.NotesStyleCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.ExplorerFilterCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.SaveIndicatorCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.RunOutcomeCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.LeetPanelsCheck
-java '-Djava.awt.headless=true' -cp $classpath codebench.ui.DocsCheck
-java '-Djava.awt.headless=true' -cp $classpath HighlightCheck
-java '-Djava.awt.headless=true' -cp $classpath OnliCodeStateCheck
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-needs-build.ps1
-```
-
-`UiPerfCheck` mide los tiempos de la interfaz sin abrir ventanas (arranque de `Theme`, construcción de paneles, resaltado, vista previa, divisores) y nunca falla por un tiempo; imprime la tabla que `tasks/ui-ux-linea-base.md` usa de referencia. `LeetNavigationCheck` abre ventanas de Swing reales, pero no usa el ratón ni el teclado del usuario: despacha los clics, las teclas y los arrastres como eventos de Swing. No forma parte de esta lista y solo se ejecuta a propósito, con `tools\run-desktop-check.ps1`, que la lanza en un escritorio de Windows aparte (no se ve ni quita el foco) y no toca el portapapeles, así que omite la prueba de Copiar solución. Deja el registro, las capturas y el recuento de controles en `build\desktop-<guid>`.
-
-### Dependencias
-
-Antes de cambiar una versión, consulta la documentación oficial y comprueba la compatibilidad con JDK 11 (Java) y con JDK 17 (compilador de Kotlin 2.5). CodeBench usa los JAR locales de `lib/` para compilar, ejecutar y empaquetar la versión Java.
-
-| Dependencia directa | Versión |
-| --- | --- |
-| Kotlin Compiler | 2.5.0 |
-| SQLite JDBC | 3.55.0.0 |
-| SLF4J API y NOP | 2.0.20 |
-
-Kotlin 2.5.0 necesita un JDK 17 o posterior para ejecutar su compilador. CodeBench elige ese JDK entre los instalados sin pedir nada al usuario; si no hay ninguno, Kotlin no aparece en la lista de lenguajes. Java sigue funcionando con JDK 11. Kotlin compila con `-Xjdk-release`, igual que `javac --release`: usa la API del JDK que ejecuta el programa, y el bytecode resultante requiere ese JDK o uno posterior. Con JDK 24 el compilador se ejecuta con `--sun-misc-unsafe-memory-access=allow` para no mostrar avisos de la JVM. [Versiones de Kotlin](https://kotlinlang.org/docs/releases.html) · [Cambios de Kotlin 2.5](https://kotlinlang.org/docs/whatsnew25.html)
-
-Para preparar una actualización, cambia las versiones en [el POM de mantenimiento](tools/dependencies/pom.xml) y resuelve los JAR en una carpeta nueva. Este paso requiere Maven y acceso a Maven Central.
-
-```powershell
-$staging = Join-Path (Get-Location) ('build/dependencies-' + [guid]::NewGuid())
-mvn -B -C -f tools/dependencies/pom.xml "-DoutputDirectory=$staging" "-DincludeScope=runtime" org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies
-```
-
-Reemplaza el conjunto de JAR de `lib/` por el conjunto resuelto y, si cambió Kotlin, sincroniza `KOTLIN_VERSION` en [Environment.java](src/codebench/engine/Environment.java). Ejecuta las comprobaciones locales y genera el portable antes de publicar la actualización.
+Kotlin 2.5 necesita un JDK 17 o posterior para ejecutar su compilador. Por qué, y cómo se elige, está en las [decisiones técnicas](docs/decisiones-stack.md#kotlin-y-jdk).
 
 ## Documentación
 
@@ -130,7 +94,7 @@ Reemplaza el conjunto de JAR de `lib/` por el conjunto resuelto y, si cambió Ko
 
 ### ¿Necesito instalar CodeBench?
 
-No. El ejecutable es portable. Solo necesitas un JDK 11 o posterior para compilar tus soluciones de Java (y un JDK 17 o posterior para Kotlin), y WebView2, que viene con Windows 10 y 11 actualizados.
+No. El ejecutable es portable. Solo necesitas un JDK 11 o posterior para compilar tus soluciones de Java (para Kotlin, `kotlinc` y un JDK 17 o posterior), y WebView2, que viene con Windows 10 y 11 actualizados.
 
 ### ¿Funciona sin Internet?
 
@@ -150,7 +114,7 @@ Sí. La interfaz está en español e inglés, y se cambia desde Ajustes.
 
 ### ¿Es un sandbox?
 
-No. Cada compilación y ejecución corre en un proceso aparte, con límite de tiempo y de memoria, pero el código tiene los mismos permisos que tu usuario de Windows. Lee [docs/SEGURIDAD.md](docs/SEGURIDAD.md) antes de ejecutar código que no hayas escrito tú.
+No. Cada compilación y ejecución corre en un proceso aparte y con límite de tiempo, pero el código tiene los mismos permisos que tu usuario de Windows. Lee [docs/SEGURIDAD.md](docs/SEGURIDAD.md) antes de ejecutar código que no hayas escrito tú.
 
 ## Seguridad
 
@@ -167,4 +131,4 @@ CodeBench Desktop se distribuye bajo la [licencia MIT](LICENSE). Puedes usarlo, 
 Componentes de terceros:
 
 - Las fuentes **CodeBench Sans** de `assets/fonts/` se distribuyen bajo la [SIL Open Font License 1.1](assets/fonts/OFL.txt).
-- Las dependencias (por ejemplo Kotlin, SQLite JDBC, SLF4J, Tauri, CodeMirror o Svelte) mantienen sus propias licencias, en su mayoría permisivas. Consulta la de cada proyecto antes de redistribuir el ejecutable.
+- Las dependencias (por ejemplo Tauri, SQLite, CodeMirror o Svelte) mantienen sus propias licencias, en su mayoría permisivas. Consulta la de cada proyecto antes de redistribuir el ejecutable.

@@ -16,7 +16,7 @@ assignees: ''
 
 ## Alcance
 
-<!-- Modo afectado (Leet, OnliCode o ambos) y si hay que cambiar también la versión Java. -->
+<!-- Modo afectado: Leet, OnliCode o ambos. -->
 
 ## Información adicional
 

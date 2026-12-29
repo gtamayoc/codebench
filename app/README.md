@@ -1,16 +1,17 @@
-# CodeBench en Rust + Tauri
+# CodeBench: el código
 
-Migración de la app Java según `tasks/prd-rust-migration.md`. La app Java sigue en `src/`.
+La aplicación, en Rust, Tauri 2 y Svelte 5. Sustituye a una versión anterior en Java, que está en la etiqueta `java-final`.
 
 ## Estructura
 
 | Carpeta | Contenido |
 | --- | --- |
 | `crates/core` | Lógica sin dependencias de Tauri |
+| `crates/core/helper` | Los cuatro ayudantes de Java que ejecutan las soluciones. `crates/core/build.rs` los compila y los embebe |
 | `src-tauri` | Ventana y puente con la interfaz |
 | `ui` | Interfaz Svelte 5 + TypeScript |
-| `i18n` | Textos en español e inglés, generados desde la app Java |
-| `tools` | Medición frente a Java (`measure.ps1`), aceptación sobre el `.exe` (`e2e.ps1`) y capturas de la interfaz (`capture.mjs`) |
+| `i18n` | Textos en español e inglés |
+| `tools` | Medición de tamaño, arranque y memoria (`measure.ps1`), aceptación sobre el `.exe` (`e2e.ps1`) y capturas de la interfaz (`capture.mjs`) |
 
 ## Requisitos para compilar
 
@@ -19,7 +20,9 @@ Migración de la app Java según `tasks/prd-rust-migration.md`. La app Java sigu
 - Visual Studio 2022 Build Tools con MSVC (14.44) y Windows SDK (10.0.26100).
 - Node 22.22 o posterior de la serie 22, 24.15 o posterior de la serie 24, o 26 (probado con 24.21).
 - JDK 11 o posterior (`JAVA_HOME` o `javac` en el `PATH`): `crates/core/build.rs` compila con `--release 11` los
-  ayudantes de las pruebas tipadas y del juez, que están en `crates/core/helper/`, y los embebe. Las pruebas de Kotlin usan los JAR de `../lib`, que se descargan antes con `..\tools\restore-lib.ps1`, y un JDK 17 o posterior para el compilador de Kotlin 2.5: la prueba se detiene con un mensaje si no lo encuentra.
+  ayudantes de `crates/core/helper/`.
+- Para las pruebas de Kotlin, los JAR de `../lib`, que se descargan antes con `..\tools\restore-lib.ps1`, y un JDK 17 o
+  posterior: la prueba se detiene con un mensaje si no lo encuentra.
 - Python 3 en el `PATH`, solo para las pruebas de OnliCode y `tools\e2e.ps1`.
 
 Quien solo ejecute `CodeBench.exe` necesita WebView2, incluido en Windows 10 y 11 actualizados.
@@ -38,23 +41,23 @@ npm run build:exe   # target\release\CodeBench.exe
 ```
 
 `tools\e2e.ps1` copia el `.exe` solo a una carpeta vacía y recorre la aceptación en un escritorio de Windows aparte, por
-el puerto de depuración de WebView2 (necesita JDK, Python y Node). Con `-Workspace <carpeta>` comprueba además, sobre
-una copia, que los datos creados por Java se abren y que Java vuelve a leerlos.
+el puerto de depuración de WebView2 (necesita JDK, Python y Node). Con `-Workspace <carpeta>` abre además una copia
+de unos datos anteriores y comprueba que no pierden nada. [`docs/ACEPTACION.md`](../docs/ACEPTACION.md) dice qué cubre.
 
 `node tools\capture.mjs <salida> "<nombre>:<ancho>x<alto>:<consulta>"` fotografía la interfaz en Edge sin ventana, con el
 núcleo simulado (`ui/src/mock/`).
 
-`tools\measure.ps1 -Java <portable Java>` compara el `.exe` con el portable Java en un escritorio aparte (unos
-minutos; necesita un JDK y Node). La línea base está en `tasks/rust-linea-base.md`.
+`tools\measure.ps1` mide el `.exe` en un escritorio aparte: tamaño, arranque y memoria (unos minutos; necesita Node).
+Las cifras con las que comparar están en [`docs/decisiones-stack.md`](../docs/decisiones-stack.md).
 
-## Paridad con Java
+## Datos de referencia
 
-`crates/core/tests/fixtures/` guarda las salidas de referencia; su README explica cómo regenerarlas y qué
-comportamientos de Java hay que igualar.
+`crates/core/tests/fixtures/` fija el comportamiento y los formatos que hay que conservar. Su
+[README](crates/core/tests/fixtures/README.md) explica qué guarda cada archivo y cuándo se cambia.
 
 ## Datos
 
-Junto al `.exe`, como en la app Java: `workspace/` y `logs/`. Si la carpeta es de solo lectura, en
+Junto al `.exe`: `workspace/` y `logs/`. Si la carpeta es de solo lectura, en
 `%LOCALAPPDATA%\CodeBench\data`. Para comprobar que unos datos reales se leen y se reescriben sin cambios (no los
 modifica), desde Git Bash:
 

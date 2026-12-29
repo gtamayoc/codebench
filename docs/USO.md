@@ -1,73 +1,63 @@
 # Instrucciones de uso
 
-CodeBench Desktop sirve para escribir, ejecutar y medir soluciones de algoritmos en Java (y Kotlin) en su propio equipo, sin Internet.
-
-## Versión Rust (un solo `.exe`)
-
-`CodeBench.exe`, compilado desde `app/`, hace lo mismo que la versión Java con estas diferencias:
-
-- Se copia a cualquier carpeta y se abre: no extrae nada ni necesita `lib\`. Necesita WebView2 (incluido en Windows 10 y 11 actualizados); si falta, lo dice al abrir.
-- Sus `workspace`, `logs` y `runs` quedan junto al `.exe` (o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura). Son los mismos datos que usa la versión Java: copie `workspace` junto al `.exe` para seguir donde estaba. No use las dos a la vez sobre los mismos datos.
-- Para Kotlin necesita `kotlinc` instalado (en el `PATH` o en `KOTLIN_HOME`); para Java, un JDK; para Python, Python 3.
-- El tamaño de letra, la tabulación y el ajuste de línea de Ajustes se aplican. No hay selector de tema.
-
-Las secciones de «Requisitos» y «Abrir la aplicación» que siguen son de la versión Java; el resto vale para las dos.
+CodeBench Desktop sirve para escribir, ejecutar y medir soluciones de algoritmos en Java y Kotlin, y para trabajar con proyectos de Java y Python, en su propio equipo y sin Internet.
 
 ## Requisitos
 
-- Windows 10 u 11.
-- **JDK 11 o superior** con `javac`. El lanzador lo busca primero en el `PATH` y después en `JAVA_HOME`. Si está en otra carpeta, use el botón **+ JDK** de la barra del editor para añadirla.
-- Para Kotlin, además, **JDK 17 o superior**. La aplicación lo elige sola entre los JDK instalados; si no hay ninguno, Kotlin no aparece en la lista de lenguajes. Añádalo con el botón **+ JDK** si está en otra carpeta.
-- Carpeta `lib\` completa (driver de SQLite y compilador de Kotlin). Se descarga una vez con `tools\restore-lib.ps1`, que necesita Maven.
+- Windows 10 u 11 con **WebView2**, incluido en los equipos actualizados. Si falta, la aplicación lo dice al abrir.
+- **JDK 11 o superior** con `javac`, para Java. Se busca en el `PATH` y en `JAVA_HOME`. Si está en otra carpeta, use el botón **+ JDK** de la barra inferior de Leet para añadirla.
+- Para Kotlin, además, **`kotlinc`** (en el `PATH` o en `KOTLIN_HOME`) y un **JDK 17 o superior**. La aplicación elige ese JDK sola entre los instalados; si no hay ninguno, Kotlin no aparece en la lista de lenguajes.
+- **Python 3** en el `PATH`, solo para ejecutar Python en OnliCode.
 
 ## Abrir la aplicación
 
+`CodeBench.exe` es un único archivo: se copia a cualquier carpeta y se abre. No instala ni extrae nada.
+
+Desde la carpeta del proyecto:
+
 1. Haga doble clic en `CodeBench.bat`. Puede estar en cualquier carpeta; la aplicación se encuentra por su propia ubicación.
 2. La primera vez, el lanzador compila la aplicación (tarda varios minutos) y la abre. Necesita lo indicado en `app\README.md`; después solo vuelve a compilar si cambia el código.
-3. El lanzador deja `CodeBench.exe` junto a `CodeBench.bat` y lo abre: sus datos son los de la carpeta `workspace` del proyecto. Ese `.exe` se puede copiar solo a cualquier otra carpeta.
-4. Si falta algo, el lanzador muestra el motivo en una ventana de consola y espera a que pulse una tecla.
-5. `CodeBench.bat java` abre la versión Java anterior. Comparte los mismos datos, así que no conviene tener las dos abiertas a la vez.
+3. El lanzador deja `CodeBench.exe` junto a `CodeBench.bat` y lo abre.
+4. Si falta algo, muestra el motivo en una ventana de consola y espera a que pulse una tecla.
 
-### Versión portable
+`CodeBench.bat export` genera `export\CodeBench.exe`, listo para copiar a otro equipo.
 
-Para usar CodeBench sin la carpeta del proyecto, ejecute `CodeBench.bat export`. Se genera `export\CodeBench.exe`, un único archivo que puede copiar a cualquier carpeta; sus `workspace`, `logs` y `runs` quedan junto a él. Para compilar código Java o Kotlin sigue haciendo falta un JDK instalado. El portable de la versión Java anterior se genera con `CodeBench.bat export java` en `export\java\CodeBench.exe`.
+### Sus datos
 
-## Escribir y ejecutar una solución
+Las carpetas `workspace` y `logs` quedan junto al `.exe`, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Para seguir en otro sitio, copie `workspace` junto al `.exe` con la aplicación cerrada. Los datos de versiones anteriores de CodeBench se abren igual. [`SEGURIDAD.md`](SEGURIDAD.md) detalla qué hay en cada carpeta.
 
-- El código del editor debe tener una clase llamada **`Solution`** con el método que indique el campo **Método** de la tabla de casos (por defecto, `canMakeArithmeticProgression`).
-- **Probar caso** (Ctrl+Enter) compila y ejecuta solo el caso seleccionado en la tabla.
-- **Ejecutar main**, en el menú **⋯**, ejecuta el método `main` de `Solution` y muestra el estado, el tiempo de compilación, el de ejecución, la memoria y la salida.
-- Mientras algo se ejecuta, el botón **Probar caso** pasa a ser **Detener** (Ctrl+F2). El código del editor se puede seguir editando.
-- Los errores de compilación se subrayan en el editor, con un punto rojo en el margen. Al pasar el cursor por la línea aparece el mensaje. En la consola, los textos como `Solution.java:6` son enlaces que llevan a esa línea.
-- El lenguaje (Java o Kotlin) y el JDK se eligen en la barra superior. Cada sesión recuerda su elección.
+## Leet: escribir y probar una solución
 
-## Probar varios casos
+- El código del editor debe tener una clase llamada **`Solution`** con el método que indique la **firma** del problema.
+- **Ejecutar** (Ctrl+Enter) prueba sus casos, los de la pestaña **Casos de prueba**.
+- **Enviar** (Ctrl+Shift+Enter) prueba la solución con los casos juez y da un veredicto.
+- **Ejecutar main**, en el menú **⋯**, ejecuta el método `main` de `Solution`. Su salida va a la **Consola**, y sus tiempos y memoria, a **Rendimiento**.
+- Mientras algo se ejecuta, el botón que lo empezó pasa a ser **Detener** (Ctrl+F2). El código se puede seguir editando.
+- Los errores de compilación se subrayan en el editor, con una marca en el margen. **Ir a la línea** lleva al primero.
+- El lenguaje (Java o Kotlin) y el JDK se eligen en la barra inferior. Cada sesión recuerda su elección.
 
-- En **Casos de prueba** hay una fila por caso: nombre, entrada (en la sintaxis del lenguaje) y resultado esperado.
-- **Ejecutar todos** (Ctrl+Shift+Enter) ejecuta cada caso en su propio proceso y marca aprobado o fallido.
-- El resultado aparece **una sola vez**, completo, en la **franja de resultados** sobre la tabla de casos (por ejemplo, «Solo el caso «Case 1»: 1 de 1 casos locales aprobados»). El indicador del panel lateral solo muestra un icono y un estado breve (Compilando, Aprobado, Falló, Detenido), y la barra inferior vuelve a **Listo**; solo muestra mensajes de la sesión, como el guardado, el JDK o el idioma. Un error de compilación muestra su primer mensaje en la franja y el detalle en la **Consola**.
-- **Generar** crea casos aleatorios (arrays ordenados, invertidos, repetidos, con signos mixtos o valores extremos). Eliga la semilla, los límites y una versión de referencia: el resultado esperado sale de ejecutar esa versión. La semilla queda en el nombre de cada caso para reproducir un fallo; para reproducirlo, use la misma semilla y los mismos límites.
+### Casos de prueba
 
-## Problema
+- Hay una pestaña por caso, con un campo por parámetro si el caso es de **Datos tipados** (necesita la firma del problema). Si no, la entrada es una expresión del lenguaje.
+- El botón **+** añade un caso, y **⋯** permite probar solo ese, duplicarlo, cambiarle el nombre o eliminarlo.
+- Si deja **Esperado** vacío, se usa la respuesta de la solución de referencia. Sin referencia se muestra lo obtenido, sin contarlo como fallo.
+- **Generar casos propios…**, en el menú **⋯**, crea casos aleatorios para firmas con enteros y arreglos de enteros. Elija la semilla, los límites y una versión de referencia: el esperado sale de ejecutar esa versión. La misma semilla con los mismos límites da los mismos casos.
 
-- El panel **Problema** tiene las pestañas **Enunciado**, **Restricciones**, **Notas** y **Firma** en una sola fila. **Vista previa** es un botón dentro de Enunciado, Restricciones y Notas: muestra ese texto con formato Markdown y un segundo clic vuelve a escribir.
-- El pie del editor muestra el estado de la última compilación, el botón de errores (cuando los hay) y la posición del cursor (**Ln**, **Col**).
+### Enviar y el juez
 
-## Medir y comparar
+LeetCode no publica sus casos ocultos, así que CodeBench los crea en su equipo. **Preparar juez…**, en el menú **⋯**, pide los límites de cada parámetro y una solución de referencia correcta, y crea los casos (145 si no cambia la cantidad). El veredicto es el de esos casos, no el de LeetCode. La ayuda (F1), tema «Leet: resultados y paneles», explica cada paso y cada veredicto.
 
-- **Rendimiento** (panel inferior): tiempo de compilación y de ejecución, memoria, heap y CPU de cada ejecución.
-- Para medir una solución con repeticiones, use **Comparar** (Ctrl+Shift+C) con las versiones guardadas: muestra la mediana, el mínimo, el máximo y la desviación estándar, y cuántos casos pasa cada versión.
-- Las mediciones son locales. No son equivalentes exactos a las de LeetCode.
+### Problema y envíos
 
-## Versiones y sesiones
+- La pestaña **Enunciado** muestra el problema con formato. **Editar** abre la ficha: enunciado, restricciones, notas y firma.
+- La pestaña **Envíos** guarda los 50 últimos de cada problema y permite cargar su código en el editor.
+- **Exportar problema** y **Abrir original** están en el menú **⋯**.
 
-- **Guardar versión** guarda una copia del código; **Cargar** la recupera. Tras cargarla, **Deshacer** en el aviso devuelve el código anterior.
-- **Sesiones** abre la lista de problemas guardados. **Cerrar sesión** guarda y vuelve a la lista.
-- Todo se guarda solo, mientras escribe. Cerrar y reabrir la aplicación recupera el trabajo.
+### Versiones, comparación y sesiones
 
-## Paneles
-
-Los paneles **Casos de prueba**, **Resultados**, **Consola** y **Rendimiento** de Leet se muestran u ocultan con sus interruptores de la barra. Ocultos por defecto, para que el editor quede libre. Las **Notas** son de OnliCode (secciones siguientes).
+- **Versiones…**, en el menú **⋯**, guarda una copia del código o carga una anterior. Tras cargarla, **Deshacer** en el aviso devuelve el código que había.
+- **Comparar versiones…** (Ctrl+Shift+C) ejecuta cinco veces cada versión y muestra la mediana, el mínimo, el máximo y la desviación estándar, y cuántos casos pasa. Las mediciones son locales: no equivalen a las de LeetCode.
+- **Sesiones** abre la lista de problemas guardados. Todo se guarda solo, mientras escribe; cerrar y reabrir la aplicación recupera el trabajo.
 
 ## OnliCode
 
@@ -92,17 +82,17 @@ El panel **Notas** está en la parte inferior, a la izquierda de la consola, y e
 - **Casillas.** En la Vista previa, un clic en `[ ]` o `[x]` marca o desmarca esa tarea. Solo cambia su línea del texto, y el cambio pasa por el autoguardado.
 - **Fondo claro y letras.** El botón **⋯**, a la derecha de las pestañas, abre **Opciones de notas**, que también tiene **Barra de formato**. **Fondo claro** cambia los colores del contenido de las notas, no los de la aplicación. **Letra del editor** y **Letra de la vista** eligen la tipografía de la Edición y de la Vista previa. Estas preferencias valen para todos los proyectos.
 
-## Ayuda, idioma y privacidad
+## Ayuda, ajustes y privacidad
 
 - **F1** abre la ayuda, que funciona sin Internet. Busque en el cuadro **Buscar**: ignora mayúsculas y acentos.
-- **Ajustes** cambia el idioma de la interfaz (se aplica al reiniciar), muestra la lista de atajos y da acceso a la ventana **Ayuda** y a **Privacidad**.
+- **Ajustes** cambia el idioma de la interfaz (se aplica al reiniciar), el tamaño de letra, la tabulación y el ajuste de línea del editor, y las carpetas de JDK. También muestra la lista de atajos y da acceso a **Ayuda** y a **Privacidad**.
 
 ## Atajos principales
 
 | Tecla | Acción |
 |---|---|
-| Ctrl+Enter | Probar el caso seleccionado (en OnliCode, ejecutar el archivo) |
-| Ctrl+Shift+Enter | Ejecutar todos los casos |
+| Ctrl+Enter | Ejecutar: probar sus casos (en OnliCode, ejecutar el archivo) |
+| Ctrl+Shift+Enter | Enviar la solución a los casos juez |
 | Ctrl+F2 | Detener la ejecución |
 | Ctrl+S | Guardar ahora |
 | Ctrl+F | Buscar en el código |
@@ -117,7 +107,7 @@ La lista completa está en la ayuda (F1) y en Ajustes.
 
 ## Límites conocidos
 
-- El tiempo máximo de ejecución (5 s) y el de compilación (60 s) son fijos; no se pueden cambiar desde la interfaz.
+- El tiempo máximo de un caso propio (5 s), el de un archivo de OnliCode (30 s) y el de compilación (60 s) son fijos. El de los casos juez se cambia en «Preparar juez».
 - La interfaz está en español e inglés, pero la ayuda está solo en español.
-- Solo se generan casos para argumentos de tipo `int[]`.
+- Los programas no pueden leer del teclado: no hay entrada en la consola.
 - Ejecutar código de terceros supone un riesgo: lea [`SEGURIDAD.md`](SEGURIDAD.md).

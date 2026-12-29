@@ -6,18 +6,17 @@ Gracias por tu interés en CodeBench Desktop. Antes de empezar, lee el [código 
 
 - Para cambios grandes, abre un issue y coméntalo antes de escribir el código.
 - Lee la [guía de uso](docs/USO.md) y la [documentación de seguridad](docs/SEGURIDAD.md) para conocer el comportamiento esperado de la aplicación.
-- La app Java en `src/` sigue siendo la referencia de comportamiento de la versión Rust en `app/`.
+- El código está en `app/`. [app/README.md](app/README.md) explica su estructura.
 
 ## Preparar el entorno
 
 - Windows 10 u 11 con WebView2.
-- **JDK 11 o posterior** con `javac` en el `PATH` o en `JAVA_HOME`.
-- Para la app Rust y Tauri: los requisitos de [app/README.md](app/README.md).
-- Para la app Java y sus comprobaciones: descarga los JAR de `lib/` con `tools\restore-lib.ps1`. Los JAR no se versionan.
+- Los requisitos de [app/README.md](app/README.md): Rust, Node, un JDK y las herramientas de Visual Studio.
+- Los JAR de Kotlin para las pruebas: descárgalos en `lib/` con `tools\restore-lib.ps1`, que necesita Maven. No se versionan.
 
 ## Comprobaciones antes de un pull request
 
-**Versión Rust** (desde `app/`):
+Desde `app/`:
 
 ```powershell
 cargo fmt --all -- --check
@@ -28,17 +27,19 @@ npm test
 npm run build
 ```
 
-**Versión Java** (desde la raíz del repositorio): compila con `javac --release 11` y ejecuta las comprobaciones de `tools/`. Los comandos exactos están en la sección [Comprobaciones locales](README.md#comprobaciones-locales) del README.
+No hay integración continua: estas comprobaciones se pasan a mano, así que indica su resultado en el pull request.
 
 Si tu cambio afecta a la interfaz, comprueba también el texto en español e inglés.
 
 ## Reglas del proyecto
 
-- **Compatibilidad con JDK 11** en la app Java y en las herramientas de compilación. Al actualizar Kotlin, comprueba que el compilador siga funcionando con JDK 11.
+- **Compatibilidad con JDK 11** en los ayudantes de `app/crates/core/helper/`, que ejecutan las soluciones con el JDK de cada usuario.
+- **Compatibilidad con los datos existentes.** Las sesiones y los ajustes que ya tienen los usuarios se tienen que seguir abriendo.
 - **Sin binarios en el repositorio.** `.exe`, `.jar`, `.dll` y similares están ignorados en `.gitignore`. Las fuentes e iconos de `assets/` son la única excepción.
-- **Textos y fixtures generados.** Los textos de `app/i18n/` y los fixtures de `app/crates/core/tests/fixtures/` los genera `tools/GoldenDump.java`. Cambia el generador y regenera los archivos en lugar de editarlos a mano.
+- **Textos en los dos idiomas.** Todo texto de la interfaz va en `app/i18n/`, en español y en inglés, con la misma clave.
+- **Fixtures congelados.** Los de `app/crates/core/tests/fixtures/` se editan a mano, y solo cuando cambia a propósito lo que fijan. Su [README](app/crates/core/tests/fixtures/README.md) lo explica.
 - **Sin datos personales.** No incluyas rutas de tu equipo, nombres de usuario, direcciones de correo ni datos reales en el código, los tests o la documentación. Usa rutas genéricas como `C:\Ejemplo`.
-- **Dependencias.** Antes de cambiar una versión, revisa la documentación oficial y la compatibilidad con JDK 11. Las versiones fijadas están en el [README](README.md#dependencias) y en [app/README.md](app/README.md).
+- **Dependencias.** Antes de cambiar una versión, revisa la documentación oficial. Las versiones fijadas están en [app/README.md](app/README.md).
 
 ## Pull requests
 
