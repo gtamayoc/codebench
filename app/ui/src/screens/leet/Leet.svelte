@@ -407,15 +407,13 @@
 
   // ── Generador y comparador ──────────────────────────────────────
 
-  async function openGenerator() {
+  /** Por qué no se pueden generar casos con esta firma; `null` si se puede. */
+  const noGenerator = () =>
+    call<string | null>('check_generator', { session: json() }).then((why) => why && t(why), failure);
+
+  function openGenerator() {
     if (running || !session) return;
-    try {
-      const why = await call<string | null>('check_generator', { session: json() });
-      if (why) toast('warning', t(why));
-      else generating = { references: candidates(), session: json() };
-    } catch (error) {
-      toast('error', failure(error));
-    }
+    generating = { references: candidates(), session: json() };
   }
 
   async function generate(settings: GeneratorSettings, reference: Candidate) {
@@ -508,10 +506,12 @@
     if (await save()) status = { icon: 'ok', text: t('status.saved') };
   }
 
-  function moreMenu(button: Element) {
+  async function moreMenu(button: Element) {
+    const reason = await noGenerator();
+    if (!session) return;
     showMenuUnder(button, [
       { label: t('judge.menu'), disabled: running, action: () => openJudge() },
-      { label: t('leet.generate'), disabled: running, action: openGenerator },
+      { label: t('leet.generate'), disabled: running || !!reason, reason, action: openGenerator },
       null,
       { label: t('leet.versions'), action: () => (versionsOpen = true) },
       { label: t('leet.compare'), shortcut: 'Ctrl+Shift+C', disabled: running, action: openComparison },

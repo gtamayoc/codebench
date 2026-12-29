@@ -1,6 +1,7 @@
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import ContextMenu from './components/ContextMenu.svelte';
 import { app } from './lib/app.svelte';
 import { setTexts, t } from './lib/i18n';
 import type { Session } from './lib/leet';
@@ -63,20 +64,25 @@ const press = (key: string, extra = {}) => fireEvent.keyDown(window, { key, ctrl
 const submit = () => press('Enter', { shiftKey: true });
 const caseTabs = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.cases [role="tab"]')];
 
-/** Elige una entrada del menú ⋯ de la barra. */
-async function choose(key: string) {
+/** Abre el menú ⋯ de la barra. */
+async function more() {
+  menu.open = null;
   await fireEvent.click(button('leet.moreActions'));
-  const item = menu.open!.items.find((entry) => entry && 'label' in entry && entry.label === t(key));
-  if (item && 'action' in item) item.action();
+  return vi.waitFor(() => menu.open!.items.flatMap((item) => (item && 'label' in item ? [item] : [])));
+}
+
+/** Elige una entrada del menú ⋯. */
+async function choose(key: string) {
+  const item = (await more()).find((entry) => entry.label === t(key))!;
+  expect(item.disabled).toBeFalsy();
+  item.action();
 }
 
 test('la barra tiene Ejecutar, Enviar y el menú con todo lo demás', async () => {
   const { container } = await openSession();
   const labels = [...container.querySelectorAll('.toolbar button')].map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim());
   expect(labels).toEqual([t('action.run'), t('action.submit'), t('leet.moreActions')]);
-  await fireEvent.click(button('leet.moreActions'));
-  const entries = menu.open!.items.flatMap((item) => (item && 'label' in item ? [item.label] : []));
-  expect(entries).toEqual(
+  expect((await more()).map((item) => item.label)).toEqual(
     [
       'judge.menu', 'leet.generate', 'leet.versions', 'leet.compare', 'leet.main', 'panel.console',
       'panel.performance', 'leet.copy', 'leet.export', 'leet.openOriginal', 'action.help',
@@ -296,12 +302,18 @@ test('una firma no válida se explica con su texto y no se ejecuta', async () =>
   expect(named('run_cases')).toEqual([]);
 });
 
-test('si no se puede comprobar el generador, se avisa y no se abre', async () => {
+test('si no se pueden generar casos, la opción está desactivada y dice por qué', async () => {
   await openSession();
-  replies.check_generator = broken;
-  await choose('leet.generate');
-  await warned();
-  expect(document.querySelector('dialog')).toBeNull();
+  render(ContextMenu);
+  for (const [reply, why] of [[() => 'gen.unsupported', t('gen.unsupported')], [broken, 'Dato no legible']] as const) {
+    replies.check_generator = reply;
+    await more();
+    const item = await screen.findByRole('menuitem', { name: `${t('leet.generate')} ${why}` });
+    expect(item).toHaveProperty('disabled', true);
+  }
+  replies.check_generator = () => null;
+  await more();
+  expect(await screen.findByRole('menuitem', { name: t('leet.generate') })).toHaveProperty('disabled', false);
 });
 
 test('los ajustes del generador que no se pueden comprobar no lanzan la generación', async () => {

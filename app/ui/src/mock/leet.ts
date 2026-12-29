@@ -89,7 +89,7 @@ export const leetHandlers: typeof handlers = {
   input_fields: (args) =>
     [...String(args.input).matchAll(/(\w+) = (\[[^\]]*\]|[^,]+)/g)].map((match) => [match[1], match[2]]),
   check_cases: () => [],
-  check_generator: () => null,
+  check_generator: (_, query) => (query.has('nosignature') ? 'gen.unsupported' : null),
   run_cases: (args) => {
     send(args.onEvent, { kind: 'started', index: 0 });
     const known = [passed(0, '[0,1]', true), passed(1, '[1,2]', true), passed(2, '[0,0]', false)];

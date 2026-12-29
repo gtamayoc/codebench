@@ -4,6 +4,8 @@ export type MenuItem = {
   shortcut?: string;
   checked?: boolean;
   disabled?: boolean;
+  /** Por qué no se puede elegir. */
+  reason?: string | null;
   action: () => void;
 } | { header: string } | null;
 

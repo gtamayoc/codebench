@@ -72,7 +72,10 @@
           onclick={() => choose(item)}
         >
           <span class="mark">{#if item.checked}<Icon name="ok" size={12} />{/if}</span>
-          <span class="label">{item.label}</span>
+          <span class="label">
+            {item.label}
+            {#if item.reason}<span class="reason">{item.reason}</span>{/if}
+          </span>
           <span class="shortcut">{item.shortcut ?? ''}</span>
         </button>
       {/if}
@@ -122,6 +125,14 @@
 
   .label {
     flex: 1;
+  }
+
+  .reason {
+    display: block;
+    max-width: 260px;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
   }
 
   .shortcut {

@@ -41,7 +41,7 @@ Las carpetas `workspace` y `logs` quedan junto al `.exe`, o en `%LOCALAPPDATA%\C
 - Hay una pestaña por caso, con un campo por parámetro si el caso es de **Datos tipados** (necesita la firma del problema). Si no, la entrada es una expresión del lenguaje.
 - El botón **+** añade un caso, y **⋯** permite probar solo ese, duplicarlo, cambiarle el nombre o eliminarlo.
 - Si deja **Esperado** vacío, se usa la respuesta de la solución de referencia. Sin referencia se muestra lo obtenido, sin contarlo como fallo.
-- **Generar casos propios…**, en el menú **⋯**, crea casos aleatorios para firmas con enteros y arreglos de enteros. Elija la semilla, los límites y una versión de referencia: el esperado sale de ejecutar esa versión. La misma semilla con los mismos límites da los mismos casos.
+- **Generar casos propios…**, en el menú **⋯**, crea casos aleatorios para firmas con enteros y arreglos de enteros. Elija la semilla, los límites y una versión de referencia: el esperado sale de ejecutar esa versión. La misma semilla con los mismos límites da los mismos casos. Con otras firmas la opción está desactivada y dice por qué.
 
 ### Enviar y el juez
 
