@@ -43,7 +43,7 @@ La condición era ahorrar memoria sin pasar de 16 ms por pulsación. La fluidez 
 - **JSON para sesiones, juez, envíos y ajustes; SQLite solo para el historial.** Los JSON se pueden leer, copiar y borrar a mano.
 - **Junto al `.exe`.** El portable no deja datos fuera de su carpeta, salvo que sea de solo lectura.
 - **Los casos juez y los envíos van aparte de la sesión** (`workspace/judge` y `workspace/submissions`). Se separaron porque la versión de Java reescribía la sesión sin lo que no conocía. Hoy evita además reescribir decenas de MB cada vez que se guarda el código.
-- **Nada dañado se sustituye sin copia.** Un archivo que no es UTF-8 se guarda en `<archivo>.corrupt` antes de escribir encima. Las copias de `config.json` se numeran, hasta 20.
+- **Nada dañado se sustituye sin copia.** Un archivo que no es UTF-8, o unos envíos que no se pueden leer, se guarda en `<archivo>.corrupt` antes de escribir encima. Las copias de `config.json` se numeran, hasta 20.
 - **Una sesión con un lenguaje desconocido no se abre.** Se omite y se registra; el archivo no se toca.
 
 ## Proyectos de OnliCode

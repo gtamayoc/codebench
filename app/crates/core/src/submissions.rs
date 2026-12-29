@@ -1,13 +1,13 @@
 //! Los últimos envíos de cada problema (`workspace/submissions/<id de sesión>.json`), con su código.
 
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
 
 use crate::engine::submit::Verdict;
-use crate::files::{data_file, read_text, remove_if_exists, write_data};
+use crate::files::{data_file, keep_damaged, read_text, remove_if_exists, write_data};
 use crate::language::Language;
 use crate::log::Log;
 
@@ -48,32 +48,37 @@ impl SubmissionStore {
 
     /// Del más reciente al más antiguo. Un archivo dañado se registra y se conserva.
     pub fn list(&self, id: &str) -> Vec<Entry> {
-        self.read(id).unwrap_or_else(|error| {
+        let entries = data_file(&self.folder, id).and_then(|file| read(&file));
+        entries.unwrap_or_else(|error| {
             self.log
                 .error(&format!("Envíos dañados, se omiten: {id}"), error);
             Vec::new()
         })
     }
 
-    /// Anota un envío y descarta los que pasen de [`KEPT`].
+    /// Anota un envío y descarta los que pasen de [`KEPT`]. Si lo guardado está dañado, se aparta en
+    /// `<id>.json.corrupt` y se empieza de nuevo.
     ///
     /// # Errors
-    /// Si el id no sirve como nombre de archivo, si lo guardado está dañado o si no se puede escribir. También queda
-    /// en el registro.
+    /// Si el id no sirve como nombre de archivo, si no se puede leer o apartar lo guardado o si no se puede escribir.
+    /// Entonces lo guardado no cambia. También queda en el registro.
     pub fn add(&self, id: &str, entry: Entry) -> io::Result<()> {
         let _guard = CHANGING.lock().unwrap_or_else(PoisonError::into_inner);
-        // Sobre un archivo dañado no se escribe: se perdería lo que aún se pueda recuperar.
-        let result = self
-            .read(id)
-            .map_err(io::Error::other)
-            .and_then(|mut entries| {
-                entries.insert(0, entry);
-                entries.truncate(KEPT);
-                write_data(
-                    &data_file(&self.folder, id)?,
-                    &serde_json::to_string(&entries)?,
-                )
-            });
+        let result = data_file(&self.folder, id).and_then(|file| {
+            let mut entries = match read(&file) {
+                Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                    // Aún se puede recuperar algo a mano: no se escribe encima sin una copia.
+                    keep_damaged(&file, &fs::read(&file)?)?;
+                    self.log
+                        .error(&format!("Envíos dañados, se apartan: {id}"), error);
+                    Vec::new()
+                }
+                read => read?,
+            };
+            entries.insert(0, entry);
+            entries.truncate(KEPT);
+            write_data(&file, &serde_json::to_string(&entries)?)
+        });
         self.logged(result, &format!("No se pudo guardar el envío de {id}"))
     }
 
@@ -87,19 +92,19 @@ impl SubmissionStore {
         self.logged(result, &format!("No se pudieron borrar los envíos de {id}"))
     }
 
-    fn read(&self, id: &str) -> Result<Vec<Entry>, String> {
-        let file = data_file(&self.folder, id).map_err(|e| e.to_string())?;
-        if !file.is_file() {
-            return Ok(Vec::new());
-        }
-        let text = read_text(&file).map_err(|e| e.to_string())?;
-        serde_json::from_str(&text).map_err(|e| e.to_string())
-    }
-
     fn logged(&self, result: io::Result<()>, message: &str) -> io::Result<()> {
         if let Err(error) = &result {
             self.log.error(message, error);
         }
         result
     }
+}
+
+/// Los envíos de un archivo; ninguno si no existe. `InvalidData` si está dañado: los demás errores son del disco.
+fn read(file: &Path) -> io::Result<Vec<Entry>> {
+    if !file.is_file() {
+        return Ok(Vec::new());
+    }
+    serde_json::from_str(&read_text(file)?)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }

@@ -66,12 +66,34 @@ fn los_envios_simultaneos_no_se_pierden() {
 }
 
 #[test]
-fn un_archivo_danado_no_se_pisa() {
+fn un_archivo_danado_se_aparta_y_los_envios_siguientes_se_guardan() {
     let temp = Temp::new();
     let store = SubmissionStore::new(&temp.workspace(), Log::new(&temp.0));
     temp.write("submissions/s.json", "[{]");
     assert_eq!(store.list("s"), []);
-    assert!(store.add("s", entry(1)).is_err());
-    assert_eq!(temp.read("submissions/s.json"), "[{]");
-    assert!(temp.log().contains("Envíos dañados"));
+    assert_eq!(temp.read("submissions/s.json"), "[{]", "leer no lo cambia");
+    store.add("s", entry(1)).unwrap();
+    store.add("s", entry(2)).unwrap();
+    assert_eq!(store.list("s"), [entry(2), entry(1)]);
+    assert_eq!(temp.read("submissions/s.json.corrupt"), "[{]");
+    assert!(temp.log().contains("Envíos dañados, se apartan: s"));
+}
+
+/// Un archivo que no se puede leer no está dañado: puede tener los envíos enteros.
+#[test]
+fn si_no_se_pueden_leer_los_envios_no_se_tocan() {
+    use std::os::windows::fs::OpenOptionsExt as _;
+    let temp = Temp::new();
+    let store = SubmissionStore::new(&temp.workspace(), Log::new(&temp.0));
+    store.add("s", entry(1)).unwrap();
+    let file = temp.workspace().join("submissions/s.json");
+    let alone = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&file)
+        .unwrap();
+    assert!(store.add("s", entry(2)).is_err());
+    drop(alone);
+    assert_eq!(store.list("s"), [entry(1)]);
+    assert!(!temp.workspace().join("submissions/s.json.corrupt").exists());
 }

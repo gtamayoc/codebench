@@ -7,7 +7,6 @@ Lo que sigue abierto de los planes de 2026, comprobado en el código el 29-12-20
 | Qué | Origen |
 | --- | --- |
 | Los errores de datos tipados están fijos y en dos idiomas a la vez («Complete signature / complete la firma»), en `app/crates/core/src/typed.rs`. Deberían salir de `app/i18n/`. | `prd-modo-leet.md`, `PRD_RUST_BEST_PRACTICES.md` |
-| Si el archivo de envíos de un problema está dañado, los envíos siguientes dan veredicto pero no se guardan. El archivo se conserva. | `prd-rust-opt-juez.md` |
 | «Generar casos propios…» se puede pulsar aunque la firma no lo admita, y entonces avisa. Debería estar desactivado, con el motivo. | `prd-modo-leet.md`, US-013 |
 | Hay comentarios del código que citan archivos de la app Java (`Theme.java`, `Harness.java`, `Markdown.java`…). Solo existen en `java-final`. | Retirada de la app Java |
 
