@@ -85,6 +85,9 @@ jobs:
       - name: JAR de Kotlin para la aceptación
         run: powershell -NoProfile -ExecutionPolicy Bypass -File ..\tools\restore-lib.ps1
       - run: npm ci
+      # Antes de compilar: si una dependencia nueva no trae su texto, se sabe enseguida.
+      - name: Licencias de lo que lleva el .exe
+        run: node tools/licenses.mjs paquete/licencias
       - run: npm run build:exe
       - name: Aceptación sobre el .exe
         # Sin el kotlinc del equipo de GitHub: e2e.ps1 usa entonces los JAR de lib\, la versión que fija el proyecto.
@@ -92,10 +95,7 @@ jobs:
           $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'kotlinc.bat')) }) -join ';'
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\e2e.ps1
       - name: Reunir el paquete
-        run: |
-          New-Item -ItemType Directory paquete | Out-Null
-          Copy-Item target\release\CodeBench.exe, ..\LICENSE paquete
-          Copy-Item ..\assets\fonts\OFL.txt paquete\LICENSE-fuentes.txt
+        run: Copy-Item target\release\CodeBench.exe, ..\LICENSE paquete
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CodeBench-windows-x64

@@ -42,7 +42,7 @@ CodeBench es una aplicación de escritorio para practicar algoritmos, resolver p
 
 ## Ejecutable portable
 
-- **Descargarlo.** Las versiones publicadas están en [Releases](https://github.com/gtamayoc/codebench/releases), en un `.zip` con `CodeBench.exe` y sus licencias. El de cada cambio de `main` se descarga desde su ejecución en [Actions](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml), en «Artifacts», durante 30 días y con una cuenta de GitHub.
+- **Descargarlo.** Las versiones publicadas están en [Releases](https://github.com/gtamayoc/codebench/releases), en un `.zip` con `CodeBench.exe`, su licencia y las de sus componentes. El de cada cambio de `main` se descarga desde su ejecución en [Actions](https://github.com/gtamayoc/codebench/actions/workflows/comprobaciones.yml), en «Artifacts», durante 30 días y con una cuenta de GitHub.
 - **Generarlo.** `.\CodeBench.bat export` lo deja en `export\CodeBench.exe`.
 
 Es un solo archivo de pocos megabytes que se copia a cualquier carpeta y se abre, sin instalar nada. Sus datos (`workspace/`) quedan junto a él, o en `%LOCALAPPDATA%\CodeBench\data` si la carpeta es de solo lectura. Necesita WebView2 (incluido en Windows actualizado) y, para compilar tus soluciones, un JDK. No tiene firma digital y Windows puede mostrar un aviso de SmartScreen.
@@ -133,4 +133,4 @@ CodeBench Desktop se distribuye bajo la [licencia MIT](LICENSE). Puedes usarlo, 
 Componentes de terceros:
 
 - Las fuentes **CodeBench Sans** de `assets/fonts/` se distribuyen bajo la [SIL Open Font License 1.1](assets/fonts/OFL.txt).
-- Las dependencias (por ejemplo Tauri, SQLite, CodeMirror o Svelte) mantienen sus propias licencias, en su mayoría permisivas. Consulta la de cada proyecto antes de redistribuir el ejecutable.
+- Las dependencias (por ejemplo Tauri, SQLite, CodeMirror o Svelte) mantienen sus propias licencias, en su mayoría permisivas. Los paquetes publicados las llevan en `licencias/`. Si redistribuyes un ejecutable que hayas compilado tú, genéralas desde `app/` con `node tools\licenses.mjs <carpeta>` y entrégalas con él.

@@ -11,7 +11,7 @@ La aplicación, en Rust, Tauri 2 y Svelte 5. Sustituye a una versión anterior e
 | `src-tauri` | Ventana y puente con la interfaz |
 | `ui` | Interfaz Svelte 5 + TypeScript |
 | `i18n` | Textos en español e inglés |
-| `tools` | Medición de tamaño, arranque y memoria (`measure.ps1`), aceptación sobre el `.exe` (`e2e.ps1`) y capturas de la interfaz (`capture.mjs`) |
+| `tools` | Medición de tamaño, arranque y memoria (`measure.ps1`), aceptación sobre el `.exe` (`e2e.ps1`), capturas de la interfaz (`capture.mjs`) y licencias de las dependencias (`licenses.mjs`) |
 
 ## Requisitos para compilar
 
@@ -60,6 +60,10 @@ paquete en la ejecución. `publicar.yml` hace lo mismo con una etiqueta y, si to
 3. Sube la etiqueta: `git tag v0.1.0` y `git push origin v0.1.0`. Tiene que coincidir con la de `tauri.conf.json`.
 
 Al cambiar una comprobación, cámbiala también en `comprobaciones.yml`.
+
+El paquete lleva en `licencias/` los textos de lo que el `.exe` tiene dentro. Los reúne `tools/licenses.mjs` a partir de
+`Cargo.lock` y `package-lock.json`. Si una dependencia nueva se publica sin su texto, el flujo falla y dice cuál es:
+cópialo de su repositorio a `tools/licenses/<crate>.txt`.
 
 ## Datos de referencia
 
