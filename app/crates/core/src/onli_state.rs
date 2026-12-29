@@ -94,6 +94,8 @@ impl OnliCodeState {
         state
     }
 
+    /// # Errors
+    /// Si no se puede escribir en la carpeta de datos. También se registra.
     pub fn save(&self) -> io::Result<()> {
         let result = write_data(&self.file, &json::write(&self.to_json()));
         if let Err(error) = &result {
@@ -111,8 +113,11 @@ impl OnliCodeState {
         &self.recent_projects
     }
 
+    /// Pone el proyecto el primero. Si ya estaba, aunque su ruta se escribiera de otra forma, no se repite.
     pub fn add_recent_project(&mut self, name: &str, path: &str) {
-        self.recent_projects.retain(|recent| recent.path != path);
+        let key = project_key(path);
+        self.recent_projects
+            .retain(|recent| project_key(&recent.path) != key);
         self.recent_projects.insert(
             0,
             RecentProject {
@@ -200,7 +205,12 @@ impl OnliCodeState {
                     })
                 };
                 if let (Some(name), Some(path)) = (field("name"), field("path")) {
-                    self.recent_projects.push(RecentProject { name, path });
+                    // Están del más reciente al más antiguo: de los repetidos vale el primero.
+                    let key = project_key(&path);
+                    let mut known = self.recent_projects.iter();
+                    if known.all(|recent| project_key(&recent.path) != key) {
+                        self.recent_projects.push(RecentProject { name, path });
+                    }
                 }
             }
         }
@@ -238,7 +248,8 @@ impl OnliCodeState {
     }
 }
 
-/// Clave de un proyecto: su ruta absoluta sin `.` ni `..` y en minúsculas, como `Path.normalize` de Java.
+/// Clave de un proyecto: su ruta absoluta sin `.` ni `..` y en minúsculas, como `Path.normalize` de Java. No mira el
+/// disco, pero una ruta relativa se completa con la carpeta actual del proceso.
 ///
 /// No se usa `std::path::absolute`: Windows quitaría los puntos y espacios finales de cada carpeta.
 pub fn project_key(project_path: &str) -> String {

@@ -216,3 +216,24 @@ fn un_proyecto_reciente_mal_escrito_no_borra_los_demas() {
         .collect();
     assert_eq!(names, ["bien"]);
 }
+
+#[test]
+fn una_carpeta_no_aparece_dos_veces_en_recientes_por_como_se_escribe() {
+    let temp = Temp::new();
+    let paths = |state: &OnliCodeState| -> Vec<String> {
+        let recent = state.recent_projects().iter();
+        recent.map(|recent| recent.path.clone()).collect()
+    };
+    let mut state = load(&temp);
+    for path in [r"C:\P", r"C:\Otra", r"c:\p\", "C:/x/../P"] {
+        state.add_recent_project("p", path);
+    }
+    assert_eq!(paths(&state), ["C:/x/../P", r"C:\Otra"]);
+
+    // Un archivo que ya los tenía repetidos: se queda el más reciente.
+    temp.write(
+        "onlicode-state.json",
+        r#"{"recentProjects": [{"name": "p", "path": "c:/p"}, {"name": "o", "path": "C:/Otra"}, {"name": "p", "path": "C:\\P"}]}"#,
+    );
+    assert_eq!(paths(&load(&temp)), ["c:/p", "C:/Otra"]);
+}

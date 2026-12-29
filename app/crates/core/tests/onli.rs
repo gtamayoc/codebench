@@ -201,6 +201,64 @@ fn crear_renombrar_y_borrar_dentro_del_proyecto() {
     assert!(!renamed.exists() && !folder.exists());
 }
 
+/// Una unión de carpetas: no necesita privilegios, al contrario que un enlace simbólico.
+fn junction(link: &Path, target: &Path) {
+    let status = Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .args([link, target])
+        .output()
+        .unwrap()
+        .status;
+    assert!(status.success(), "mklink /J {}", link.display());
+}
+
+#[test]
+fn no_se_lee_fuera_del_proyecto_a_traves_de_un_enlace() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let outside = temp.0.join("fuera");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(outside.join("a.md"), "secreto").unwrap();
+    let notes = root.join("notes");
+    junction(&notes, &outside);
+    let note = notes_store::extra_files(&root).unwrap().remove(0);
+    let error = project::read_text(&root, &note).unwrap_err();
+    assert_eq!(error.key, "onlicode.openFailed");
+    assert!(notes_store::create(&root, "nueva", "x").is_err());
+    assert_eq!(fs::read_dir(&outside).unwrap().count(), 1);
+
+    // El enlace es del proyecto; lo que hay en él, no.
+    assert_eq!(project::ensure_inside(&root, &notes), Ok(()));
+    assert!(project::ensure_target_inside(&root, &notes).is_err());
+    assert_eq!(project::hidden_files_in(&notes), 0);
+
+    // Uno que no sale del proyecto se puede leer, y uno roto no da acceso a nada.
+    let inner = root.join("dentro");
+    junction(&inner, &root);
+    assert!(project::read_text(&root, &inner.join("Main.java")).is_ok());
+    assert_eq!(project::ensure_target_inside(&root, &inner), Ok(()));
+    assert!(project::read_text(&root, &root.join("no-existe.txt")).is_err());
+}
+
+/// `cargo test --test onli -- --ignored`, como administrador o con el modo de desarrollador de Windows.
+#[test]
+#[ignore = "necesita permiso para crear enlaces simbólicos"]
+fn un_enlace_a_un_archivo_de_fuera_no_se_lee_y_se_borra_solo_el_enlace() {
+    let temp = Temp::new();
+    let root = project::create_project(&temp.0, "demo").unwrap();
+    let secret = temp.0.join("secreto.txt");
+    fs::write(&secret, "no tocar").unwrap();
+    let link = root.join("enlace.txt");
+    std::os::windows::fs::symlink_file(&secret, &link)
+        .expect("Windows no deja crear enlaces simbólicos: activa el modo de desarrollador");
+    assert_eq!(
+        project::read_text(&root, &link).unwrap_err().key,
+        "onlicode.openFailed"
+    );
+    project::delete(&root, &link).unwrap();
+    assert_eq!(fs::read_to_string(&secret).unwrap(), "no tocar");
+}
+
 #[test]
 fn nada_sale_de_la_carpeta_del_proyecto() {
     let temp = Temp::new();
@@ -225,13 +283,7 @@ fn nada_sale_de_la_carpeta_del_proyecto() {
 
     // Una unión de carpetas dentro del proyecto que apunta fuera.
     let link = root.join("enlace");
-    let status = Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([&link, &outside])
-        .output()
-        .unwrap()
-        .status;
-    assert!(status.success());
+    junction(&link, &outside);
     assert!(project::write_text(&root, &link.join("secreto.txt"), "pisado").is_err());
     assert!(project::delete(&root, &link.join("secreto.txt")).is_err());
     let tree = project::tree(&root, false);
@@ -275,17 +327,17 @@ fn solo_se_abre_texto_utf8_de_hasta_2_mib() {
     let temp = Temp::new();
     let file = temp.0.join("f");
     fs::write(&file, "año").unwrap();
-    assert_eq!(project::read_text(&file).unwrap(), "año");
+    assert_eq!(project::read_text(&temp.0, &file).unwrap(), "año");
     for bytes in [vec![b'a', 0, b'b'], vec![0xFF, 0xFE]] {
         fs::write(&file, bytes).unwrap();
         assert_eq!(
-            project::read_text(&file).unwrap_err().key,
+            project::read_text(&temp.0, &file).unwrap_err().key,
             "onlicode.notText"
         );
     }
     fs::write(&file, vec![b'a'; project::MAX_FILE_BYTES as usize + 1]).unwrap();
     assert_eq!(
-        project::read_text(&file).unwrap_err().key,
+        project::read_text(&temp.0, &file).unwrap_err().key,
         "onlicode.fileTooBig"
     );
 }
@@ -324,6 +376,12 @@ fn las_notas_no_se_crean_al_leer_ni_se_pisan() {
         .collect();
     assert_eq!(names, ["Alfa.md", "idea-2.md", "idea.md"]);
     assert!(notes_store::is_note(&root, &first));
+    // El nombre no lleva a otra carpeta.
+    for bad in ["../fuera", r"..\fuera", "a/b", "", "nul", "x:y"] {
+        let error = notes_store::create(&root, bad, "no").unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput, "{bad}");
+    }
+    assert!(!root.join("fuera.md").exists());
     assert!(!notes_store::is_note(
         &root,
         &root.join("notes").join("no.txt")

@@ -442,10 +442,53 @@ fn without_old_panel_keys(original: &str) -> String {
 }
 
 #[test]
-fn una_configuracion_danada_se_guarda_aparte_antes_de_usar_la_predeterminada() {
+fn cada_configuracion_danada_se_guarda_aparte_antes_de_usar_la_predeterminada() {
     let temp = Temp::new();
-    temp.write("config.json", "{ no es json");
-    let log = codebench_core::log::Log::new(&temp.0);
-    codebench_core::config::Settings::load(&temp.workspace(), &log);
+    let log = Log::new(&temp.0);
+    let load = |content: &str| {
+        temp.write("config.json", content);
+        Settings::load(&temp.workspace(), &log)
+    };
+    let copies = || {
+        let mut names: Vec<String> = fs::read_dir(temp.workspace())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name.contains("corrupt"))
+            .collect();
+        names.sort();
+        names
+    };
+    assert_eq!(load("{\"theme\": \"light\"}").theme, "light");
+    assert!(copies().is_empty(), "una válida no se copia");
+
+    load("{ no es json");
+    load("[1]");
+    load("{ no es json");
+    assert_eq!(copies(), ["config.json.corrupt", "config.json.corrupt-2"]);
     assert_eq!(temp.read("config.json.corrupt"), "{ no es json");
+    assert_eq!(temp.read("config.json.corrupt-2"), "[1]");
+}
+
+#[test]
+fn guardar_lo_mismo_no_vuelve_a_escribir_el_archivo() {
+    let temp = Temp::new();
+    let state = |id: &str| State {
+        clean_exit: false,
+        last_session_id: Some(id.into()),
+    };
+    let store = temp.store();
+    let file = temp.workspace().join("state.json");
+    let long_ago = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+    store.write_state(&state("a")).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_modified(long_ago)
+        .unwrap();
+    store.write_state(&state("a")).unwrap();
+    assert_eq!(file.metadata().unwrap().modified().unwrap(), long_ago);
+    store.write_state(&state("b")).unwrap();
+    assert_ne!(file.metadata().unwrap().modified().unwrap(), long_ago);
+    assert_eq!(store.read_state(), state("b"));
 }

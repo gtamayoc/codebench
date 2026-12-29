@@ -30,6 +30,8 @@ pub mod sample;
 pub mod session;
 pub mod store;
 pub mod submissions;
+#[cfg(test)]
+mod testing;
 pub mod tools;
 pub mod typed;
 mod wide;

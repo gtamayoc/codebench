@@ -7,6 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use uuid::Uuid;
+use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 
 use crate::log::Log;
 
@@ -18,6 +19,10 @@ pub struct DataDir {
 }
 
 impl DataDir {
+    /// La carpeta de datos de este programa. Ver [`resolve`](Self::resolve).
+    ///
+    /// # Errors
+    /// Si Windows no dice dónde está el `.exe`, o si no hay dónde guardar los datos.
     pub fn for_current_exe() -> io::Result<Self> {
         let exe = env::current_exe()?;
         let folder = exe
@@ -27,8 +32,13 @@ impl DataDir {
         Self::resolve(folder, local.as_deref())
     }
 
+    /// Para saber si puede usar `exe_dir`, crea en ella un archivo y lo borra. La de respaldo se crea si no existe.
+    ///
+    /// # Errors
+    /// Si hace falta la de respaldo y no hay `local_app_data`, o no se puede crear.
     pub fn resolve(exe_dir: &Path, local_app_data: Option<&Path>) -> io::Result<Self> {
-        if can_write(exe_dir) {
+        // Con otro fallo los datos siguen junto al `.exe`: cambiar de carpeta escondería las sesiones del usuario.
+        if !try_writing(exe_dir).is_err_and(|error| is_read_only(&error)) {
             return Ok(Self {
                 root: exe_dir.to_path_buf(),
                 is_fallback: false,
@@ -55,13 +65,39 @@ impl DataDir {
 }
 
 /// Se prueba creando un archivo: los permisos de Windows no se deducen de los atributos.
-fn can_write(folder: &Path) -> bool {
+fn try_writing(folder: &Path) -> io::Result<()> {
     let probe = folder.join(format!(".cb-escritura-{}.tmp", Uuid::new_v4().simple()));
-    match OpenOptions::new().write(true).create_new(true).open(&probe) {
-        Ok(_) => {
-            let _ = fs::remove_file(&probe);
-            true
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)?;
+    let _ = fs::remove_file(&probe);
+    Ok(())
+}
+
+/// El fallo dice que nunca se podrá escribir, no que haya salido mal esta vez (disco lleno, archivo en uso, red caída).
+fn is_read_only(error: &io::Error) -> bool {
+    use io::ErrorKind::{PermissionDenied, ReadOnlyFilesystem};
+    // Crear un archivo no debería dar «archivo no encontrado» si la carpeta existe, y el programa está en ella. Es lo que
+    // ven algunos programas con el «acceso controlado a carpetas» de Windows. `ErrorKind::NotFound` no sirve para
+    // distinguirlo: también incluye la red caída.
+    let blocked = i32::try_from(ERROR_FILE_NOT_FOUND).ok();
+    matches!(error.kind(), PermissionDenied | ReadOnlyFilesystem) || error.raw_os_error() == blocked
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn solo_una_carpeta_de_solo_lectura_cambia_la_de_datos() {
+        // Acceso denegado, disco protegido contra escritura y archivo no encontrado.
+        for code in [5, 19, 2] {
+            assert!(is_read_only(&io::Error::from_raw_os_error(code)), "{code}");
         }
-        Err(_) => false,
+        // Archivo en uso, disco lleno, red no encontrada, ruta no encontrada y error de E/S.
+        for code in [32, 112, 53, 3, 1117] {
+            assert!(!is_read_only(&io::Error::from_raw_os_error(code)), "{code}");
+        }
     }
 }

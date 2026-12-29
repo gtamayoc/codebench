@@ -34,7 +34,7 @@ fn saved_at(file: &Path) -> Option<u64> {
 fn read(app: &App, project: &Path, file: &Path) -> Note {
     let is_root = file == notes_store::root_file(project);
     let (content, error) = if file.exists() {
-        match project::read_text(file) {
+        match project::read_text(project, file) {
             Ok(content) => (content, None),
             Err(error) => {
                 app.log.error("No se pudo leer una nota", file.display());
@@ -116,10 +116,6 @@ pub fn create_note(app: State<App>, base: &str, content: &str) -> Result<String,
         key: "onlicode.noteCreateFailed",
         arg: format!("notes/{base}.md"),
     };
-    if project::name_problem(base).is_some() {
-        return Err(failed());
-    }
-    project::ensure_inside(&project, &project.join("notes").join(base))?;
     let file = notes_store::create(&project, base, content).map_err(|error| {
         app.log.error("No se pudo crear una nota", error);
         failed()

@@ -57,6 +57,7 @@ pub fn root(app: &App) -> Result<PathBuf, Problem> {
     })
 }
 
+/// Una ruta de la interfaz, si está en el proyecto. Que su destino también lo esté se comprueba al leerlo.
 fn inside(app: &App, path: &str) -> Result<(PathBuf, PathBuf), Problem> {
     let root = root(app)?;
     let path = PathBuf::from(path);
@@ -104,7 +105,7 @@ fn open(app: &App, folder: &Path) -> Result<Project, Problem> {
     let last_file = onli
         .active_file
         .clone()
-        .filter(|file| project::ensure_inside(folder, Path::new(file)).is_ok())
+        .filter(|file| project::ensure_target_inside(folder, Path::new(file)).is_ok())
         .filter(|file| Path::new(file).is_file());
     save_state(app, &onli);
     *lock(&app.project) = Some(folder.to_path_buf());
@@ -186,7 +187,7 @@ pub fn open_file(app: State<App>, path: &str) -> Result<Opened, Problem> {
     }
     Ok(Opened {
         is_note: false,
-        content: project::read_text(&file)?,
+        content: project::read_text(&root, &file)?,
     })
 }
 
@@ -270,7 +271,8 @@ pub fn find_source(app: State<App>, name: &str, near: Option<String>) -> Option<
         .and_then(|file| Path::new(file).parent())
         .unwrap_or(&root);
     let target = folder.join(name);
-    (project::ensure_inside(&root, &target).is_ok() && target.is_file()).then(|| text(&target))
+    (project::ensure_target_inside(&root, &target).is_ok() && target.is_file())
+        .then(|| text(&target))
 }
 
 #[derive(Clone, Serialize)]
@@ -345,7 +347,8 @@ pub async fn run_file(
     path: String,
     on_event: Channel<RunEvent>,
 ) -> Result<RunResult, Problem> {
-    let (_, file) = inside(&app, &path)?;
+    let (root, file) = inside(&app, &path)?;
+    project::ensure_target_inside(&root, &file)?;
     let cancel = Cancel::default();
     let previous = lock(&app.run).replace(cancel.clone());
     if let Some(previous) = previous {

@@ -448,7 +448,7 @@ mod tests {
 
     #[test]
     fn un_fallo_de_windows_queda_en_el_registro_con_su_codigo() {
-        let folder = std::env::temp_dir().join(format!("codebench-job-{}", std::process::id()));
+        let folder = crate::testing::Folder::new();
         let log = Log::new(&folder);
         // Sin job, Windows rechaza las dos llamadas: «controlador no válido» es el error 6.
         let job = Job(std::ptr::null_mut());
@@ -456,7 +456,6 @@ mod tests {
         job.terminate(Some(&log));
         job.keep_alive(None);
         let written = std::fs::read_to_string(folder.join("logs/codebench.log")).unwrap();
-        std::fs::remove_dir_all(&folder).unwrap();
         assert_eq!(written.matches("(os error 6)").count(), 2, "{written}");
     }
 }
