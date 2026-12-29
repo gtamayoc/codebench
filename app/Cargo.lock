@@ -299,7 +299,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "codebench"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "codebench-core",
  "serde",
@@ -311,7 +311,7 @@ dependencies = [
 
 [[package]]
 name = "codebench-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rusqlite",
  "serde",

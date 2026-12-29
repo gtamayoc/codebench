@@ -3,7 +3,7 @@
   "productName": "CodeBench",
   "mainBinaryName": "CodeBench",
   "identifier": "io.github.gtamayoc.codebench",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

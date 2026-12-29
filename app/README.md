@@ -71,7 +71,7 @@ Releases el instalador, el portable y un `.zip`.
 1. Sube la versión en `src-tauri/tauri.conf.json` y `Cargo.toml`, y con `npm version <versión> --no-git-tag-version`.
    Actualiza `Cargo.lock` con `cargo update --workspace --offline` y llévalo todo a `main`.
 2. Descarga el paquete de esa ejecución y prueba lo que [`docs/ACEPTACION.md`](../docs/ACEPTACION.md) pide mirar a mano.
-3. Sube la etiqueta: `git tag v0.1.1` y `git push origin v0.1.1`. Tiene que coincidir con la de `tauri.conf.json`.
+3. Sube la etiqueta: `git tag v<versión>` y `git push origin v<versión>`. Tiene que coincidir con la de `tauri.conf.json`.
 
 Al cambiar una comprobación, cámbiala también en `comprobaciones.yml`.
 
