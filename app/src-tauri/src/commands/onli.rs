@@ -6,14 +6,14 @@ use std::thread;
 use std::time::Duration;
 
 use codebench_core::engine::diagnostics::{self, Diagnostic};
+use codebench_core::notes_store;
 use codebench_core::onli_run::{Event, Outcome, Runner, Status};
 use codebench_core::onli_state::PanelPrefs;
 use codebench_core::outbox::Outbox;
 use codebench_core::process::{Cancel, Stream};
 use codebench_core::project::{self, Node, Problem};
 use codebench_core::tools::SystemEnv;
-use codebench_core::{notes_store, onli_state};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 
 use crate::state::{App, lock};
@@ -24,22 +24,12 @@ pub struct Recent {
     path: String,
 }
 
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Prefs {
-    explorer: bool,
-    notes: bool,
-    console: bool,
-    format_bar: bool,
-    show_generated: bool,
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
     name: String,
     path: String,
-    prefs: Prefs,
+    prefs: PanelPrefs,
     /// El último archivo abierto de este proyecto, si sigue ahí.
     last_file: Option<String>,
     main_file: Option<String>,
@@ -57,18 +47,12 @@ pub fn root(app: &App) -> Result<PathBuf, Problem> {
     })
 }
 
+/// Una ruta de la interfaz, si está en el proyecto. Que su destino también lo esté se comprueba al leerlo.
 fn inside(app: &App, path: &str) -> Result<(PathBuf, PathBuf), Problem> {
     let root = root(app)?;
     let path = PathBuf::from(path);
     project::ensure_inside(&root, &path)?;
     Ok((root, path))
-}
-
-fn save_state(app: &App, onli: &onli_state::OnliCodeState) {
-    if let Err(error) = onli.save() {
-        app.log
-            .error("No se pudo guardar el estado de OnliCode", error);
-    }
 }
 
 #[tauri::command(async)]
@@ -104,21 +88,16 @@ fn open(app: &App, folder: &Path) -> Result<Project, Problem> {
     let last_file = onli
         .active_file
         .clone()
-        .filter(|file| project::ensure_inside(folder, Path::new(file)).is_ok())
+        .filter(|file| project::ensure_target_inside(folder, Path::new(file)).is_ok())
         .filter(|file| Path::new(file).is_file());
-    save_state(app, &onli);
+    drop(onli);
+    app.save_onli();
     *lock(&app.project) = Some(folder.to_path_buf());
     let main = folder.join("Main.java");
     Ok(Project {
         name,
         path,
-        prefs: Prefs {
-            explorer: prefs.explorer,
-            notes: prefs.notes,
-            console: prefs.console,
-            format_bar: prefs.format_bar,
-            show_generated: prefs.show_generated,
-        },
+        prefs,
         last_file,
         main_file: main.is_file().then(|| text(&main)),
     })
@@ -142,23 +121,19 @@ pub fn check_project_name(name: &str) -> Option<Problem> {
 }
 
 #[tauri::command(async)]
-pub fn save_project_state(app: State<App>, prefs: Prefs, active_file: Option<String>) {
+pub fn save_project_state(app: State<App>, prefs: PanelPrefs, active_file: Option<String>) {
     let Ok(root) = root(&app) else {
         return;
     };
     let mut onli = lock(&app.onli);
-    *onli.panel_prefs(&text(&root)) = PanelPrefs {
-        explorer: prefs.explorer,
-        notes: prefs.notes,
-        console: prefs.console,
-        format_bar: prefs.format_bar,
-        show_generated: prefs.show_generated,
-    };
+    *onli.panel_prefs(&text(&root)) = prefs;
     if let Some(file) = active_file {
         onli.active_file = Some(file);
     }
+    // Como la app Java, que tampoco recuerda el cursor.
     onli.cursor_position = 0;
-    save_state(&app, &onli);
+    drop(onli);
+    app.save_onli();
 }
 
 #[tauri::command(async)]
@@ -186,7 +161,7 @@ pub fn open_file(app: State<App>, path: &str) -> Result<Opened, Problem> {
     }
     Ok(Opened {
         is_note: false,
-        content: project::read_text(&file)?,
+        content: project::read_text(&root, &file)?,
     })
 }
 
@@ -200,27 +175,15 @@ pub fn save_file(app: State<App>, path: &str, content: &str) -> Result<(), Probl
 
 /// Por qué no se puede crear `name` en `folder`, para decirlo mientras se escribe.
 #[tauri::command(async)]
-pub fn check_new_entry(folder: &str, name: &str) -> Option<Problem> {
-    project::path_problem(name).or_else(|| {
-        Path::new(folder).join(name).exists().then(|| Problem {
-            key: "name.exists",
-            arg: String::new(),
-        })
-    })
+pub fn check_new_entry(app: State<App>, folder: &str, name: &str) -> Option<Problem> {
+    let target = root(&app).and_then(|root| project::new_target(&root, Path::new(folder), name));
+    target.err()
 }
 
 #[tauri::command(async)]
-pub fn check_rename(path: &str, name: &str) -> Option<Problem> {
-    let path = Path::new(path);
-    let old = path.file_name().map(|n| n.to_string_lossy().to_lowercase());
-    project::name_problem(name).or_else(|| {
-        // Cambiar solo mayúsculas es válido aunque Windows diga que el archivo ya existe.
-        let taken = old != Some(name.to_lowercase()) && path.with_file_name(name).exists();
-        taken.then(|| Problem {
-            key: "name.exists",
-            arg: String::new(),
-        })
-    })
+pub fn check_rename(app: State<App>, path: &str, name: &str) -> Option<Problem> {
+    let target = root(&app).and_then(|root| project::renamed_target(&root, Path::new(path), name));
+    target.err()
 }
 
 #[tauri::command(async)]
@@ -270,7 +233,8 @@ pub fn find_source(app: State<App>, name: &str, near: Option<String>) -> Option<
         .and_then(|file| Path::new(file).parent())
         .unwrap_or(&root);
     let target = folder.join(name);
-    (project::ensure_inside(&root, &target).is_ok() && target.is_file()).then(|| text(&target))
+    (project::ensure_target_inside(&root, &target).is_ok() && target.is_file())
+        .then(|| text(&target))
 }
 
 #[derive(Clone, Serialize)]
@@ -305,7 +269,7 @@ fn flush(outbox: &Outbox, channel: &Channel<RunEvent>) {
 fn execute(app: &App, file: &Path, cancel: &Cancel, channel: &Channel<RunEvent>) -> RunResult {
     let outbox = Outbox::default();
     let done = AtomicBool::new(false);
-    let runner = Runner::new(SystemEnv::current(), app.texts);
+    let runner = Runner::new(SystemEnv::current(), app.texts, app.log.clone());
     let outcome = thread::scope(|scope| {
         scope.spawn(|| {
             while !done.load(Ordering::Acquire) {
@@ -345,7 +309,8 @@ pub async fn run_file(
     path: String,
     on_event: Channel<RunEvent>,
 ) -> Result<RunResult, Problem> {
-    let (_, file) = inside(&app, &path)?;
+    let (root, file) = inside(&app, &path)?;
+    project::ensure_target_inside(&root, &file)?;
     let cancel = Cancel::default();
     let previous = lock(&app.run).replace(cancel.clone());
     if let Some(previous) = previous {

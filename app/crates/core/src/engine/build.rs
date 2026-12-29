@@ -4,15 +4,16 @@ use std::ops::ControlFlow;
 use std::time::Duration;
 
 use super::diagnostics::Diagnostic;
+use super::error::EngineError;
 use super::program::{Call, CallStatus, Program, ProgramError, RunEnd};
-use super::{CaseStatus, Engine, Environment, RUN_TIMEOUT, Suite};
+use super::{CaseStatus, Engine, Environment, Language, RUN_TIMEOUT, Suite};
 use crate::json;
 use crate::judge::{
     self, FORMAT, Judge, JudgeCase, MAX_TIME_LIMIT_MS, MIN_TIME_LIMIT_MS, Reference,
 };
 use crate::judge_cases::{Input, Inputs, MAX_COUNT, MIN_COUNT, shares};
-use crate::limits::{self, Invalid, Limits};
-use crate::problem::{Signature, TestCase};
+use crate::limits::{self, Invalid, Limits, Reason};
+use crate::problem::{Signature, SignatureError, TestCase};
 use crate::process::Cancel;
 use crate::typed;
 
@@ -39,10 +40,10 @@ pub struct Request<'a> {
     /// Los casos del usuario: la referencia tiene que acertar los que tengan esperado.
     pub own_cases: &'a [TestCase],
     /// Lenguaje de los casos escritos como expresión.
-    pub own_language: &'a str,
+    pub own_language: Language,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug)]
 pub enum BuildError {
     Limits(Invalid),
     Compile {
@@ -63,7 +64,7 @@ pub enum BuildError {
     /// La referencia no aceptó ninguna entrada.
     Rejected,
     Cancelled,
-    Internal(String),
+    Internal(EngineError),
 }
 
 #[derive(Clone, Debug)]
@@ -83,6 +84,24 @@ impl Built {
     }
 }
 
+impl From<Invalid> for BuildError {
+    fn from(invalid: Invalid) -> Self {
+        Self::Limits(invalid)
+    }
+}
+
+impl From<Reason> for BuildError {
+    fn from(reason: Reason) -> Self {
+        Self::Limits(reason.into())
+    }
+}
+
+impl From<SignatureError> for BuildError {
+    fn from(error: SignatureError) -> Self {
+        Self::Internal(error.into())
+    }
+}
+
 impl From<ProgramError> for BuildError {
     fn from(error: ProgramError) -> Self {
         match error {
@@ -94,13 +113,17 @@ impl From<ProgramError> for BuildError {
                 diagnostics,
             },
             ProgramError::Cancelled => Self::Cancelled,
-            ProgramError::Internal(message) => Self::Internal(message),
+            ProgramError::Internal(error) => Self::Internal(error),
         }
     }
 }
 
 impl Engine {
     /// `env` es el de la referencia. No guarda nada: un fallo deja intacto el juez anterior.
+    ///
+    /// # Errors
+    /// Si los límites, la cantidad o el tiempo no valen, si la referencia no compila, falla un caso del usuario, lanza
+    /// una excepción o rechaza todas las entradas, si se cancela, o si falla el propio motor.
     pub fn build_judge(
         &self,
         request: &Request,
@@ -108,18 +131,12 @@ impl Engine {
         cancel: &Cancel,
         mut progress: impl FnMut(usize, usize),
     ) -> Result<Built, BuildError> {
-        let general = |key| {
-            BuildError::Limits(Invalid {
-                name: String::new(),
-                key,
-            })
-        };
-        limits::validate(&request.limits, request.signature).map_err(BuildError::Limits)?;
+        limits::validate(&request.limits, request.signature)?;
         if !(MIN_COUNT..=MAX_COUNT).contains(&request.count) {
-            return Err(general("judge.error.count"));
+            return Err(Reason::Count.into());
         }
         if !(MIN_TIME_LIMIT_MS..=MAX_TIME_LIMIT_MS).contains(&request.time_limit_ms) {
-            return Err(general("judge.error.time"));
+            return Err(Reason::Time.into());
         }
         progress(0, request.count);
         let mut program = self.program(
@@ -196,6 +213,8 @@ impl Engine {
             bytes -= size(&largest);
             reduced = true;
         }
+        let fingerprint = judge::fingerprint(request.signature, request.constraints)
+            .map_err(|error| BuildError::Internal(error.into()))?;
         Ok(Built {
             requested: request.count,
             discarded,
@@ -206,7 +225,7 @@ impl Engine {
                 limits: request.limits.clone(),
                 seed: request.seed,
                 reference: Some(request.reference.clone()),
-                fingerprint: judge::fingerprint(request.signature, request.constraints),
+                fingerprint,
                 cases,
             },
         })
@@ -228,10 +247,10 @@ impl Engine {
         let own: Vec<&TestCase> = request.own_cases.iter().filter(known).collect();
         for case in &own {
             typed::validate(request.signature, &case.input, Some(&case.expected))
-                .map_err(|error| wrong(case, error))?;
+                .map_err(|error| wrong(case, error.to_string()))?;
         }
         let inputs: Vec<&str> = own.iter().map(|case| case.input.as_str()).collect();
-        let kind = typed::result_type(request.signature);
+        let kind = typed::result_type(request.signature)?;
         let mut failed = None;
         let end = program.run(&inputs, request.reference_limit, true, cancel, |call| {
             let case = own[call.index];
@@ -307,7 +326,7 @@ fn answers(
     mut progress: impl FnMut(usize),
 ) -> Result<(Vec<Option<String>>, Vec<usize>), BuildError> {
     let texts: Vec<&str> = inputs.iter().map(|input| input.text.as_str()).collect();
-    let kind = typed::result_type(request.signature);
+    let kind = typed::result_type(request.signature)?;
     let mut found = vec![None; inputs.len()];
     let mut rejected = Vec::new();
     let mut crash = None;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
-  import { call } from '../../lib/ipc';
+  import { call, failure } from '../../lib/ipc';
   import { signatureText, type Session } from '../../lib/leet';
   import { toast } from '../../lib/toast.svelte';
 
@@ -47,7 +47,7 @@
       },
       (error) => {
         // La firma no válida no borra la anterior.
-        if (mine === latest) signatureProblem = String(error);
+        if (mine === latest) signatureProblem = failure(error);
       },
     );
     return parsing;

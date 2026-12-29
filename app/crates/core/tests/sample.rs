@@ -17,7 +17,8 @@ use codebench_core::process::Cancel;
 use codebench_core::sample::ready;
 use codebench_core::session::sample_code;
 use codebench_core::typed;
-use common::{Temp, engine_in, java_env, jdk, kotlin_compiler, kotlin_home};
+use common::java::{engine_in, java_env, jdk, kotlin_compiler, kotlin_home};
+use common::temp::Temp;
 
 #[test]
 fn trae_casos_validos_de_los_dos_resultados() {
@@ -54,29 +55,23 @@ fn el_codigo_de_ejemplo_se_acepta_y_una_variante_incorrecta_no() {
     let jdk = jdk();
     let engine = engine_in(&temp);
     let submit = |source: &str, env| {
-        let result = engine.submit(
-            source,
-            "Solution",
-            &session.method,
-            signature,
-            &judge,
-            env,
-            &Cancel::default(),
-            |_| {},
-        );
-        println!(
-            "{:?} {}/{} en {} ms",
-            result.verdict,
-            result.passed,
-            result.total,
-            result.total_nanos / 1_000_000
-        );
-        result.verdict
+        engine
+            .submit(
+                source,
+                "Solution",
+                &session.method,
+                signature,
+                &judge,
+                env,
+                &Cancel::default(),
+                |_| {},
+            )
+            .verdict
     };
     assert_eq!(submit(&session.code, java_env(&jdk)), Verdict::Accepted);
     let unsorted = session.code.replace("Arrays.sort(arr);", "");
     assert_eq!(submit(&unsorted, java_env(&jdk)), Verdict::WrongAnswer);
-    let kotlin = sample_code("KOTLIN");
+    let kotlin = sample_code(Language::Kotlin);
     let kotlinc = kotlin_home(&temp);
     let compiler = kotlin_compiler();
     let env = Environment {

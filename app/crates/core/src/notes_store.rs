@@ -5,18 +5,19 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::onli_state::project_key;
+use crate::project;
 
 const FOLDER: &str = "notes";
 const ROOT: &str = "notes.md";
 /// Nombres que se prueban al crear una nota: base, base-2, base-3…
 const MAX_NAMES: u32 = 1000;
 
-/// La nota principal. Puede no existir: entonces está vacía.
+/// La nota principal. Puede no existir: entonces está vacía. Lee la carpeta del proyecto, por las mayúsculas del nombre.
 pub fn root_file(project: &Path) -> PathBuf {
     on_disk(project, ROOT)
 }
 
-/// La carpeta `notes/`. Puede no existir.
+/// La carpeta `notes/`. Puede no existir. Lee la del proyecto, por las mayúsculas del nombre.
 pub fn folder(project: &Path) -> PathBuf {
     on_disk(project, FOLDER)
 }
@@ -37,6 +38,9 @@ fn is_markdown(path: &Path) -> bool {
 }
 
 /// Los `.md` de `notes/`, por nombre sin distinguir mayúsculas.
+///
+/// # Errors
+/// Si `notes/` existe y no se puede listar.
 pub fn extra_files(project: &Path) -> io::Result<Vec<PathBuf>> {
     let folder = folder(project);
     if !folder.is_dir() {
@@ -74,8 +78,20 @@ pub fn is_note(project: &Path, file: &Path) -> bool {
 }
 
 /// Crea `notes/<base>.md` (o `-2`, `-3`…) con el texto. Nunca sobrescribe.
+///
+/// # Errors
+/// `InvalidInput` si `base_name` no es un nombre simple válido en Windows o si `notes/` es un enlace que sale del
+/// proyecto. También si no se puede escribir o si ya hay mil notas con ese nombre.
 pub fn create(project: &Path, base_name: &str, text: &str) -> io::Result<PathBuf> {
     let folder = folder(project);
+    if project::name_problem(base_name).is_some()
+        || project::ensure_inside(project, &folder.join(base_name)).is_err()
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("nombre de nota no válido: {base_name}"),
+        ));
+    }
     fs::create_dir_all(&folder)?;
     for n in 1..=MAX_NAMES {
         let name = if n == 1 {
@@ -86,7 +102,13 @@ pub fn create(project: &Path, base_name: &str, text: &str) -> io::Result<PathBuf
         let file = folder.join(name);
         match fs::File::create_new(&file) {
             Ok(mut created) => {
-                created.write_all(text.as_bytes())?;
+                let written = created.write_all(text.as_bytes());
+                drop(created);
+                if let Err(error) = written {
+                    // Una nota vacía o a medias parecería del usuario.
+                    let _ = fs::remove_file(&file);
+                    return Err(error);
+                }
                 return Ok(file);
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}

@@ -6,26 +6,25 @@ use uuid::Uuid;
 
 use crate::i18n::Texts;
 use crate::json::{Object, Value};
-use crate::problem::{Signature, TestCase, optional, required};
+use crate::language::Language;
+use crate::problem::{self, DataError, Signature, TestCase, optional, required};
 
 /// Los ejemplos de `Session.java`: `Run` ejecuta `main` y los casos llaman al método.
 const SAMPLE_JAVA: &str = "// Solución de ejemplo. La clase debe llamarse Solution.\n// Run ejecuta main; Run All llama al método de la tabla de casos.\nimport java.util.*;\npublic class Solution {\n    public boolean canMakeArithmeticProgression(int[] arr) {\n        Arrays.sort(arr);\n        for (int i = 2; i < arr.length; i++) {\n            if (arr[i] - arr[i - 1] != arr[1] - arr[0]) return false;\n        }\n        return true;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Solution().canMakeArithmeticProgression(new int[]{3, 5, 7, 9}));\n        System.err.println(\"Aviso de prueba por stderr\");\n    }\n}\n";
 const SAMPLE_KOTLIN: &str = "// Solución de ejemplo en Kotlin. La clase debe llamarse Solution.\nclass Solution {\n    fun canMakeArithmeticProgression(arr: IntArray): Boolean {\n        arr.sort()\n        for (i in 2 until arr.size) {\n            if (arr[i] - arr[i - 1] != arr[1] - arr[0]) return false\n        }\n        return true\n    }\n}\n\nfun main(args: Array<String>) {\n    println(Solution().canMakeArithmeticProgression(intArrayOf(3, 5, 7, 9)))\n    System.err.println(\"Aviso de prueba por stderr\")\n}\n";
 
-pub fn sample_code(language: &str) -> &'static str {
-    if language == "KOTLIN" {
-        SAMPLE_KOTLIN
-    } else {
-        SAMPLE_JAVA
+pub fn sample_code(language: Language) -> &'static str {
+    match language {
+        Language::Java => SAMPLE_JAVA,
+        Language::Kotlin => SAMPLE_KOTLIN,
     }
 }
 
 /// Casos del ejemplo; la entrada usa la sintaxis del lenguaje.
-pub fn default_cases(language: &str, texts: Texts) -> Vec<TestCase> {
-    let (open, close) = if language == "KOTLIN" {
-        ("intArrayOf(", ")")
-    } else {
-        ("new int[]{", "}")
+pub fn default_cases(language: Language, texts: Texts) -> Vec<TestCase> {
+    let (open, close) = match language {
+        Language::Java => ("new int[]{", "}"),
+        Language::Kotlin => ("intArrayOf(", ")"),
     };
     [
         ("case.progression", "3, 5, 7, 9", "true"),
@@ -56,7 +55,7 @@ pub struct Session {
     /// Milisegundos desde la época Unix, igual que `updated_at` y `Version::saved_at`.
     pub created_at: i64,
     pub updated_at: i64,
-    pub language: String,
+    pub language: Language,
     /// `None`: el JDK predeterminado.
     pub jdk_home: Option<String>,
     pub statement: String,
@@ -86,7 +85,7 @@ impl Session {
             code: String::new(),
             created_at: now,
             updated_at: now,
-            language: "JAVA".into(),
+            language: Language::Java,
             jdk_home: None,
             statement: String::new(),
             constraints: String::new(),
@@ -103,17 +102,21 @@ impl Session {
         Self {
             method: "canMakeArithmeticProgression".into(),
             code: SAMPLE_JAVA.into(),
-            cases: default_cases("JAVA", texts),
+            cases: default_cases(Language::Java, texts),
             ..Self::blank(name)
         }
     }
 
-    pub fn from_json(value: &Value) -> Result<Self, String> {
-        let map = value.as_object().ok_or("no es un objeto")?;
-        let list = |key: &str| {
+    /// La sesión como se guarda. Los campos que no existían en versiones anteriores pueden faltar.
+    ///
+    /// # Errors
+    /// Si falta un campo obligatorio, si alguno no es de su tipo o si el lenguaje, la firma o un caso no valen.
+    pub fn from_json(value: &Value) -> Result<Self, DataError> {
+        let map = value.as_object().ok_or(DataError::NotAnObject)?;
+        let list = |key: &'static str| {
             map.get(key)
                 .and_then(Value::as_array)
-                .ok_or_else(|| key.to_owned())
+                .ok_or(DataError::Field(key))
         };
         Ok(Self {
             id: required(map, "id")?,
@@ -122,7 +125,7 @@ impl Session {
             code: optional(map, "code", "")?,
             created_at: number(map, "createdAt")?,
             updated_at: number(map, "updatedAt")?,
-            language: optional(map, "language", "JAVA")?,
+            language: problem::language(map)?,
             jdk_home: match map.get("jdkHome") {
                 Some(_) => Some(required(map, "jdkHome")?),
                 None => None,
@@ -152,7 +155,7 @@ impl Session {
         map.insert("code", &self.code);
         map.insert("createdAt", self.created_at);
         map.insert("updatedAt", self.updated_at);
-        map.insert("language", &self.language);
+        map.insert("language", self.language.name());
         map.insert("jdkHome", self.jdk_home.as_ref());
         map.insert("statement", &self.statement);
         map.insert("constraints", &self.constraints);
@@ -177,8 +180,8 @@ impl Session {
 }
 
 impl Version {
-    fn from_json(value: &Value) -> Result<Self, String> {
-        let map = value.as_object().ok_or("versions")?;
+    fn from_json(value: &Value) -> Result<Self, DataError> {
+        let map = value.as_object().ok_or(DataError::Field("versions"))?;
         Ok(Self {
             name: optional(map, "name", "")?,
             saved_at: number(map, "savedAt")?,
@@ -195,8 +198,8 @@ impl Version {
     }
 }
 
-fn number(map: &Object, key: &str) -> Result<i64, String> {
+fn number(map: &Object, key: &'static str) -> Result<i64, DataError> {
     map.get(key)
         .and_then(Value::long_value)
-        .ok_or_else(|| key.to_owned())
+        .ok_or(DataError::Field(key))
 }

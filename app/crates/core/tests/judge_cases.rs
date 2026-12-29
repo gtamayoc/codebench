@@ -11,7 +11,7 @@ use std::collections::HashSet;
 use codebench_core::json::Value;
 use codebench_core::judge_cases::{DEFAULT_COUNT, Group, Input, Inputs, shares};
 use codebench_core::limits::{Limits, detect, expand};
-use codebench_core::problem::Signature;
+use codebench_core::problem::{ParamKind, Signature};
 use codebench_core::typed;
 
 fn signature(text: &str) -> Signature {
@@ -54,18 +54,19 @@ fn check_value(limit: &Limits, value: &Value) {
             "{limit:?}: {text}"
         );
     };
-    match limit.kind.as_str() {
-        "int" => {
+    match limit.kind {
+        ParamKind::Int => {
             number(value);
         }
-        "String" => text(value),
-        "int[]" | "ListNode" => {
+        ParamKind::Boolean => assert!(matches!(value, Value::Bool(_))),
+        ParamKind::String => text(value),
+        ParamKind::IntArray | ParamKind::ListNode => {
             let items: Vec<i64> = value.as_array().unwrap().iter().map(number).collect();
             size(items.len());
             assert!(!limit.sorted || items.is_sorted());
             assert!(!limit.unique || items.iter().collect::<HashSet<_>>().len() == items.len());
         }
-        "TreeNode" => {
+        ParamKind::TreeNode => {
             let items = value.as_array().unwrap();
             let nodes: Vec<&Value> = items.iter().filter(|v| **v != Value::Null).collect();
             size(nodes.len());
@@ -73,13 +74,12 @@ fn check_value(limit: &Limits, value: &Value) {
                 number(v);
             });
         }
-        "String[]" => {
+        ParamKind::StringArray => {
             let items = value.as_array().unwrap();
             size(items.len());
             items.iter().for_each(text);
         }
-        "boolean[]" => size(value.as_array().unwrap().len()),
-        _ => {}
+        ParamKind::BooleanArray => size(value.as_array().unwrap().len()),
     }
 }
 
@@ -129,7 +129,8 @@ fn todas_las_firmas_dan_entradas_validas_y_distintas() {
         }
         // Los grandes llegan al tamaño máximo de los límites.
         let large: Vec<&Input> = inputs.iter().filter(|i| i.group == Group::Large).collect();
-        assert_eq!(large.len(), 14);
+        let [.., (_, wanted)] = shares(DEFAULT_COUNT);
+        assert_eq!(large.len(), wanted);
         let most = limits
             .iter()
             .filter_map(|l| l.size.or(l.length))

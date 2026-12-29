@@ -14,7 +14,8 @@ use codebench_core::engine::submit::{Submission, Verdict};
 use codebench_core::engine::{Environment, Language};
 use codebench_core::judge::{self, Judge, JudgeCase};
 use codebench_core::process::Cancel;
-use common::{Temp, engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::java::{engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::temp::Temp;
 
 /// `f(nums)` suma: casos con 1, 2, 3… elementos iguales a 1.
 fn sums(count: usize) -> Judge {
@@ -165,4 +166,51 @@ fn kotlin_recibe_los_mismos_veredictos() {
         &sums(30),
     );
     assert_eq!((bad.verdict, bad.passed), (Verdict::WrongAnswer, 9));
+}
+
+/// La solución comparte carpeta con el archivo de resultados y puede escribir en él, a propósito o por error.
+#[test]
+fn un_resultado_que_no_toca_no_da_veredicto_ni_detiene_la_app() {
+    let judge = sums(3);
+    let line = |text: &str| {
+        format!(
+            "try (var out = new java.io.FileOutputStream(\"results-1.txt\", true)) {{ \
+             out.write(\"{text}\\n\".getBytes()); }} catch (java.io.IOException e) {{}} \
+             try {{ Thread.sleep(300); }} catch (InterruptedException e) {{}} {SUM} return s;"
+        )
+    };
+    // Uno que no existe, y dos veces el primero.
+    for forged in [r"99\tOK\t1\t1\t1", r"0\tOK\t1\t1\t1\n0\tOK\t1\t1\t1"] {
+        let result = submit(&line(forged), &judge);
+        assert_eq!(result.verdict, Verdict::InternalError, "{result:?}");
+        assert_eq!(result.message, "Error interno: Resultado ilegible");
+        assert_eq!(result.failed, None);
+    }
+}
+
+/// Los nombres de los parámetros son etiquetas de los datos: no llegan al código que se compila.
+#[test]
+fn un_parametro_con_nombre_de_palabra_reservada_no_impide_compilar() {
+    let temp = Temp::new();
+    let mut judge = sums(1);
+    judge.cases = vec![JudgeCase {
+        input: "class = [1,2], int = 3, public = 4".into(),
+        expected: Some("10".into()),
+    }];
+    let result = engine_in(&temp).submit(
+        "class Solution { int f(int[] a, int b, int c) { return a[0] + a[1] + b + c; } }",
+        "Solution",
+        "f",
+        &signature(
+            &["class", "int", "public"],
+            &["int[]", "int", "int"],
+            "int",
+            -1,
+        ),
+        &judge,
+        java_env(&jdk()),
+        &Cancel::default(),
+        |_| {},
+    );
+    assert_eq!(result.verdict, Verdict::Accepted, "{result:?}");
 }

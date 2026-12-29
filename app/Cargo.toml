@@ -5,6 +5,8 @@ members = ["crates/core", "src-tauri"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+# Lo pide `Child::main_thread_handle` (process.rs), estable desde Rust 1.100.
+rust-version = "1.100"
 publish = false
 license = "MIT"
 repository = "https://github.com/gtamayoc/codebench"
@@ -19,8 +21,9 @@ serde_json = "1.0.157"
 tauri = "2.13.1"
 tauri-build = "2.8.1"
 tauri-plugin-dialog = "2.9.0"
+thiserror = "2.0.21"
 uuid = { version = "1.29.3", features = ["v4"] }
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # Política de lints compartida por todos los paquetes (rust-best-practices, capítulo 2).
 # Las excepciones se justifican en el código con #[expect(lint, reason = "...")], nunca aquí.
@@ -39,12 +42,12 @@ panic = "warn"
 dbg_macro = "warn"
 todo = "warn"
 
-# Tamaño mínimo del ejecutable.
+# Tamaño mínimo del ejecutable. Sin `panic = "abort"`, que lo dejaba en 6,0 MB en vez de 10,7 (el límite son 15): con él,
+# un fallo en un comando cerraba la app con el trabajo sin guardar.
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = "s"
-panic = "abort"
 strip = true
 
 # Menos símbolos en desarrollo: target/ ocupa bastante menos disco.

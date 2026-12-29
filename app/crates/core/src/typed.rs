@@ -1,7 +1,42 @@
 //! Entradas tipadas `nombre = valor`: se leen como datos, nunca como código (`TypedData` de Java).
 
 use crate::json::{self, Value};
-use crate::problem::Signature;
+use crate::problem::{ParamKind, Signature, SignatureError};
+
+/// Por qué un valor no es del tipo que pide la firma. Los textos son los de `TypedData.validateValue`.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ValueError {
+    #[error(transparent)]
+    Json(#[from] json::Error),
+    /// Se esperaba una lista.
+    #[error("{0}")]
+    NotAList(ParamKind),
+    #[error("Expected / esperado: {0}")]
+    Kind(ParamKind),
+    #[error("Orphan node / nodo sin padre")]
+    Orphan,
+}
+
+/// Por qué no vale una entrada escrita a mano. Los textos son los de `TypedData.arguments`.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum InputError {
+    #[error("Complete signature / complete la firma")]
+    NoSignature,
+    #[error(transparent)]
+    Signature(#[from] SignatureError),
+    #[error("parameter = value / parámetro = valor")]
+    Form,
+    /// No es de la firma, o está dos veces.
+    #[error("Parameter / parámetro: {0}")]
+    Parameter(String),
+    #[error("{name}: {problem}")]
+    Argument { name: String, problem: ValueError },
+    #[error("Missing / falta: {0}")]
+    Missing(String),
+    /// El resultado esperado.
+    #[error(transparent)]
+    Expected(#[from] ValueError),
+}
 
 /// `String.trim` de Java: recorta todo lo que no supere el espacio.
 pub(crate) fn java_trim(text: &str) -> &str {
@@ -44,29 +79,41 @@ fn parts(text: &str) -> Vec<&str> {
     result
 }
 
-/// Los valores en el orden de la firma. Los mensajes de error son los de Java.
-pub fn arguments(signature: &Signature, input: &str) -> Result<Vec<Value>, String> {
+/// Los valores en el orden de la firma.
+///
+/// # Errors
+/// Si la firma no vale, si una parte no es `nombre = valor`, si nombra un parámetro que no existe o repetido, si un
+/// valor no es de su tipo o si falta alguno.
+pub fn arguments(signature: &Signature, input: &str) -> Result<Vec<Value>, InputError> {
     signature.validate()?;
-    let mut values: Vec<Option<Value>> = vec![None; signature.names.len()];
+    let mut slots: Vec<(&String, ParamKind, Option<Value>)> = signature
+        .names
+        .iter()
+        .zip(&signature.types)
+        .map(|(name, kind)| (name, *kind, None))
+        .collect();
     for part in parts(input) {
-        let Some((name, text)) = part.split_once('=').filter(|(name, _)| !name.is_empty()) else {
-            return Err("parameter = value / parámetro = valor".into());
-        };
+        let (name, text) = part
+            .split_once('=')
+            .filter(|(name, _)| !name.is_empty())
+            .ok_or(InputError::Form)?;
         let name = java_trim(name);
-        let index = signature.names.iter().position(|n| n == name);
-        let Some(index) = index.filter(|&i| values[i].is_none()) else {
-            return Err(format!("Parameter / parámetro: {name}"));
-        };
+        let (_, kind, slot) = slots
+            .iter_mut()
+            .find(|(wanted, _, value)| *wanted == name && value.is_none())
+            .ok_or_else(|| InputError::Parameter(name.to_owned()))?;
         let value = json::parse(text)
-            .map_err(|e| e.to_string())
-            .and_then(|value| validate_value(&value, &signature.types[index]).map(|()| value))
-            .map_err(|e| format!("{name}: {e}"))?;
-        values[index] = Some(value);
+            .map_err(ValueError::from)
+            .and_then(|value| validate_value(&value, *kind).map(|()| value))
+            .map_err(|problem| InputError::Argument {
+                name: name.to_owned(),
+                problem,
+            })?;
+        *slot = Some(value);
     }
-    values
+    slots
         .into_iter()
-        .zip(&signature.names)
-        .map(|(value, name)| value.ok_or_else(|| format!("Missing / falta: {name}")))
+        .map(|(name, _, value)| value.ok_or_else(|| InputError::Missing(name.clone())))
         .collect()
 }
 
@@ -97,58 +144,72 @@ pub fn input_of(fields: &[(String, String)]) -> String {
 }
 
 /// Comprueba la entrada y, si hay, el resultado esperado.
-pub fn validate(signature: &Signature, input: &str, expected: Option<&str>) -> Result<(), String> {
+///
+/// # Errors
+/// Los de [`arguments`], y [`InputError::Expected`] si lo esperado no es del tipo que se compara.
+pub fn validate(
+    signature: &Signature,
+    input: &str,
+    expected: Option<&str>,
+) -> Result<(), InputError> {
     arguments(signature, input)?;
     if let Some(expected) = expected {
-        let value = json::parse(expected).map_err(|e| e.to_string())?;
-        validate_value(&value, result_type(signature))?;
+        let value = json::parse(expected).map_err(ValueError::from)?;
+        validate_value(&value, result_type(signature)?)?;
     }
     Ok(())
 }
 
-/// El tipo de lo que se compara: el retorno o el argumento observado.
-pub fn result_type(signature: &Signature) -> &str {
+/// El tipo de lo que se compara: el argumento observado o, si no hay, el retorno.
+///
+/// # Errors
+/// [`SignatureError::NothingToCompare`] si el método no devuelve nada y no se observa ningún argumento.
+pub fn result_type(signature: &Signature) -> Result<ParamKind, SignatureError> {
     usize::try_from(signature.observed_argument)
         .ok()
-        .and_then(|i| signature.types.get(i))
-        .unwrap_or(&signature.returns)
+        .and_then(|i| signature.types.get(i).copied())
+        .or(signature.returns)
+        .ok_or(SignatureError::NothingToCompare)
 }
 
-pub fn validate_value(value: &Value, kind: &str) -> Result<(), String> {
-    if kind.ends_with("[]") || kind == "ListNode" || kind == "TreeNode" {
-        let items = value.as_array().ok_or(kind)?;
-        let element = kind.strip_suffix("[]").unwrap_or("int");
-        for item in items {
-            if kind == "TreeNode" && *item == Value::Null {
-                continue;
-            }
-            validate_value(item, element)?;
-        }
-        if kind == "TreeNode" {
-            check_tree(items)?;
-        }
-        return Ok(());
-    }
-    let valid = match (kind, value) {
-        ("String", Value::String(_)) | ("boolean", Value::Bool(_)) => true,
-        ("int", Value::Int(i)) => i32::try_from(*i).is_ok(),
-        ("int", Value::Float(f)) => *f == f64::from(*f as i32),
-        _ => false,
+/// Comprueba que el valor es de ese tipo.
+///
+/// # Errors
+/// Si el valor, o alguno de sus elementos, no es de ese tipo, o si un árbol tiene un nodo sin padre.
+pub fn validate_value(value: &Value, kind: ParamKind) -> Result<(), ValueError> {
+    let single = |valid: bool| valid.then_some(()).ok_or(ValueError::Kind(kind));
+    let items = || value.as_array().ok_or(ValueError::NotAList(kind));
+    let each = |element| {
+        let mut items = items()?.iter();
+        items.try_for_each(|item| validate_value(item, element))
     };
-    if valid {
-        Ok(())
-    } else {
-        Err(format!("Expected / esperado: {kind}"))
+    match kind {
+        ParamKind::Int => single(match value {
+            Value::Int(i) => i32::try_from(*i).is_ok(),
+            Value::Float(f) => *f == f64::from(*f as i32),
+            _ => false,
+        }),
+        ParamKind::Boolean => single(matches!(value, Value::Bool(_))),
+        ParamKind::String => single(matches!(value, Value::String(_))),
+        ParamKind::IntArray | ParamKind::ListNode => each(ParamKind::Int),
+        ParamKind::BooleanArray => each(ParamKind::Boolean),
+        ParamKind::StringArray => each(ParamKind::String),
+        ParamKind::TreeNode => {
+            let nodes = items()?;
+            let mut present = nodes.iter().filter(|node| **node != Value::Null);
+            present.try_for_each(|node| validate_value(node, ParamKind::Int))?;
+            check_tree(nodes)
+        }
     }
 }
 
 /// Recorrido por niveles: cada nodo presente abre dos huecos; un valor sin hueco es un huérfano.
-fn check_tree(items: &[Value]) -> Result<(), String> {
+fn check_tree(items: &[Value]) -> Result<(), ValueError> {
     let mut available = 1usize;
     for item in items {
         if available == 0 {
             if *item != Value::Null {
-                return Err("Orphan node / nodo sin padre".into());
+                return Err(ValueError::Orphan);
             }
         } else {
             available -= 1;
@@ -161,16 +222,19 @@ fn check_tree(items: &[Value]) -> Result<(), String> {
 }
 
 /// Compara como Java: por el JSON de cada valor, sin los nulos finales de un árbol.
-pub fn equal(actual: &Value, expected: &Value, kind: &str) -> Result<bool, String> {
+///
+/// # Errors
+/// Si alguno de los dos no es de ese tipo.
+pub fn equal(actual: &Value, expected: &Value, kind: ParamKind) -> Result<bool, ValueError> {
     validate_value(actual, kind)?;
     validate_value(expected, kind)?;
     let written = |value: &Value| match value.as_array() {
-        Some(items) if kind == "TreeNode" => {
+        Some(items) if kind == ParamKind::TreeNode => {
             let end = items
                 .iter()
                 .rposition(|item| *item != Value::Null)
                 .map_or(0, |i| i + 1);
-            json::write(&Value::Array(items[..end].to_vec()))
+            json::write_array(&items[..end])
         }
         _ => json::write(value),
     };

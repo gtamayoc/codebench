@@ -3,7 +3,7 @@
   import Icon, { type IconName } from '../../components/Icon.svelte';
   import { ask } from '../../lib/dialogs.svelte';
   import { t } from '../../lib/i18n';
-  import { call } from '../../lib/ipc';
+  import { call, failure } from '../../lib/ipc';
   import { inputOf, newCase, type Session, type TestCase } from '../../lib/leet';
   import { showMenuUnder } from '../../lib/menu.svelte';
   import { toast } from '../../lib/toast.svelte';
@@ -57,10 +57,11 @@
       review = {};
       return;
     }
-    checking = setTimeout(check, 150);
+    checking = setTimeout(() => check().catch((error) => toast('error', failure(error))), 150);
     return () => clearTimeout(checking);
   });
 
+  /** Falla si el núcleo no puede leer la sesión: no es lo mismo que no tener nada que revisar. */
   async function check(): Promise<void> {
     const found = (await call<[string, string][] | null>('check_cases', { session: JSON.stringify(session) })) ?? [];
     review = Object.fromEntries(found);

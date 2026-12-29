@@ -63,23 +63,35 @@ pub fn path_problem(path: &str) -> Option<Problem> {
     path.split(['/', '\\']).find_map(name_problem)
 }
 
+/// `path` es el proyecto o algo dentro de él, comparando los nombres.
+fn is_inside(root: &Path, path: &Path) -> bool {
+    let (root, path) = (
+        project_key(&root.to_string_lossy()),
+        project_key(&path.to_string_lossy()),
+    );
+    path == root || path.starts_with(&format!("{}\\", root.trim_end_matches('\\')))
+}
+
+fn outside(path: &Path) -> Problem {
+    Problem::new("onlicode.openFailed", path.to_string_lossy())
+}
+
 /// `path` es el proyecto o algo dentro de él, sin contar `.` ni `..` ni seguir enlaces que salgan.
+///
+/// Si `path` mismo es un enlace no se sigue: crearlo, renombrarlo o borrarlo no toca su destino. Para leer o ejecutar lo
+/// que hay en él está [`ensure_target_inside`].
+///
+/// # Errors
+/// `onlicode.openFailed` si está fuera, si pasa por una carpeta enlazada que sale o si el proyecto no existe.
 pub fn ensure_inside(root: &Path, path: &Path) -> Result<(), Problem> {
-    let outside = || Problem::new("onlicode.openFailed", path.to_string_lossy());
+    let outside = || outside(path);
     if path
         .components()
         .any(|c| matches!(c, Component::ParentDir | Component::CurDir))
     {
         return Err(outside());
     }
-    let inside = |root: &Path, path: &Path| {
-        let (root, path) = (
-            project_key(&root.to_string_lossy()),
-            project_key(&path.to_string_lossy()),
-        );
-        path == root || path.starts_with(&format!("{}\\", root.trim_end_matches('\\')))
-    };
-    if !inside(root, path) {
+    if !is_inside(root, path) {
         return Err(outside());
     }
     // Una unión dentro del proyecto puede apuntar fuera: se comprueba la carpeta real que contiene la ruta.
@@ -91,7 +103,7 @@ pub fn ensure_inside(root: &Path, path: &Path) -> Result<(), Problem> {
         .ok_or_else(outside)?;
     let same_as_root = project_key(&path.to_string_lossy()) == project_key(&root.to_string_lossy());
     if same_as_root
-        || inside(
+        || is_inside(
             &real_root,
             &fs::canonicalize(existing).map_err(|_| outside())?,
         )
@@ -102,8 +114,27 @@ pub fn ensure_inside(root: &Path, path: &Path) -> Result<(), Problem> {
     }
 }
 
-/// Lee un archivo de texto UTF-8. Un binario falla, en vez de mostrarse dañado y guardarse así.
-pub fn read_text(file: &Path) -> Result<String, Problem> {
+/// Como [`ensure_inside`], y si `path` es un enlace su destino también está en el proyecto.
+///
+/// # Errors
+/// `onlicode.openFailed` si la ruta o su destino están fuera. Que no exista no es un error: lo dará quien la lea.
+pub fn ensure_target_inside(root: &Path, path: &Path) -> Result<(), Problem> {
+    ensure_inside(root, path)?;
+    let real_root = fs::canonicalize(root).map_err(|_| outside(path))?;
+    let inside = match fs::canonicalize(path) {
+        Ok(real) => is_inside(&real_root, &real),
+        Err(error) => error.kind() == io::ErrorKind::NotFound,
+    };
+    if inside { Ok(()) } else { Err(outside(path)) }
+}
+
+/// Lee un archivo de texto UTF-8 del proyecto. Un binario falla, en vez de mostrarse dañado y guardarse así.
+///
+/// # Errors
+/// `onlicode.openFailed` si está fuera, aunque sea a través de un enlace, o no se puede leer. `onlicode.fileTooBig` si
+/// pasa de [`MAX_FILE_BYTES`]. `onlicode.notText` si no es texto UTF-8.
+pub fn read_text(root: &Path, file: &Path) -> Result<String, Problem> {
+    ensure_target_inside(root, file)?;
     let name = || {
         file.file_name()
             .unwrap_or_default()
@@ -122,6 +153,9 @@ pub fn read_text(file: &Path) -> Result<String, Problem> {
 }
 
 /// Guarda sin dejar nunca el archivo a medias.
+///
+/// # Errors
+/// `onlicode.openFailed` si está fuera del proyecto y `onlicode.saveFailed` si no se puede escribir.
 pub fn write_text(root: &Path, file: &Path, content: &str) -> Result<(), Problem> {
     ensure_inside(root, file)?;
     write_atomic(file, content).map_err(|_| {
@@ -150,11 +184,19 @@ pub struct Node {
 
 /// El árbol del proyecto: carpetas primero y por nombre. Las uniones se listan sin recorrerlas.
 pub fn tree(root: &Path, show_generated: bool) -> Node {
-    tree_capped(root, show_generated, MAX_ENTRIES)
+    tree_capped(root, show_generated, MAX_ENTRIES, |folder| {
+        fs::read_dir(folder)
+    })
 }
 
-/// Recorre por niveles: el tope solo recorta lo más profundo, nunca los archivos de arriba.
-fn tree_capped(root: &Path, show_generated: bool, mut remaining: usize) -> Node {
+/// Recorre por niveles: el tope solo recorta lo más profundo, nunca los archivos de arriba. Al llegar a él no lista más
+/// carpetas.
+fn tree_capped(
+    root: &Path,
+    show_generated: bool,
+    mut remaining: usize,
+    list: impl Fn(&Path) -> io::Result<fs::ReadDir>,
+) -> Node {
     let name = root.file_name().unwrap_or(root.as_os_str());
     let mut nodes = vec![Node {
         name: name.to_string_lossy().into_owned(),
@@ -165,8 +207,10 @@ fn tree_capped(root: &Path, show_generated: bool, mut remaining: usize) -> Node 
     let mut parents = vec![0];
     // Carpetas por recorrer, con su posición en `nodes`.
     let mut pending = VecDeque::from([(0, root.to_path_buf())]);
-    while let Some((parent, folder)) = pending.pop_front() {
-        let Ok(entries) = fs::read_dir(folder) else {
+    while remaining > 0
+        && let Some((parent, folder)) = pending.pop_front()
+    {
+        let Ok(entries) = list(&folder) else {
             continue;
         };
         for entry in entries.filter_map(Result::ok) {
@@ -175,8 +219,15 @@ fn tree_capped(root: &Path, show_generated: bool, mut remaining: usize) -> Node 
             }
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            let link = entry.file_type().is_ok_and(|t| t.is_symlink());
-            let dir = path.is_dir();
+            let kind = entry.file_type();
+            let link = kind.as_ref().is_ok_and(fs::FileType::is_symlink);
+            // Windows da el tipo al listar. Solo el destino de un enlace hay que preguntarlo: con miles de archivos,
+            // preguntarlo todo era casi todo el tiempo.
+            let dir = if link {
+                path.is_dir()
+            } else {
+                kind.is_ok_and(|kind| kind.is_dir())
+            };
             if !show_generated && is_generated(&name, dir) {
                 continue;
             }
@@ -210,7 +261,8 @@ fn sort(nodes: &mut [Node]) {
     nodes.sort_by_cached_key(|n| (!n.dir, n.name.to_lowercase(), n.name.clone()));
 }
 
-/// Cuántos archivos oculta el árbol dentro de una carpeta: se borran con ella y el usuario no los ve.
+/// Cuántos archivos oculta el árbol dentro de una carpeta: se borran con ella y el usuario no los ve. Ninguno si es un
+/// enlace, porque se borra sin su contenido.
 pub fn hidden_files_in(folder: &Path) -> usize {
     fn count(folder: &Path, all: bool) -> usize {
         let Ok(entries) = fs::read_dir(folder) else {
@@ -229,10 +281,18 @@ pub fn hidden_files_in(folder: &Path) -> usize {
             })
             .sum()
     }
+    if folder.is_symlink() {
+        return 0;
+    }
     count(folder, false)
 }
 
-fn new_target(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem> {
+/// La ruta que tendría una entrada nueva, sin crearla: sirve también para avisar mientras se escribe su nombre.
+///
+/// # Errors
+/// `name.*` si el nombre no vale o ya existe y `onlicode.openFailed` si queda fuera del proyecto. Lo de fuera no se
+/// consulta: no se dice si existe.
+pub fn new_target(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem> {
     if let Some(problem) = path_problem(name) {
         return Err(problem);
     }
@@ -244,6 +304,11 @@ fn new_target(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem
     Ok(target)
 }
 
+/// Crea un archivo vacío, con las subcarpetas que lleve el nombre.
+///
+/// # Errors
+/// `name.*` si el nombre no vale o ya existe, `onlicode.openFailed` si queda fuera del proyecto y
+/// `onlicode.createFailed` si no se puede crear.
 pub fn create_file(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem> {
     let target = new_target(root, folder, name)?;
     let create = || -> io::Result<()> {
@@ -256,6 +321,10 @@ pub fn create_file(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Pr
     Ok(target)
 }
 
+/// Crea una carpeta, con las intermedias que lleve el nombre.
+///
+/// # Errors
+/// Los de [`create_file`].
 pub fn create_folder(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, Problem> {
     let target = new_target(root, folder, name)?;
     fs::create_dir_all(&target).map_err(|_| Problem::new("onlicode.createFailed", name))?;
@@ -263,29 +332,48 @@ pub fn create_folder(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, 
 }
 
 /// Cambia el nombre sin mover de carpeta. Cambiar solo mayúsculas es válido.
+///
+/// # Errors
+/// `name.*` si el nombre no vale o ya existe, `onlicode.openFailed` si la ruta está fuera del proyecto y
+/// `onlicode.renameFailed` si es el propio proyecto o Windows no lo permite.
 pub fn rename(root: &Path, path: &Path, new_name: &str) -> Result<PathBuf, Problem> {
+    let target = renamed_target(root, path, new_name)?;
+    fs::rename(path, &target).map_err(|_| rename_failed(path))?;
+    Ok(target)
+}
+
+fn rename_failed(path: &Path) -> Problem {
+    let name = path.file_name().unwrap_or_default();
+    Problem::new("onlicode.renameFailed", name.to_string_lossy())
+}
+
+/// La ruta que tendría `path` con otro nombre, sin cambiar nada: sirve también para avisar mientras se escribe.
+///
+/// # Errors
+/// Los de [`rename`], salvo que Windows no lo permita.
+pub fn renamed_target(root: &Path, path: &Path, new_name: &str) -> Result<PathBuf, Problem> {
     if let Some(problem) = name_problem(new_name) {
         return Err(problem);
     }
     ensure_inside(root, path)?;
-    let old = path
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into_owned();
     if project_key(&path.to_string_lossy()) == project_key(&root.to_string_lossy()) {
-        return Err(Problem::new("onlicode.renameFailed", old));
+        return Err(rename_failed(path));
     }
     let target = path.with_file_name(new_name);
     ensure_inside(root, &target)?;
+    let old = path.file_name().unwrap_or_default().to_string_lossy();
+    // Cambiar solo mayúsculas es válido aunque Windows diga que el archivo ya existe.
     if new_name.to_lowercase() != old.to_lowercase() && target.exists() {
         return Err(Problem::new("name.exists", ""));
     }
-    fs::rename(path, &target).map_err(|_| Problem::new("onlicode.renameFailed", old))?;
     Ok(target)
 }
 
-/// Borra un archivo o una carpeta del proyecto (nunca el proyecto). Una unión se borra sin tocar su destino.
+/// Borra un archivo o una carpeta del proyecto (nunca el proyecto). Un enlace se borra sin tocar su destino.
+///
+/// # Errors
+/// `onlicode.openFailed` si está fuera del proyecto y `onlicode.deleteFailed` si es el propio proyecto o no se puede
+/// borrar.
 pub fn delete(root: &Path, path: &Path) -> Result<(), Problem> {
     let name = path
         .file_name()
@@ -310,6 +398,9 @@ pub fn delete(root: &Path, path: &Path) -> Result<(), Problem> {
 }
 
 /// Carpeta nueva con un `Main.java`; si ya existía, se abre sin tocar lo que tenga.
+///
+/// # Errors
+/// `name.*` si el nombre no vale y `onlicode.projectCreateFailed` si no se puede crear.
 pub fn create_project(projects_root: &Path, name: &str) -> Result<PathBuf, Problem> {
     if let Some(problem) = path_problem(name) {
         return Err(problem);
@@ -329,21 +420,41 @@ pub fn create_project(projects_root: &Path, name: &str) -> Result<PathBuf, Probl
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+
     use super::*;
+    use crate::testing::Folder;
 
     #[test]
     fn el_tope_del_arbol_recorta_lo_profundo_y_no_lo_de_arriba() {
-        let root = std::env::temp_dir().join(format!("cb-arbol-{}", uuid::Uuid::new_v4().simple()));
+        let root = Folder::new();
         let deep = root.join(".venv").join("lib");
-        fs::create_dir_all(&deep).unwrap();
+        fs::create_dir_all(&deep).expect("crear las carpetas");
         for n in 0..10 {
-            fs::write(deep.join(format!("m{n}.py")), "").unwrap();
+            fs::write(deep.join(format!("m{n}.py")), "").expect("crear un módulo");
         }
-        fs::write(root.join("main.py"), "").unwrap();
-        let tree = tree_capped(&root, false, 4);
+        fs::write(root.join("main.py"), "").expect("crear main.py");
+        let tree = tree_capped(&root, false, 4, |folder| fs::read_dir(folder));
         let names: Vec<&str> = tree.children.iter().map(|n| n.name.as_str()).collect();
         assert_eq!(names, [".venv", "main.py"]);
         assert_eq!(tree.children[0].children[0].children.len(), 1);
-        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn al_llegar_al_tope_no_se_listan_mas_carpetas() {
+        let root = Folder::new();
+        for n in 0..6 {
+            fs::create_dir(root.join(format!("c{n}"))).expect("crear una carpeta");
+        }
+        let listed = |cap| {
+            let folders = RefCell::new(Vec::new());
+            tree_capped(&root, false, cap, |folder| {
+                folders.borrow_mut().push(folder.to_path_buf());
+                fs::read_dir(folder)
+            });
+            folders.into_inner().len()
+        };
+        assert_eq!(listed(3), 1);
+        assert_eq!(listed(7), 7);
     }
 }

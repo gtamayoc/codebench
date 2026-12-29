@@ -1,6 +1,8 @@
 //! El Markdown de las notas convertido a HTML, igual que `notes/Markdown.java`. Todo el texto del usuario se
 //! escapa: las únicas etiquetas son las que se generan aquí, y los enlaces solo pueden ser `http` o `https`.
 
+use std::fmt::Write as _;
+
 use crate::json::is_java_whitespace;
 
 const MAX_QUOTE_DEPTH: usize = 16;
@@ -158,8 +160,10 @@ fn blocks(lines: &[Line], depth: usize, out: &mut String) {
         } else if is_fence(text) {
             i = code_block(lines, i, out);
         } else if let Some((level, title)) = heading(text) {
-            let title = title.trim_matches(|c: char| c <= ' ');
-            out.push_str(&format!("<h{level}>{}</h{level}>\n", inline(title)));
+            // Escribir en un String no falla.
+            let _ = write!(out, "<h{level}>");
+            inline(title.trim_matches(|c: char| c <= ' '), out);
+            let _ = writeln!(out, "</h{level}>");
             i += 1;
         } else if is_rule(text) {
             out.push_str("<hr>\n");
@@ -211,7 +215,9 @@ fn quote(lines: &[Line], start: usize, out: &mut String, depth: usize) -> usize 
 
 fn list(lines: &[Line], start: usize, out: &mut String) -> usize {
     let mut open: Vec<(usize, &str)> = Vec::new();
-    let close = |out: &mut String, tag: &str| out.push_str(&format!("</li></{tag}>\n"));
+    let close = |out: &mut String, tag: &str| {
+        let _ = writeln!(out, "</li></{tag}>");
+    };
     let mut j = start;
     while j < lines.len() {
         let text = lines[j].text;
@@ -253,7 +259,7 @@ fn list(lines: &[Line], start: usize, out: &mut String) -> usize {
             }
         }
         if open.last().is_none_or(|&(level, _)| level < indent) {
-            out.push_str(&format!("<{tag}>\n"));
+            let _ = writeln!(out, "<{tag}>");
             open.push((indent, tag));
         }
         out.push_str("<li>");
@@ -269,14 +275,14 @@ fn list(lines: &[Line], start: usize, out: &mut String) -> usize {
 
 fn list_item(content: &str, number: usize, out: &mut String) {
     let Some((checked, rest)) = task(content) else {
-        out.push_str(&inline(content));
+        inline(content, out);
         return;
     };
     let mark = if checked { "[x]" } else { "[ ]" };
-    out.push_str(&format!("<a href=\"task:{number}\">{mark}</a>"));
+    let _ = write!(out, "<a href=\"task:{number}\">{mark}</a>");
     if !rest.is_empty() {
         out.push(' ');
-        out.push_str(&inline(rest));
+        inline(rest, out);
     }
 }
 
@@ -314,7 +320,9 @@ fn table(lines: &[Line], start: usize, out: &mut String) -> usize {
     let head = cells(lines[start].text);
     out.push_str("<table><tr>");
     for cell in &head {
-        out.push_str(&format!("<th>{}</th>", inline(cell)));
+        out.push_str("<th>");
+        inline(cell, out);
+        out.push_str("</th>");
     }
     out.push_str("</tr>");
     let mut j = start + 2;
@@ -322,10 +330,9 @@ fn table(lines: &[Line], start: usize, out: &mut String) -> usize {
         let row = cells(lines[j].text);
         out.push_str("<tr>");
         for k in 0..head.len() {
-            out.push_str(&format!(
-                "<td>{}</td>",
-                inline(row.get(k).copied().unwrap_or(""))
-            ));
+            out.push_str("<td>");
+            inline(row.get(k).copied().unwrap_or(""), out);
+            out.push_str("</td>");
         }
         out.push_str("</tr>");
         j += 1;
@@ -353,30 +360,75 @@ fn paragraph(lines: &[Line], start: usize, out: &mut String) -> usize {
         text.push_str(lines[j].text);
         j += 1;
     }
-    out.push_str(&format!("<p>{}</p>\n", inline(&text)));
+    out.push_str("<p>");
+    inline(&text, out);
+    out.push_str("</p>\n");
     j
 }
 
 /// Elementos de línea: código, enlaces, negrita, tachado y cursiva.
-fn inline(source: &str) -> String {
+fn inline(source: &str, out: &mut String) {
     let s: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len() + 16);
-    let mut inliner = Inliner { s: &s, depth: 0 };
-    inliner.range(0, s.len(), &mut out);
-    out
+    let mut inliner = Inliner {
+        s: &s,
+        depth: 0,
+        found: [None; 6],
+    };
+    inliner.range(0, s.len(), out);
+}
+
+/// Marca que cierra un elemento de línea.
+#[derive(Clone, Copy)]
+enum Close {
+    Code,
+    Label,
+    Url,
+    Bold,
+    Strike,
+    Italic,
 }
 
 struct Inliner<'a> {
     s: &'a [char],
     depth: usize,
+    /// Última búsqueda de cada [`Close`]: desde dónde y el primer cierre (o el final). Se avanza de izquierda a
+    /// derecha, así que cada marca recorre el texto una vez; sin esto, miles de aperturas sin cierre lo recorren
+    /// entero una por una.
+    found: [Option<(usize, usize)>; 6],
 }
 
 /// Anidamiento máximo de marcas: una línea hecha a propósito no puede agotar la pila.
 const MAX_INLINE_DEPTH: usize = 64;
 
 impl Inliner<'_> {
-    fn find(&self, from: usize, to: usize, what: &[char]) -> Option<usize> {
-        (from..to).find(|&k| self.s[..to][k..].starts_with(what))
+    /// Primer cierre en `from..to`. `to` es el final o el comienzo de otro cierre: nunca parte un `**` en dos.
+    fn find(&mut self, close: Close, from: usize, to: usize) -> Option<usize> {
+        let last = self.found[close as usize];
+        let at = match last.filter(|&(searched, at)| searched <= from && from <= at) {
+            Some((_, at)) => at,
+            None => {
+                let end = self.s.len();
+                let at = (from..end).find(|&k| self.closes(close, k)).unwrap_or(end);
+                self.found[close as usize] = Some((from, at));
+                at
+            }
+        };
+        (at < to).then_some(at)
+    }
+
+    fn closes(&self, close: Close, k: usize) -> bool {
+        let s = self.s;
+        match close {
+            Close::Code => s[k] == '`',
+            Close::Label => s[k] == ']',
+            Close::Url => s[k] == ')',
+            Close::Bold => s[k..].starts_with(&['*', '*']),
+            Close::Strike => s[k..].starts_with(&['~', '~']),
+            // No pegado a otro asterisco ni precedido de espacio. Hay al menos la apertura antes de `k`.
+            Close::Italic => {
+                s[k] == '*' && s[k - 1] != '*' && !is_white(s[k - 1]) && s.get(k + 1) != Some(&'*')
+            }
+        }
     }
 
     fn range(&mut self, from: usize, to: usize, out: &mut String) {
@@ -393,11 +445,11 @@ impl Inliner<'_> {
     }
 
     fn wrap(&mut self, out: &mut String, tag: &str, from: usize, to: usize) {
-        out.push_str(&format!("<{tag}>"));
+        let _ = write!(out, "<{tag}>");
         self.depth += 1;
         self.range(from, to, out);
         self.depth -= 1;
-        out.push_str(&format!("</{tag}>"));
+        let _ = write!(out, "</{tag}>");
     }
 
     /// Escribe el elemento que empieza en `i` y devuelve la posición siguiente.
@@ -410,7 +462,7 @@ impl Inliner<'_> {
         }
         if c == '`' {
             let close = self
-                .find(i + 1, to, &['`'])
+                .find(Close::Code, i + 1, to)
                 .filter(|&close| close > i + 1)?;
             out.push_str("<code>");
             s[i + 1..close].iter().for_each(|&c| escape_char(out, c));
@@ -419,18 +471,16 @@ impl Inliner<'_> {
         } else if c == '[' {
             self.link(i, to, out)
         } else if starts(&['*', '*']) || starts(&['~', '~']) {
-            let mark = [c, c];
-            let close = self.find(i + 2, to, &mark).filter(|&close| close > i + 2)?;
-            self.wrap(out, if c == '*' { "b" } else { "s" }, i + 2, close);
+            let (mark, tag) = if c == '*' {
+                (Close::Bold, "b")
+            } else {
+                (Close::Strike, "s")
+            };
+            let close = self.find(mark, i + 2, to).filter(|&close| close > i + 2)?;
+            self.wrap(out, tag, i + 2, close);
             Some(close + 2)
         } else if c == '*' && i + 1 < to && !is_white(s[i + 1]) {
-            // El `*` de cierre: no pegado a otro asterisco ni precedido de espacio.
-            let close = (i + 2..to).find(|&k| {
-                s[k] == '*'
-                    && s[k - 1] != '*'
-                    && !is_white(s[k - 1])
-                    && (k + 1 >= to || s[k + 1] != '*')
-            })?;
+            let close = self.find(Close::Italic, i + 2, to)?;
             self.wrap(out, "i", i + 1, close);
             Some(close + 1)
         } else {
@@ -439,11 +489,11 @@ impl Inliner<'_> {
     }
 
     fn link(&mut self, i: usize, to: usize, out: &mut String) -> Option<usize> {
-        let label_end = self.find(i + 1, to, &[']'])?;
+        let label_end = self.find(Close::Label, i + 1, to)?;
         if label_end + 1 >= to || self.s[label_end + 1] != '(' {
             return None;
         }
-        let url_end = self.find(label_end + 2, to, &[')'])?;
+        let url_end = self.find(Close::Url, label_end + 2, to)?;
         let url: String = self.s[label_end + 2..url_end].iter().collect();
         let url = url.trim_matches(|c: char| c <= ' ');
         let lower = url.to_lowercase();

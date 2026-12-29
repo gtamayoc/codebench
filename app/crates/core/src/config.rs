@@ -3,7 +3,7 @@
 use std::io;
 use std::path::{self, Path, PathBuf};
 
-use crate::files::{read_text, write_atomic};
+use crate::files::{keep_damaged, read_text, write_data};
 use crate::json::{self, Object, Value};
 use crate::log::Log;
 
@@ -35,7 +35,7 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Sin archivo, o con uno no válido, los valores predeterminados.
+    /// Sin archivo, o con uno no válido, los valores predeterminados. Del no válido se guarda una copia.
     pub fn load(workspace: &Path, log: &Log) -> Self {
         let file = workspace.join("config.json");
         if !file.is_file() {
@@ -52,7 +52,8 @@ impl Settings {
             });
         parsed.unwrap_or_else(|error| {
             // Se guarda una copia antes de usar la predeterminada: el siguiente cambio de ajustes reescribe config.json.
-            if let Err(copy) = std::fs::copy(&file, file.with_extension("json.corrupt")) {
+            let copied = std::fs::read(&file).and_then(|content| keep_damaged(&file, &content));
+            if let Err(copy) = copied {
                 log.error("No se pudo copiar la configuración dañada", copy);
             }
             log.error("Configuración no válida; se usa la predeterminada", error);
@@ -60,8 +61,12 @@ impl Settings {
         })
     }
 
+    /// Guarda los ajustes, con los que están fuera de rango corregidos.
+    ///
+    /// # Errors
+    /// Si no se puede escribir en la carpeta de datos. También se registra.
     pub fn save(&self, workspace: &Path, log: &Log) -> io::Result<()> {
-        let result = write_atomic(
+        let result = write_data(
             &workspace.join("config.json"),
             &json::write(&self.to_json()),
         );
@@ -146,7 +151,7 @@ impl Settings {
     }
 }
 
-/// Ruta absoluta y sin `.` ni `..`, como la guarda Java.
+/// Ruta absoluta y sin `.` ni `..`, como la guarda Java. Una relativa se completa con la carpeta actual del proceso.
 fn normalized(folder: &Path) -> String {
     path::absolute(folder)
         .unwrap_or_else(|_| folder.to_path_buf())

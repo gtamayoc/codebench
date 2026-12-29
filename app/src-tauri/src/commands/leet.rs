@@ -9,31 +9,28 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use codebench_core::clipboard;
 use codebench_core::compare::{self, REPETITIONS, Row};
 use codebench_core::engine::{
-    CaseResult, CaseStatus, Engine, Environment, Execution, Language, Progress, RUN_TIMEOUT,
-    Status, Suite, TestReport,
+    CaseResult, CaseStatus, Execution, Language, Progress, RUN_TIMEOUT, Status, Suite, TestReport,
 };
 use codebench_core::generator;
-use codebench_core::history::{self, History};
+use codebench_core::history;
 use codebench_core::i18n::Arg;
 use codebench_core::json::{self, Value};
 use codebench_core::problem::{Signature, TestCase};
-use codebench_core::problem_file::{self, FetchError, Imported};
-use codebench_core::process::Cancel;
+use codebench_core::problem_file::{self, FetchError, Imported, ReadError};
 use codebench_core::project::Problem;
 use codebench_core::sample;
 use codebench_core::session::{self, Session};
 use codebench_core::store::{self, SessionStore};
-use codebench_core::tools::{self, Jdk, Kotlinc, SystemEnv};
+use codebench_core::tools::{self, Jdk};
 use codebench_core::typed;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
+use super::common::{MAIN_CLASS, Tools, engine, jdks, message, problem, record, session_of, work};
 use super::judge;
 use crate::state::{App, lock};
-
-pub(super) const MAIN_CLASS: &str = "Solution";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,25 +60,8 @@ fn sessions(app: &App) -> SessionStore {
     SessionStore::new(&app.data.workspace(), app.log.clone())
 }
 
-pub(super) fn problem(key: &'static str, arg: impl ToString) -> Problem {
-    Problem {
-        key,
-        arg: arg.to_string(),
-    }
-}
-
-/// Un aviso que ya es texto legible.
-pub(super) fn message(text: impl ToString) -> Problem {
-    problem("error.message", text)
-}
-
 fn text_of(session: &Session) -> String {
     json::write(&session.to_json())
-}
-
-pub(super) fn session_of(text: &str) -> Result<Session, Problem> {
-    let value = json::parse(text).map_err(message)?;
-    Session::from_json(&value).map_err(message)
 }
 
 fn remember(app: &App, clean_exit: bool, id: Option<&str>) {
@@ -163,7 +143,7 @@ pub fn new_session(app: State<App>, sample: bool) -> String {
 }
 
 #[tauri::command(async)]
-pub fn sample_of(app: State<App>, language: &str) -> (String, Vec<CaseInput>) {
+pub fn sample_of(app: State<App>, language: Language) -> (String, Vec<CaseInput>) {
     let cases = session::default_cases(language, app.texts);
     let cases = cases
         .iter()
@@ -198,9 +178,15 @@ pub async fn import_problem(
         return Ok(None);
     };
     let path = picked.into_path().map_err(|e| message(e.to_string()))?;
-    let text = std::fs::read_to_string(&path).map_err(|error| {
-        app.log.error("No se pudo leer una ficha", path.display());
-        message(error)
+    let text = problem_file::read(&path).map_err(|error| match error {
+        ReadError::TooLarge => problem("leet.fileTooLarge", ""),
+        ReadError::Io(error) => {
+            app.log.error(
+                &format!("No se pudo leer una ficha: {}", path.display()),
+                &error,
+            );
+            message(error)
+        }
     })?;
     let imported = problem_file::import(&text).map_err(message)?;
     Ok(Some(received(&app, imported)))
@@ -269,28 +255,32 @@ pub fn read_clipboard() -> Option<String> {
 
 /// La firma escrita en la ficha, como JSON; `None` si no hay texto.
 #[tauri::command(async)]
-pub fn parse_signature(app: State<App>, text: &str) -> Result<Option<String>, String> {
-    let signature = Signature::parse(text, app.texts.get("leet.signature"))?;
+pub fn parse_signature(app: State<App>, text: &str) -> Result<Option<String>, Problem> {
+    signature_json(text, app.texts.get("leet.signature"))
+}
+
+fn signature_json(text: &str, field: &str) -> Result<Option<String>, Problem> {
+    let signature = Signature::parse(text, field).map_err(message)?;
     Ok(signature.map(|s| json::write(&s.to_json())))
 }
 
 /// Los casos tipados cuyos datos no encajan con la firma: (id, por qué).
 #[tauri::command(async)]
-pub fn check_cases(session: &str) -> Vec<(String, String)> {
-    let Ok(session) = session_of(session) else {
-        return Vec::new();
-    };
+pub fn check_cases(session: &str) -> Result<Vec<(String, String)>, Problem> {
+    let session = session_of(session)?;
     let invalid = |case: &TestCase| {
         let Some(signature) = &session.signature else {
             return Some(String::new());
         };
         let expected = case.has_expected.then_some(case.expected.as_str());
-        typed::validate(signature, &case.input, expected).err()
+        typed::validate(signature, &case.input, expected)
+            .err()
+            .map(|error| error.to_string())
     };
     let typed_cases = session.cases.iter().filter(|case| case.data);
-    typed_cases
+    Ok(typed_cases
         .filter_map(|case| Some((case.id.clone(), invalid(case)?)))
-        .collect()
+        .collect())
 }
 
 /// Los pares `nombre = valor` de una entrada, para rellenar el campo de cada parámetro.
@@ -340,11 +330,6 @@ pub struct Toolchain {
     label: String,
 }
 
-fn jdks(app: &App) -> Vec<Jdk> {
-    let extra = lock(&app.settings).extra_jdk_folders.clone();
-    tools::find_jdks(&SystemEnv::current(), &extra)
-}
-
 fn toolchain(app: &App, jdk: &Jdk) -> Toolchain {
     let folder = jdk.home.file_name().unwrap_or(jdk.home.as_os_str());
     Toolchain {
@@ -388,59 +373,13 @@ pub async fn add_jdk_folder(
     };
     let folder: PathBuf = picked.into_path().map_err(|e| message(e.to_string()))?;
     let before = jdks(&app).len();
-    {
-        let mut settings = lock(&app.settings);
-        settings.add_jdk_folder(&folder);
-        // El fallo queda registrado y la carpeta sirve igual hasta cerrar.
-        let _ = settings.save(&app.data.workspace(), &app.log);
-    }
+    lock(&app.settings).add_jdk_folder(&folder);
+    // El fallo queda registrado y la carpeta sirve igual hasta cerrar.
+    let _ = app.save_settings();
     Ok(Some(jdks(&app).len().saturating_sub(before)))
 }
 
 // ── Ejecución ────────────────────────────────────────────────────
-
-/// Las herramientas de una sesión: su JDK o el primero, y `kotlinc` si es Kotlin.
-pub(super) struct Tools {
-    language: Language,
-    jdk: Option<Jdk>,
-    kotlinc: Option<Kotlinc>,
-    kotlin_compiler: Option<Jdk>,
-}
-
-impl Tools {
-    pub(super) fn of(app: &App, session: &Session) -> Self {
-        Self::in_language(app, session, &session.language)
-    }
-
-    /// La referencia puede estar escrita en otro lenguaje que la solución.
-    pub(super) fn in_language(app: &App, session: &Session, language: &str) -> Self {
-        let found = jdks(app);
-        let (jdk, _) = tools::pick_jdk(&found, session.jdk_home.as_deref());
-        let language = Language::from_name(language);
-        let kotlinc = (language == Language::Kotlin)
-            .then(|| tools::find_kotlinc(&SystemEnv::current()))
-            .flatten();
-        Self {
-            language,
-            jdk: jdk.cloned(),
-            kotlinc,
-            kotlin_compiler: tools::kotlin_compiler(&found).cloned(),
-        }
-    }
-
-    pub(super) fn environment(&self) -> Environment<'_> {
-        Environment {
-            language: self.language,
-            jdk: self.jdk.as_ref(),
-            kotlinc: self.kotlinc.as_ref(),
-            kotlin_compiler: self.kotlin_compiler.as_ref(),
-        }
-    }
-}
-
-pub(super) fn engine(app: &App) -> Engine {
-    Engine::new(app.data.workspace().join("runs"), app.texts)
-}
 
 fn suite<'a>(session: &'a Session, source: &'a str, cases: &'a [TestCase]) -> Suite<'a> {
     Suite {
@@ -450,31 +389,6 @@ fn suite<'a>(session: &'a Session, source: &'a str, cases: &'a [TestCase]) -> Su
         signature: session.signature.as_ref(),
         cases,
     }
-}
-
-pub(super) fn record(app: &App, execution: &history::Execution) {
-    if let Some(history) = app
-        .history
-        .get_or_init(|| History::open(&app.data.workspace(), app.log.clone()))
-    {
-        history.record(execution);
-    }
-}
-
-/// Registra la ejecución en curso, deteniendo la anterior, y hace el trabajo fuera del hilo de la interfaz.
-pub(super) async fn work<T: Send + 'static>(
-    handle: AppHandle,
-    app: &App,
-    job: impl FnOnce(&App, &Cancel) -> T + Send + 'static,
-) -> Result<T, Problem> {
-    let cancel = Cancel::default();
-    let previous = lock(&app.run).replace(cancel.clone());
-    if let Some(previous) = previous {
-        previous.cancel();
-    }
-    tauri::async_runtime::spawn_blocking(move || job(&handle.state::<App>(), &cancel))
-        .await
-        .map_err(|error| problem("status.internalError", error))
 }
 
 /// `Run`: ejecuta el `main` de la solución.
@@ -612,12 +526,11 @@ pub async fn run_cases(
 pub fn check_generator(
     session: &str,
     settings: Option<generator::Settings>,
-) -> Option<&'static str> {
-    let session = session_of(session).ok()?;
-    if let Err(key) = generator::supports(session.signature.as_ref()) {
-        return Some(key);
-    }
-    settings?.validate().err()
+) -> Result<Option<&'static str>, Problem> {
+    let session = session_of(session)?;
+    let checked = generator::supports(session.signature.as_ref())
+        .and_then(|()| settings.map_or(Ok(()), |settings| settings.validate()));
+    Ok(checked.err().map(generator::Error::text_key))
 }
 
 #[derive(Serialize)]
@@ -642,7 +555,10 @@ pub async fn generate_cases(
     reference_code: String,
 ) -> Result<Generated, Problem> {
     let session = session_of(&session)?;
-    let signature = session.signature.clone().ok_or_else(|| message(""))?;
+    let signature = session
+        .signature
+        .clone()
+        .ok_or_else(|| problem(generator::Error::Unsupported.text_key(), ""))?;
     let mut cases = generator::generate(
         &settings,
         &signature,
@@ -650,7 +566,7 @@ pub async fn generate_cases(
         &reference_code,
         app.texts,
     )
-    .map_err(message)?;
+    .map_err(|error| problem(error.text_key(), ""))?;
     work(handle, &app, move |app, cancel| {
         let tools = Tools::of(app, &session);
         let report = engine(app).run_all(
@@ -742,4 +658,36 @@ pub async fn compare_versions(
         }
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn una_sesion_ilegible_da_un_error_con_clave_y_no_una_respuesta_vacia() {
+        for text in ["{", "[]", r#"{"id": "x", "cases": 5}"#] {
+            let errors = [check_cases(text).err(), check_generator(text, None).err()];
+            for error in errors {
+                let error = error.unwrap_or_else(|| panic!("{text}: sin error"));
+                assert_eq!(error.key, "error.message", "{text}");
+                assert!(!error.arg.is_empty(), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn una_firma_no_valida_da_un_error_con_clave() {
+        let error = signature_json("nums", "Firma").expect_err("no es una firma");
+        assert_eq!(error.key, "error.message");
+        assert!(!error.arg.is_empty());
+        assert_eq!(signature_json("  ", "Firma"), Ok(None));
+    }
+
+    #[test]
+    fn sin_firma_el_generador_dice_por_que_no_puede() {
+        let session = text_of(&Session::blank("x"));
+        assert_eq!(check_generator(&session, None), Ok(Some("gen.unsupported")));
+        assert_eq!(check_cases(&session), Ok(Vec::new()));
+    }
 }

@@ -1,6 +1,6 @@
 # PRD: Rust Best Practices en CodeBench Desktop
 
-**Estado:** borrador de trabajo ejecutado en la sesión del 28 de diciembre de 2026; no está aprobado formalmente. Las decisiones marcadas «pendiente de decisión» en la sección 17 requieren la confirmación de la persona responsable. La implementación y su estado figuran en [`RUST_IMPLEMENTATION_PLAN.md`](RUST_IMPLEMENTATION_PLAN.md); la auditoría y sus cifras, en [`RUST_AUDIT_REPORT.md`](RUST_AUDIT_REPORT.md).
+**Estado (29-12-2026):** terminado, salvo el CI (CFG-06). De los 87 hallazgos, 76 están implementados, 10 se cierran sin cambio, con su motivo, y CFG-06 está hecho en parte. Se trabajó en diez módulos, cada uno con su PRD (`tasks/rust-optimizacion-indice.md`); entre paréntesis, en la sección 17, la historia que cerró cada hallazgo. Las secciones 1 a 3 y la descripción de cada hallazgo cuentan cómo estaba el código el 28-12-2026. Las mediciones están en [`RUST_AUDIT_REPORT.md`](RUST_AUDIT_REPORT.md), sección 7.
 
 **Ámbito:** todo el código Rust de `app/`: el workspace con los paquetes `crates/core` (`codebench-core`, biblioteca) y `src-tauri` (`codebench`, binario Tauri 2), más sus pruebas, build scripts y configuración de Cargo, Clippy y CI.
 
@@ -85,12 +85,12 @@ crates/core (codebench-core)
 
 El catálogo completo está en la sección 17 (anexo). Resumen por prioridad:
 
-| Prioridad | Total | Implementados | Pendientes |
-| --- | --- | --- | --- |
-| P0 | 0 | 0 | 0 |
-| P1 | 10 | 7 (DOM-02 parcial) | 3 |
-| P2 | 44 | 4 completos y 1 parcial (CFG-03) | 39 |
-| P3 | 33 | 0 | 33 |
+| Prioridad | Total | Implementados | Cerrados sin cambio | Pendientes |
+| --- | --- | --- | --- | --- |
+| P0 | 0 | 0 | 0 | 0 |
+| P1 | 10 | 10 | 0 | 0 |
+| P2 | 44 | 41 | 2 | 1, en parte (CFG-06) |
+| P3 | 33 | 25 | 8 | 0 |
 
 **Clasificación revisada.** Tres hallazgos de los lotes de auditoría se reclasificaron tras verificarlos en el código:
 
@@ -126,7 +126,7 @@ El catálogo completo está en la sección 17 (anexo). Resumen por prioridad:
 - `app/Cargo.toml`, `app/clippy.toml`, `Cargo.toml` de cada paquete, build scripts.
 - Código de producción de `crates/core/src` y `src-tauri/src` para los hallazgos de la sección 17.
 - Pruebas de `crates/core/tests` y los `#[cfg(test)]` existentes.
-- Documentación: este PRD, el informe de auditoría y el plan. Pendiente: `app/README.md` (comandos y política de lints).
+- Documentación: este PRD, el informe de auditoría y el plan. También `app/README.md` (requisitos, comandos y versiones).
 
 **Fuera.**
 
@@ -166,11 +166,11 @@ Obligatorios para este proyecto, con justificación. Se distinguen de las recome
 
 | Estándar | Fuente | Obligatorio porque |
 | --- | --- | --- |
-| Sin `unwrap`/`expect`/`panic!` en producción salvo invariante justificada | ch. 4.2, 4.1 | Un pánico en release con `panic = "abort"` cierra la app sin aviso. |
+| Sin `unwrap`/`expect`/`panic!` en producción salvo invariante justificada | ch. 4.2, 4.1 | Un pánico deja a medias lo que se estaba haciendo. Ya no cierra la app (TAU-05), pero quien llamó puede quedarse sin respuesta. |
 | `#[expect(..., reason)]` en vez de `#[allow]` | ch. 2.4 | Un `expect` avisa cuando la excepción deja de hacer falta. |
 | Lints `redundant_clone`, `needless_collect`, `large_enum_variant`, `clone_on_copy` en `warn` | ch. 2.3 | Son los que la skill nombra como clave y el código ya cumple. |
-| Errores de librería tipados; `anyhow` solo en binarios | ch. 4.3–4.4 | Ver DOM-01: pendiente de decisión, no se aplica aún. |
-| `//` con prefijo `SAFETY:` en cada `unsafe` | ch. 8.2 | Ya se cumple en los 10 bloques. |
+| Errores de librería tipados; `anyhow` solo en binarios | ch. 4.3–4.4 | Aplicado con `thiserror`, módulo a módulo (DOM-01). |
+| `//` con prefijo `SAFETY:` en cada `unsafe` | ch. 8.2 | Se cumple en los 16 bloques. |
 | Nombres de test como frase (`accion_debe_resultado_cuando_condicion`) | ch. 5.1 | Ya se usa; los casos con varios comportamientos son TST-08. |
 
 **Recomendaciones de la skill que NO se vuelven obligatorias** (con razón):
@@ -185,7 +185,7 @@ Obligatorios para este proyecto, con justificación. Se distinguen de las recome
 ## 9. Patrones que se evalúan y no se introducen
 
 - **Type State.** Candidato evaluado: el flujo de `Workdir`/`Program` (creado → compilado → ejecutado). Se descarta: el estado vive en un solo `run_all` y la complejidad añadida no evita ningún estado inválido observado. Se documenta aquí para no reabrirlo sin datos nuevos.
-- **Tipos newtype para rutas validadas** (`ProjectPath`, `DataFile`): atractivo para `ensure_inside`, pero el riesgo de TAU-01 necesita una decisión de modelo de amenazas primero. Pendiente.
+- **Tipos newtype para rutas validadas** (`ProjectPath`, `DataFile`): se descarta. TAU-01 se resolvió con una comprobación más, `ensure_target_inside`, y no hizo falta un tipo.
 
 ---
 
@@ -207,8 +207,8 @@ Obligatorios para este proyecto, con justificación. Se distinguen de las recome
 | F1 | Auditoría con `rust-best-practices` (5 lotes en paralelo, verificación manual de P0/P1) | Hecho |
 | F2 | PRD y plan (este documento y el plan) | Hecho |
 | F3 | Política de lints, `#[expect]`, correcciones P1 con prueba, P2 mecánicos de bajo riesgo | Hecho (ver plan) |
-| F4 | Decisiones pendientes: TAU-01, TAU-03, DOM-01 | Pendiente de decisión |
-| F5 | Resto de P2 y P3 | Pendiente, planificado |
+| F4 | Decisiones: TAU-01, TAU-03, DOM-01 y otras cinco | Hecho (`tasks/rust-optimizacion-indice.md`, sección 3) |
+| F5 | Resto de P2 y P3 | Hecho, un PRD por módulo |
 | F6 | Auditoría final con `rust-best-practices` y actualización de documentos | Hecho en el informe |
 
 ---
@@ -217,10 +217,10 @@ Obligatorios para este proyecto, con justificación. Se distinguen de las recome
 
 1. **Bloqueantes de calidad:** política de lints y `#[expect]` (CFG-01 a CFG-05). Hechos.
 2. **P1 de comportamiento verificados:** UTL-01, UTL-02, ENG-01, TAU-02, DOM-02, TST-01. Hechos.
-3. **P1 que requieren decisión:** TAU-01, TAU-03, DOM-01. Pendientes.
-4. **P2 de consistencia y seguridad de datos:** TAU-04, DOM-04, DOM-08, TST-02, TST-03, TST-04. Pendientes.
-5. **P2 de mantenibilidad:** ENG-02/03/04, UTL-04, TAU-10, TST-05 a TST-08. Pendientes.
-6. **P3:** rendimiento no medido, estilo y documentación.
+3. **P1 que requerían decisión:** TAU-01, TAU-03, DOM-01. Hechos.
+4. **P2 de consistencia y seguridad de datos:** TAU-04, DOM-04, DOM-08, TST-02, TST-03, TST-04. Hechos.
+5. **P2 de mantenibilidad:** ENG-02/03/04, UTL-04, TAU-10, TST-05 a TST-08. Hechos.
+6. **P3:** rendimiento, estilo y documentación. Hechos o cerrados con su motivo.
 
 ---
 
@@ -230,7 +230,7 @@ Cada criterio es verificable con un comando o con una prueba nombrada.
 
 - **CA-1.** `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` sale con código 0 (hoy: sí).
 - **CA-2.** `cargo fmt --all -- --check` sale con código 0 (hoy: sí).
-- **CA-3.** `cargo test --workspace --all-features --locked` no tiene fallos. Hoy: 125 pasan, 0 fallan, 1 ignorado (la prueba que lee datos reales, que exige `CODEBENCH_WORKSPACE`).
+- **CA-3.** `cargo test --workspace --all-features --locked` no tiene fallos. Hoy: 220 pasan, 0 fallan y 2 ignoradas (la que lee datos reales, que exige `CODEBENCH_WORKSPACE`, y la de un enlace a un archivo, que necesita permiso de Windows para crearlo).
 - **CA-4.** `cargo check --workspace --all-targets --all-features --locked` y `cargo doc --workspace --no-deps --locked` sin avisos (hoy: sí).
 - **CA-5.** Cada P1 implementado tiene una prueba que falla sobre el código anterior y pasa sobre el nuevo (verificado por ejecución sobre el código anterior para UTL-01, UTL-02, ENG-01 y DOM-02; TST-01 y TAU-02 se verifican por inspección: en este equipo Python está presente, así que el camino de TST-01 no se puede reproducir, y el fallo de TAU-02 ocurre antes de cualquier prueba posible).
 - **CA-6.** Ningún `#[allow]` sin `reason` en `app/` (hoy: solo los `#![allow]` de crate de los tests, con motivo).
@@ -252,17 +252,19 @@ Cada criterio es verificable con un comando o con una prueba nombrada.
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Clippy cambia la semántica de `redundant_clone` entre versiones (es nursery). | Versión fijada por `rust-toolchain` pendiente (CFG-06). Hoy la medición se hizo con 1.100.1. |
+| Clippy cambia la semántica de `redundant_clone` entre versiones (es nursery). | Versión 1.100.1 fijada en `app/rust-toolchain.toml` (CFG-06). |
 | `[lints] workspace = true` requiere Cargo ≥ 1.74. | Edición 2024 ya exige Rust ≥ 1.85; sin riesgo real. |
 | `#![allow]` de crate en tests puede ocultar un `unwrap` nuevo en un test. | Está acotado a tests de integración; un `unwrap` en producción sigue fallando. |
-| `panic = "abort"` (Cargo.toml raíz) invalida el código que recupera pánicos (TAU-05). | Decisión pendiente: quitar `abort` mide el tamaño del `.exe` (límite de 15 MB en el PRD de migración). |
+| `panic = "abort"` (Cargo.toml raíz) invalida el código que recupera pánicos (TAU-05). | Quitado: el `.exe` ocupa 10,7 MB, por debajo del límite de 15. |
 | Cambiar `Settings::load` y `OnliCodeState::load` altera qué ve la persona al arrancar con datos dañados. | Antes eran valores por defecto perdiendo datos; ahora se conservan. Se documenta; el criterio es no perder datos. |
 | El aviso de `main.rs` está en español fijo, fuera de i18n. | Los textos i18n se generan desde la app Java (`GoldenDump.java`); no se añade clave allí sin decidirlo. Deuda registrada. |
-| Pruebas dependientes de Windows (`icacls`, `cmd`, `mklink`). | Ver TST-03: el crate ya es Windows-only en la práctica; hay que declararlo. |
+| Pruebas dependientes de Windows (`icacls`, `cmd`, `mklink`). | El crate lo declara: no compila fuera de Windows (TST-03). |
 
 ---
 
 ## 16. Métricas de calidad
+
+Las cifras son de la primera fase (28-12-2026). Las de la segunda están en el informe, sección 7.
 
 | Métrica | Antes | Después |
 | --- | --- | --- |
@@ -324,7 +326,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución propuesta:** canonizar el destino de lectura y escritura y comprobar que cae dentro de la raíz real. **Decisión pendiente:** `delete` necesita aceptar uniones que apuntan fuera (para borrar el enlace, no su destino); la solución debe distinguir borrar el enlace de leer a través de él.
 - **Criterio:** `open_file` de un enlace a un archivo externo devuelve error; borrar un enlace dentro del proyecto sigue funcionando.
 - **Validación:** prueba con `std::os::windows::fs::symlink_file`, que exige privilegio de creación de enlaces. Hay que verificar si el equipo de CI lo tiene.
-- **Estado:** **pendiente de decisión.**
+- **Estado (29-12-2026):** **implementado.** Leer, abrir o ejecutar a través de un enlace que sale del proyecto es un error. Borrar un enlace borra solo el enlace. (proyecto-onlicode US-001)
 
 #### TAU-03 — Comandos IPC sin AppManifest
 - **Módulo:** `app/src-tauri/build.rs`, `capabilities/default.json`.
@@ -335,7 +337,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución propuesta:** `AppManifest::commands` con permisos por comando en `capabilities`, y limitar `open_project` a carpetas elegidas con el diálogo o a la lista reciente. **Decisión pendiente** del modelo de amenazas.
 - **Criterio:** un comando no listado devuelve error desde el WebView.
 - **Validación:** con la app en marcha, invocar un comando sin permiso desde la consola del WebView (manual).
-- **Estado:** **pendiente de decisión.**
+- **Estado (29-12-2026):** **implementado.** Cada comando tiene su permiso en `capabilities/default.json`; uno sin permiso se rechaza. `open_project` sigue admitiendo cualquier carpeta. (puente-tauri US-001)
 
 #### DOM-01 — Cuatro modelos de error sin unificar
 - **Módulo:** `crates/core` (`problem.rs`, `problem_file.rs`, `onli_run.rs`, `store.rs`, `engine/`, `json.rs`, `typed.rs`), `src-tauri`.
@@ -346,7 +348,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución propuesta:** un enum por módulo con `thiserror`, un método `key()` para la UI y `Display` idéntico al actual (los goldens de texto lo comprueban). Orden sugerido: `problem_file` → `onli_run` → `engine`.
 - **Criterio:** cada variante tiene prueba; los textos de los goldens no cambian; ningún `Err(String)` nuevo en API pública.
 - **Validación:** `cargo test --workspace` y los fixtures de textos.
-- **Estado:** **pendiente de decisión y de planificación** (cambio de API interna grande).
+- **Estado (29-12-2026):** **implementado.** Errores con `thiserror` por módulo y los mismos mensajes. (motor US-006, casos-medicion US-006, texto US-005, persistencia-leet US-007)
 
 #### DOM-02 — Configuración y estado dañados se pierden al guardar
 - **Módulo:** `crates/core/src/config.rs` (`Settings::load`), `onli_state.rs` (`apply`), `store.rs` (`clean_exit`).
@@ -357,7 +359,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución:** (a) copiar el archivo dañado a `config.json.corrupt` antes de usar la predeterminada; (b) leer cada campo de `onli_state` con tolerancia y registrar el campo descartado (`unwrap_or_else` con `Log`).
 - **Criterio:** tras cargar un `config.json` inválido existe `config.json.corrupt` con el mismo contenido; un reciente malformado no impide cargar los demás.
 - **Validación:** `un_proyecto_reciente_mal_escrito_no_borra_los_demas` (onlicode) falló sobre el código anterior. `una_configuracion_danada_se_guarda_aparte_antes_de_usar_la_predeterminada` (storage) falló sin la copia de seguridad: se quitó temporalmente el bloque, se ejecutó y se restauró; `config.rs` quedó idéntico y la prueba pasa.
-- **Estado:** **implementado en parte.** Las lecturas tolerantes registran el campo descartado (el registro no tiene prueba propia, y la paridad con Java en este caso no está verificada). Queda pendiente, sin verificar, el lado de `store.rs`: `clean_exit` vale `true` por defecto (`store.rs:79`); si ningún cierre no limpio lo pone a `false`, la app no puede distinguir un cierre incorrecto.
+- **Estado (29-12-2026):** **implementado.** La parte de `store.rs` ya funcionaba: se añade su prueba. (persistencia-leet US-001)
 
 #### ENG-01 — Dato tipado mal escrito presentado como «Error interno»
 - **Módulo:** `crates/core/src/engine/mod.rs` (`run_all`).
@@ -415,7 +417,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 #### CFG-03 — `#![allow(dead_code)]` en el módulo común de pruebas
 - **Módulo:** `crates/core/tests/common/mod.rs`.
 - **Solución:** `#![expect(dead_code, reason = "…")]`. La división en módulos por archivo de prueba es TST-05.
-- **Estado:** **implementado** (la división, pendiente).
+- **Estado (29-12-2026):** **implementado.** `tests/common` está dividido. (calidad-transversal US-001)
 
 #### CFG-04 — Lints de pruebas en los 19 archivos de integración
 - **Módulo:** `crates/core/tests/*.rs`, `tests/common/mod.rs`.
@@ -433,7 +435,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Descripción:** no hay workflow de CI ni `rust-toolchain`. La plantilla de PR pide `cargo clippy … -D warnings` sin que nadie lo ejecute.
 - **Solución:** un workflow que ejecute la puerta de la sección 13 y un `rust-toolchain.toml` con la versión usada (1.100.1). Requiere decidir el runner (Windows, por WebView2 y los Job Objects).
 - **Criterio:** la puerta corre en cada PR.
-- **Estado:** **pendiente de decisión** (runner y coste de CI).
+- **Estado (29-12-2026):** **en parte.** Rust 1.100.1 está fijado. Falta el CI: subir un flujo a GitHub exige una credencial con el permiso `workflow`, y se decidió no usarla. (calidad-transversal US-013)
 
 #### SCR-01 — Guardia de `Mutex` vigente durante el cuerpo de `if let`
 - **Módulo:** `src-tauri/src/commands/leet.rs` (sobre la línea 462) y `src-tauri/src/commands/onli.rs` (sobre la línea 350).
@@ -454,14 +456,14 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución:** comparar el dueño bajo el lock y tomar el valor solo si coincide.
 - **Criterio:** con un juez pendiente de la sesión A, `keep(B)` no lo elimina.
 - **Validación:** prueba de la función pura de decisión (a extraer). **Pendiente de verificación en código:** lo reporta el lote TAU con confianza media.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** El juez pendiente solo se toma si es de esa sesión, y no se pierde si falla el guardado. (ipc-leet-juez US-001)
 
 #### TAU-05 — `panic = "abort"` invalida código que recupera pánicos
 - **Módulo:** `Cargo.toml` raíz (`[profile.release]`), `state.rs` (`lock`), `leet.rs` y `onli.rs` (`work`/`run_file`).
 - **Descripción:** con `abort`, el `JoinError` de `spawn_blocking` y el poisoning que `lock()` recupera no ocurren en release. Ese código es inactivo allí.
 - **Impacto:** en release, un pánico alcanzable desde IPC cierra la app sin aviso.
 - **Solución:** **decisión pendiente:** quitar `panic = "abort"` (medir el tamaño del `.exe`, límite de 15 MB) o documentar el supuesto y eliminar el código inactivo.
-- **Estado:** **pendiente de decisión.**
+- **Estado (29-12-2026):** **implementado.** Se quita `panic = "abort"`: el `.exe` pasa de 6,0 a 10,7 MB (límite, 15). (calidad-transversal US-012, ipc-leet-juez US-009)
 
 #### TAU-07 — Lectura sin límite de un archivo elegido por el usuario
 - **Módulo:** `src-tauri/src/commands/leet.rs` (`import_problem`).
@@ -470,28 +472,28 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución:** comprobar `metadata().len()` contra un tope existente (`MAX_DOWNLOAD`) antes de leer.
 - **Criterio:** importar un archivo mayor que el tope devuelve error de tamaño.
 - **Validación:** prueba con archivo temporal.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Tope de 128 MB antes de leer. (ipc-leet-juez US-002)
 
 #### TAU-08 — E/S de disco dentro de un `Mutex`
 - **Módulo:** `notes.rs` (save bajo lock de onli), `onli.rs` (`save_project_state`), `shell.rs` (save de ajustes), `leet.rs` (`add_jdk_folder`).
 - **Descripción:** se escribe a disco mientras se tiene el `MutexGuard`. En `add_jdk_folder` además bloquea un worker del runtime.
 - **Impacto:** otros comandos esperan a la escritura. **No medido.**
 - **Solución:** clonar, soltar el lock y escribir fuera; si se mantiene para evitar escrituras cruzadas, documentarlo en el código.
-- **Estado:** **pendiente** (medir antes de cambiar).
+- **Estado (29-12-2026):** **implementado.** Medido: de 3,4 a 29 ms por guardado con el bloqueo tomado. Ahora se escribe fuera, en orden. (ipc-leet-juez US-007, puente-tauri US-006)
 
 #### TAU-09 — Errores de datos convertidos en valores vacíos
 - **Módulo:** `leet.rs` (`check_cases`, `check_generator`, `generate_cases`), `judge.rs`.
 - **Descripción:** `let Ok(session) = … else { return Vec::new() }`; `session_of(…).ok()?`; `ok_or_else(|| message(""))`.
 - **Impacto:** una sesión corrupta devuelve «sin casos inválidos»; un aviso vacío en la UI.
 - **Solución:** devolver `Result<_, Problem>` con claves; no usar `message("")`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Error con clave, y la interfaz lo enseña. (ipc-leet-juez US-003)
 
 #### TAU-10 — Dependencia circular entre módulos de comandos
 - **Módulo:** `judge.rs` ↔ `leet.rs`.
 - **Descripción:** `judge` importa `MAIN_CLASS`, `Tools`, `engine`, `message`, `record`, `session_of` y `work` de `leet`, y `leet` importa `judge`.
 - **Solución:** mover esos helpers a `commands/common.rs`.
 - **Criterio:** ningún `super::leet` en `judge.rs`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Lo compartido está en `commands/common.rs`. (ipc-leet-juez US-005)
 
 #### TAU-11 — El cursor de OnliCode se borra en cada guardado
 - **Módulo:** `src-tauri/src/commands/onli.rs` (`save_project_state`), `onli_state.rs`.
@@ -499,7 +501,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Impacto:** se pierde en el primer guardado el valor que dejó la app Java. Si Java lo restaura, es una regresión de compatibilidad. **Pendiente de verificar con la app Java.**
 - **Solución:** no escribir ese campo desde `save_project_state`, o pasarlo desde la UI.
 - **Validación:** cargar la fixture, guardar preferencias y comprobar que `cursorPosition` sigue en 1234.
-- **Estado:** **pendiente de verificación.**
+- **Estado (29-12-2026):** **cerrado sin cambio.** La app Java también guarda el cursor en 0. (puente-tauri US-002)
 
 #### ENG-02 — Tipos de parámetro como `String`
 - **Módulo:** `judge_cases.rs`, `limits.rs`, `problem.rs`.
@@ -507,118 +509,118 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Impacto:** hoy `Signature::validate` limita los tipos, pero añadir un tipo sin tocar `build()` no da error.
 - **Solución:** `enum ParamKind` con `serde(rename)` (el formato en disco no cambia) y `match` exhaustivo.
 - **Criterio:** todas las variantes tienen prueba; `TYPES` y el enum coinciden.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `enum ParamKind`. (casos-medicion US-002)
 
 #### ENG-03 — Idioma como `String`
 - **Módulo:** `judge.rs`, `build.rs`, `mod.rs` (`from_name`).
 - **Descripción:** la comparación distingue mayúsculas, `from_name` no; un idioma desconocido cae a Java sin aviso. Con una referencia guardada como `kotlin`, los casos de expresión se omiten.
 - **Confianza:** media. La app escribe el idioma en mayúsculas.
 - **Solución:** `Reference.language: Language` con serde y `TryFrom` con error.
-- **Estado:** **pendiente.** (Se fusiona con DOM-07.)
+- **Estado (29-12-2026):** **implementado.** `enum Language`. (motor US-005)
 
 #### ENG-04 — Errores aplanados a `String` antes del llamador
 - **Módulo:** `engine/mod.rs` (`io` closure), `program.rs`, `build.rs`.
 - **Impacto:** se pierde `io::ErrorKind`; no se puede distinguir `NotFound` de `PermissionDenied`.
 - **Solución:** `EngineError` con `thiserror` (queda dentro de DOM-01).
-- **Estado:** **pendiente** (depende de DOM-01).
+- **Estado (29-12-2026):** **implementado.** `EngineError` conserva el `io::Error`. (motor US-006)
 
 #### ENG-05 — Frontera de UTF-8 partido sin prueba
 - **Módulo:** `engine/process.rs` (`decode`, `complete_length`).
 - **Descripción:** `complete_length` es correcto para caracteres de 1 a 4 bytes, pero ningún test corta un pipe a mitad de carácter.
 - **Solución:** prueba unitaria de `complete_length` para cada prefijo de caracteres de 2, 3 y 4 bytes, y `Capture::push` alimentado byte a byte.
 - **Criterio:** prueba nueva que falle si se rompe el corte.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Probado cada corte de un carácter. (procesos-ffi US-001)
 
 #### ENG-06 — Hilos de lectura que sobreviven a un nieto que retiene el pipe
 - **Módulo:** `engine/process.rs` (`pump`).
 - **Descripción:** los hilos de `pump` no se guardan (`JoinHandle`) y, tras `GRACE`, el bucle sale sin esperarlos.
 - **Impacto:** con `keep_alive`, cada ejecución deja dos hilos y dos handles hasta que el nieto termine. **No medido.** Confianza media.
 - **Solución:** documentar el comportamiento en `pump` y comprobar en la prueba que el número de hilos vuelve al valor inicial.
-- **Estado:** **pendiente** (medir).
+- **Estado (29-12-2026):** **cerrado sin cambio.** Medido: los hilos duran lo que el nieto y no se acumulan. (procesos-ffi US-002)
 
 #### ENG-12 — Fallbacks silenciosos
 - **Módulo:** `judge.rs` (huella con `unwrap_or_default`), `mod.rs` (`unwrap_or(dir)`), `tools.rs` (`PATH` no Unicode se vacía).
 - **Impacto:** si la huella falla, `is_outdated` no detecta cambios.
 - **Solución:** `expect` con motivo en los invariantes; propagar o registrar en los demás.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Cada fallo se registra o se devuelve. (motor US-002, juez US-002)
 
 #### ENG-13 — Errores descartados en limpieza y en `keep_alive`
 - **Módulo:** `engine/mod.rs` (borrado de la carpeta temporal tras 5 intentos), `process.rs` (`keep_alive` ignora `set_limits(0)`).
 - **Solución:** registrar con `Log`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Los fallos de limpieza y de `keep_alive` van al registro. (motor US-002, procesos-ffi US-003)
 
 #### ENG-16 — `Verdict::name()` duplica el mapeo de serde
 - **Módulo:** `engine/submit.rs`, usado para persistir en `src-tauri/.../judge.rs`.
 - **Solución:** una sola fuente, o una prueba que compare ambos para cada variante.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Una prueba compara `name()` con lo que se guarda. (motor US-003)
 
 #### ENG-17 — `class_name` sin validar como identificador Java
 - **Módulo:** `engine/mod.rs`, `program.rs`, `harness.rs`.
 - **Descripción:** `method` se valida con `is_java_identifier`; `class_name` no, y se interpola en código Java. Hoy solo llega `"Solution"`: no alcanzable desde la UI.
 - **Solución:** validarlo igual que `method`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Se valida antes de escribir ningún archivo. (motor US-004)
 
 #### ENG-18 — `DefaultHasher` para deduplicar casos
 - **Módulo:** `judge_cases.rs` (líneas de hash).
 - **Descripción:** el módulo promete reproducibilidad, pero `std` no garantiza el algoritmo de `DefaultHasher` entre versiones de Rust.
 - **Impacto:** regenerar con otro compilador puede cambiar las entradas nuevas (los juegos guardados no cambian).
 - **Solución:** hash fijo (por ejemplo FNV) o `HashSet<String>`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** FNV-1a de 64 bits; los casos generados son los mismos. (juez US-003)
 
 #### UTL-03 — `i18n::load` descarta errores de parseo
 - **Módulo:** `crates/core/src/i18n.rs` (línea de `if let Ok`).
 - **Descripción:** un error de sintaxis en `extra.*.json` muestra las claves en crudo. Ninguna prueba lee `extra.*.json`.
 - **Solución:** prueba que parsea los cuatro archivos; `expect` como invariante en `load`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `Texts::errors()`, y el arranque los registra. (texto US-001)
 
 #### UTL-04 — Errores públicos de `String` o `Error(String)`
 - **Módulo:** `json.rs` (`pub struct Error(String)`), `typed.rs`, `generator.rs`.
 - **Solución:** enum tipado conservando el `Display` idéntico (los tests comparan mensajes con Java). `limits::validate` ya es un buen ejemplo.
-- **Estado:** **pendiente** (depende de DOM-01).
+- **Estado (29-12-2026):** **implementado.** `json::Error`, `ValueError`, `InputError` y `generator::Error`. (texto US-005, casos-medicion US-006)
 
 #### UTL-06 — Indexación sin comprobar en `validate`
 - **Módulo:** `limits.rs` (`validate`, línea de `types[i]`).
 - **Descripción:** solo se compara `limits.len()` con `names.len()`; si `types` es más corto, indexa y panica. No se encontró un camino alcanzable (`from_json` y `parse` validan), pero los campos de `Signature` son `pub`.
 - **Solución:** `signature.validate()` al inicio, o comprobar `types.len()` y devolver `Invalid`.
 - **Criterio:** `validate()` con `names` de dos y `types` de uno devuelve error sin pánico.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Se comparan las longitudes antes de recorrer. (casos-medicion US-001)
 
 #### UTL-05 — Markdown inline con búsqueda lineal de cierre (O(n²))
 - **Módulo:** `markdown.rs` (`find` de cierre por cada marca sin pareja).
 - **Impacto:** párrafo con muchos `[` o `*` sin cierre. **No medido.**
 - **Solución:** medir primero con 100 KB de `[` y de `*`; después precalcular el siguiente cierre.
-- **Estado:** **pendiente** (medir).
+- **Estado (29-12-2026):** **implementado.** Era cuadrático y ahora es lineal: 100 KB de `[`, de 13 265 a 0,93 ms. (texto US-002)
 
 #### DOM-03 — `notes_store::create` sin validación interna
 - **Módulo:** `crates/core/src/notes_store.rs` (`create`).
 - **Descripción:** no valida el nombre ni comprueba que la ruta quede en `notes/`. Hoy `create_note` sí valida antes, así que no es explotable desde la UI. Un fallo de `write_all` deja un `.md` vacío.
 - **Solución:** validar dentro de `create` y borrar el archivo si la escritura falla.
 - **Criterio:** `create(root, "../fuera", "")` falla sin crear nada.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `create` valida el nombre y la carpeta. (proyecto-onlicode US-005)
 
 #### DOM-04 — Sesiones leídas con `from_utf8_lossy` y reescritas
 - **Módulo:** `files.rs`, `store.rs` (`save`).
 - **Impacto:** bytes no UTF-8 en el código guardado se convierten en U+FFFD en el siguiente guardado, sin aviso. Es paridad con Java.
 - **Solución:** **decisión pendiente:** conservar un `.bak` del original antes de la primera escritura, o rechazar la lectura como hace `project::read_text`.
-- **Estado:** **pendiente de decisión.**
+- **Estado (29-12-2026):** **implementado.** El original se guarda en `<archivo>.corrupt` antes de sustituirlo. (persistencia-leet US-004)
 
 #### DOM-05 — `can_write` trata cualquier error como falta de permiso
 - **Módulo:** `data_dir.rs` (`can_write`).
 - **Impacto:** un fallo transitorio manda la carpeta de datos a `%LOCALAPPDATA%` en esa ejecución; en la siguiente parecen desaparecer las sesiones.
 - **Solución:** aceptar el fallback solo con `PermissionDenied` o equivalente de solo lectura.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Solo la falta de permiso cambia la carpeta de datos. (proyecto-onlicode US-003)
 
 #### DOM-06 — Identidad de proyecto inconsistente
 - **Módulo:** `onli_state.rs` (`add_recent_project` compara texto literal) frente a `project_key` (paneles, `rename`, `delete`).
 - **Impacto:** la misma carpeta con otra capitalización o con barra final aparece duplicada.
 - **Solución:** deduplicar y truncar por `project_key` al añadir y al cargar.
 - **Criterio:** `add("C:\\P")` y `add("c:\\p\\")` dejan un solo reciente.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Los recientes se comparan con `project_key`. (proyecto-onlicode US-004)
 
 #### DOM-07 — Idioma de proyecto como `String` (fusionado con ENG-03)
 - **Módulo:** `problem.rs`, `problem_file.rs`, `session.rs`.
 - **Solución:** `enum Language { Java, Kotlin }` con `FromStr`. Mismo plan que ENG-03.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `enum Language`. (motor US-005)
 
 #### DOM-08 — `submissions::add` sin bloqueo
 - **Módulo:** `crates/core/src/submissions.rs` (`add`).
@@ -626,7 +628,7 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Impacto:** dos `add` concurrentes sobre el mismo id pierden una entrada. La UI lo evita hoy (`if (this.mode) return`), así que es riesgo de API. Además, un archivo dañado bloquea los envíos futuros.
 - **Solución:** bloqueo por almacén alrededor de la secuencia completa.
 - **Criterio:** N hilos con `add` sobre el mismo id dejan N entradas.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Un bloqueo alrededor de leer, cambiar y escribir. (juez US-005)
 
 #### DOM-17 — La copia `config.json.corrupt` sobrescribe una copia anterior
 - **Módulo:** `crates/core/src/config.rs` (`Settings::load`).
@@ -637,104 +639,104 @@ Cada hallazgo tiene: **ID**, **módulo**, **descripción**, **evidencia**, **imp
 - **Solución propuesta:** **decisión pendiente** sobre la política de retención: nombre con marca de tiempo (`config.json.corrupt-<fecha>`) o numeración (`.corrupt.1`, `.corrupt.2`), con un límite de copias.
 - **Criterio:** dos cargas de `config.json` dañados distintos dejan dos copias con contenido distinto.
 - **Validación:** prueba con dos corrupciones seguidas; se escribe cuando se decida la política.
-- **Estado:** **pendiente de decisión.**
+- **Estado (29-12-2026):** **implementado.** Copias numeradas, sin sustituir ni repetir, hasta 20. (proyecto-onlicode US-002)
 
 #### TST-02 — Cambio de ACL sin guarda de restauración
 - **Módulo:** `crates/core/tests/storage.rs` (prueba de la carpeta bloqueada).
 - **Descripción:** `icacls /deny` seguido de `DataDir::resolve` y `icacls /remove:d`, sin RAII. `USERNAME` con `unwrap`.
 - **Impacto:** si algo pánica entre los dos comandos, queda un DENY en `%TEMP%` que impide borrar la carpeta. **Rebajado a P2.**
 - **Solución:** guarda con `Drop` que restaure la ACL y falle con mensaje si no puede.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Guarda con `Drop`. (calidad-transversal US-002)
 
 #### TST-03 — Dependencias de entorno no declaradas y crate Windows-only sin declarar
 - **Módulo:** `tests/common/mod.rs` (`jdk()`, `kotlin_home`), `generator.rs:203` (`find_jdks(...).remove(0)` panica sin mensaje), `crates/core/Cargo.toml`.
 - **Descripción:** `windows-sys` es dependencia sin `target.cfg`; `cmd.exe`, `SystemRoot`, `mklink` y `icacls` no tienen `#[cfg(windows)]`. `lib/*.jar` es un requisito que no se versiona.
 - **Solución:** un único `require_jdk()` con mensaje; declarar el carácter Windows-only en `Cargo.toml`; documentar los prerrequisitos en `app/README.md` (ya están parcialmente).
-- **Estado:** **pendiente.** Se midió: la suite falla sin `lib/` (4 pruebas de Kotlin).
+- **Estado (29-12-2026):** **implementado.** Los mensajes dicen qué instalar, y el crate no compila fuera de Windows. (calidad-transversal US-003)
 
 #### TST-04 — Ruta de arranque de producción sin prueba
 - **Módulo:** `crates/core/src/data_dir.rs` (`for_current_exe`), `src-tauri/src/main.rs`.
 - **Descripción:** los tests usan `DataDir::resolve(path)`, no `for_current_exe`. Un fallo en `current_exe` o en el respaldo de `LocalAppData` se descubre al abrir la app.
 - **Solución:** prueba que compare la carpeta devuelta con la de `current_exe`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Prueba de `for_current_exe`. (calidad-transversal US-004)
 
 #### TST-05 — Módulo común de pruebas que compila entero en cada binario
 - **Módulo:** `crates/core/tests/common/mod.rs`.
 - **Solución:** dividir en `common/temp.rs`, `common/java.rs`, `common/fixtures.rs`, cada binario importa lo que usa. (`expect` por dead_code ya está, CFG-03.)
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `temp`, `fixtures`, `java` y `wait`. (calidad-transversal US-001)
 
 #### TST-06 — Prueba que dice «como en Java» sin ejecutar `javac`
 - **Módulo:** `crates/core/tests/engine.rs` (casos de paquete/método).
 - **Descripción:** `Environment { jdk: None }` y se espera `CompileError` para todos los casos; la aserción `contains("package")` pasa aunque el mensaje sea el de «sin JDK».
 - **Solución:** usar `java_env(&jdk())` y comprobar la salida real del compilador, o renombrar y mover la aserción a una prueba de «sin JDK».
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Los casos pasan por `javac`, y «sin JDK» tiene su prueba. (calidad-transversal US-005)
 
 #### TST-07 — Pruebas con tiempos de pared y `sleep` fijos
 - **Módulo:** `process.rs`, `judge.rs`, `program.rs`, `submit.rs` (20 líneas con `sleep`/`elapsed`).
 - **Impacto:** bajo carga, el positivo de `si_termina_solo…` puede fallar; los negativos (`!exists`) pasan en falso si el plazo no se cumple.
 - **Solución:** esperar por condición con plazo (sondeo) y comprobar eventos, no tiempos.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Esperas por condición, con plazo. (calidad-transversal US-006)
 
 #### TST-08 — Pruebas con varios comportamientos
 - **Módulo:** `onli.rs` (`crear_renombrar_y_borrar_dentro_del_proyecto`), `engine.rs` (`cada_caso_tiene_su_resultado`, 9 aserciones), `build.rs`, `generator.rs`, `storage.rs`.
 - **Solución:** separar por comportamiento, compartir el setup y no las aserciones (ch. 5.1).
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** Una prueba por comportamiento. (calidad-transversal US-007)
 
 #### TST-10 — Carpetas temporales sin guarda
 - **Módulo:** `crates/core/src/files.rs` y `project.rs` (pruebas en línea), `unwrap()` sin mensaje.
 - **Solución:** usar `Temp` (que limpia en `Drop`) o un guard local.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `testing::Folder`, que se borra sola. (proyecto-onlicode US-009)
 
 #### TST-11 — API con FFI sin pruebas
 - **Módulo:** `clipboard.rs` (`read_text`), `alert.rs` (`error`), `browser.rs` (`open`).
 - **Descripción:** ninguna referencia en los tests. Solo `is_web_url` se prueba.
 - **Solución:** aislar la parte pura (validar y decidir) y probarla; el FFI se queda sin prueba automática.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `wide.rs` y `browser::opened`, con pruebas. (procesos-ffi US-006)
 
 #### DOC-01 — APIs públicas que devuelven `Err` sin `# Errors`
 - **Módulo:** `json.rs`, `browser.rs`, `generator.rs`, `limits.rs`, `typed.rs`, `process.rs`, `program.rs`, `build.rs`, `judge.rs`, `store.rs`, `notes_store.rs`, `problem_file.rs`.
 - **Descripción:** `clippy::missing_errors_doc` marca 47 casos.
 - **Solución:** sección `# Errors` en las APIs con contrato, no en todo lo público.
 - **Criterio:** `cargo doc` sin avisos y las funciones de la lista con `# Errors`.
-- **Estado:** **pendiente.**
+- **Estado (29-12-2026):** **implementado.** `clippy::missing_errors_doc` sin avisos en el núcleo. (la última historia de cada módulo; proyecto-onlicode US-010)
 
 ### 17.3 P3
 
-Cada hallazgo P3 tiene el mismo esquema; aquí se listan con su solución. No tienen criterio de aceptación de tiempo: se atienden cuando se toque el módulo.
+Cada hallazgo P3 tiene el mismo esquema; aquí se listan con la solución propuesta y, al final, cómo quedó el 29-12-2026.
 
-- **TAU-12** — `leet.rs` `list()` deserializa sesiones completas para mostrar seis campos. Confianza baja. Medir con sesiones de 1 MB antes de cambiar.
-- **TAU-14** — `main.rs`: `windows[0]` puede pánicar en `setup`; `process::exit(1)` dentro de `setup` en lugar de devolver `Err`; `.replace("{0}")` en lugar de `texts.format`; `build.rs` usa `../dist` relativo (usar `CARGO_MANIFEST_DIR`).
-- **TAU-15** — `parse_signature` y `Signature::parse` devuelven `String`; usar `Problem` con clave.
-- **TAU-16** — `check_new_entry` y `check_rename` comprueban `exists()` sin `inside()`; `Some("")` llega desde la UI y se guarda como `activeFile: ""`.
-- **TAU-17** — copia campo a campo entre `Prefs` y `PanelPrefs`: implementar `From` en ambos sentidos.
-- **ENG-07** — `JudgeStore::load` no valida `time_limit_ms` (un `0` da TIME_LIMIT en todo).
-- **ENG-09** — `stdout` se clona dos veces por caso (hasta 64 KiB). No medido; el arranque de la JVM domina.
-- **ENG-10** — `tree()` clona cada nodo de `judge_cases`; pasar `Vec<Value>` con `into_iter()`.
-- **ENG-11** — `Copy` en `Metrics` (48 B) y `Suite` (72 B), por encima de la guía de 24 bytes. Quitar tras revisar usos por valor.
-- **ENG-14** — un único `unsafe` cubre toda `resume()`; bloques mínimos con `SAFETY:` específico.
-- **ENG-15** — `submit.rs:110` y `build.rs` indexan `call.index` sin `.get()`; con un resultado corrupto, pánico en un comando de Tauri. Confianza baja.
-- **ENG-19** — funciones públicas con `Result` sin `# Errors` (cubierto por DOC-01).
-- **UTL-07** — `json::Object` es un `Vec` con búsqueda lineal (O(N²) al parsear objetos grandes). No medido; los JSON del proyecto son pequeños.
-- **UTL-08** — `limits::detect` se calcula dos veces en `sample.rs`.
-- **UTL-09** — `typed.rs` clona el slice entero solo para serializarlo; exponer `json::write_array(&[Value])`.
-- **UTL-10** — `push_str(&format!(…))` en `markdown.rs` (nueve sitios) y en `engine/mod.rs`/`harness.rs`: usar `write!`. Mecánico, sin cambio de salida.
-- **UTL-11** — `json::Error`, `browser.rs`, `generator.rs`, `limits.rs`, `typed.rs`: ver DOC-01.
-- **UTL-12** — `lib.rs` declara 30 módulos `pub`, incluidos detalles internos; reducir visibilidad a lo que usa `src-tauri`.
-- **UTL-13** — `browser.rs` descarta el código de `ShellExecuteW` y el error siempre dice «no hay un navegador»; registrar el código.
-- **UTL-14** — `build.rs` usa una ruta relativa `../../../src/codebench`; `env!("CARGO_MANIFEST_DIR")` la hace explícita.
-- **DOM-09** — el `Mutex` global de `write_atomic` (`files.rs`) serializa todas las escrituras, incluido `sync_all`, con un comentario obsoleto (el nombre temporal ya es único por UUID).
-- **DOM-10** — `is_identifier` acepta palabras reservadas de Java como nombres de parámetro. Confianza baja: no se comprobó si el generador escapa los nombres.
-- **DOM-11** — un `observed` fuera de rango se informa como «Return / retorno»; no se sabe si es paridad con Java.
-- **DOM-12** — `project.rs` (`while let` de carpetas): el `break` solo sale del `for`, así que se siguen abriendo carpetas con `remaining == 0`. Corregir con `while remaining > 0`.
-- **DOM-13** — funciones con nombre de cálculo que hacen E/S (`root_file`, `project_key` con `current_dir`, `resolve`, `config::normalized`). Documentar los efectos o separar la E/S.
-- **DOM-14** — dos codificadores JSON en el núcleo (`problem_file` y `submissions` hacen un viaje serde↔`json`). Sin impacto medible.
-- **DOM-16** — `store::save` escribe en `<id>.json` y `read` no comprueba que el `id` coincida con el nombre del archivo.
-- **TST-09** — números mágicos de inventario (`462`, `21`, `14`, `10`, `3`) en `fixtures.rs`, `judge_cases.rs`, `onlicode.rs` y `files.rs`. Quitar lo que el test no controla.
-- **TST-12-misc** — `println!` de depuración en pruebas (`process.rs`, `judge.rs`, `sample.rs`, `program.rs`, `onli.rs`); `let _ =` que silencia errores de limpieza; `markdown.rs:47` con un `""` sin efecto; nombres de prueba que describen un tema, no una acción con resultado.
-- **Fixtures sin lector en Rust** — `data/problem.codebench.json` no lo lee ninguna prueba; `note-editing.json` lo lee solo TypeScript y falta en la tabla del README.
-- **CFG-07** — `rust-version` (MSRV) no declarado en el workspace.
-- **CFG-08** — `clippy::pedantic` y `nursery` no adoptados en bloque (ver sección 8).
-- **CFG-09** — `missing_docs` no impuesto globalmente (ver sección 8).
+- **TAU-12** — `leet.rs` `list()` deserializa sesiones completas para mostrar seis campos. Confianza baja. Medir con sesiones de 1 MB antes de cambiar. **Hecho:** Sin tipo resumen: el lector de JSON es más rápido. Listar 20 sesiones de 1 MB, de 273 a 72 ms. (persistencia-leet US-009)
+- **TAU-14** — `main.rs`: `windows[0]` puede pánicar en `setup`; `process::exit(1)` dentro de `setup` en lugar de devolver `Err`; `.replace("{0}")` en lugar de `texts.format`; `build.rs` usa `../dist` relativo (usar `CARGO_MANIFEST_DIR`). **Hecho:** Salvo `process::exit(1)`, que se queda: en Tauri 2.13 un `Err` en `setup` cierra la app sin aviso. La ruta `../dist`, como UTL-14. (puente-tauri US-005)
+- **TAU-15** — `parse_signature` y `Signature::parse` devuelven `String`; usar `Problem` con clave. **Hecho:** `Problem` con clave. (ipc-leet-juez US-004)
+- **TAU-16** — `check_new_entry` y `check_rename` comprueban `exists()` sin `inside()`; `Some("")` llega desde la UI y se guarda como `activeFile: ""`. **Hecho:** Las dos comprueban la carpeta. `activeFile: ""` no cambia: Java guarda lo mismo y al abrir se descarta. (puente-tauri US-003)
+- **TAU-17** — copia campo a campo entre `Prefs` y `PanelPrefs`: implementar `From` en ambos sentidos. **Hecho:** `PanelPrefs` viaja tal cual: ya no hay copia. (puente-tauri US-004)
+- **ENG-07** — `JudgeStore::load` no valida `time_limit_ms` (un `0` da TIME_LIMIT en todo). **Hecho:** Un límite fuera de 500–15 000 ms se cambia por el predeterminado y se registra. (juez US-001)
+- **ENG-09** — `stdout` se clona dos veces por caso (hasta 64 KiB). No medido; el arranque de la JVM domina. **Cerrado sin cambio:** Medido: 21 µs por caso. (motor US-008)
+- **ENG-10** — `tree()` clona cada nodo de `judge_cases`; pasar `Vec<Value>` con `into_iter()`. **Cerrado sin cambio:** Medido: quitar la copia no gana nada. (juez US-004)
+- **ENG-11** — `Copy` en `Metrics` (48 B) y `Suite` (72 B), por encima de la guía de 24 bytes. Quitar tras revisar usos por valor. **Hecho:** `Metrics` y `Suite` ya no son `Copy`. (motor US-007)
+- **ENG-14** — un único `unsafe` cubre toda `resume()`; bloques mínimos con `SAFETY:` específico. **Hecho:** Un bloque por llamada: pasan de 10 a 16. (procesos-ffi US-004)
+- **ENG-15** — `submit.rs:110` y `build.rs` indexan `call.index` sin `.get()`; con un resultado corrupto, pánico en un comando de Tauri. Confianza baja. **Hecho:** Un índice inesperado es un error, no un pánico. (motor US-001)
+- **ENG-19** — funciones públicas con `Result` sin `# Errors` (cubierto por DOC-01). **Hecho:** Con DOC-01. (motor US-010)
+- **UTL-07** — `json::Object` es un `Vec` con búsqueda lineal (O(N²) al parsear objetos grandes). No medido; los JSON del proyecto son pequeños. **Hecho:** Era cuadrático: 10 000 claves, de 234,7 a 8,3 ms. (texto US-004)
+- **UTL-08** — `limits::detect` se calcula dos veces en `sample.rs`. **Hecho:** Una sola llamada. (casos-medicion US-003)
+- **UTL-09** — `typed.rs` clona el slice entero solo para serializarlo; exponer `json::write_array(&[Value])`. **Hecho:** `json::write_array`. (casos-medicion US-004, texto US-006)
+- **UTL-10** — `push_str(&format!(…))` en `markdown.rs` (nueve sitios) y en `engine/mod.rs`/`harness.rs`: usar `write!`. Mecánico, sin cambio de salida. **Hecho:** Se escribe directamente en la salida. (texto US-003, motor US-009)
+- **UTL-11** — `json::Error`, `browser.rs`, `generator.rs`, `limits.rs`, `typed.rs`: ver DOC-01. **Hecho:** Con UTL-04 y DOC-01. (casos-medicion US-006, procesos-ffi US-007)
+- **UTL-12** — `lib.rs` declara 30 módulos `pub`, incluidos detalles internos; reducir visibilidad a lo que usa `src-tauri`. **Hecho:** `language` es privado. `judge_cases` sigue público solo para las pruebas. (calidad-transversal US-011)
+- **UTL-13** — `browser.rs` descarta el código de `ShellExecuteW` y el error siempre dice «no hay un navegador»; registrar el código. **Hecho:** El código de `ShellExecuteW` va en el error y en el registro. (procesos-ffi US-005)
+- **UTL-14** — `build.rs` usa una ruta relativa `../../../src/codebench`; `env!("CARGO_MANIFEST_DIR")` la hace explícita. **Cerrado sin cambio:** Cargo ejecuta el script en la carpeta del paquete: la ruta relativa funciona desde cualquier sitio. (calidad-transversal US-010)
+- **DOM-09** — el `Mutex` global de `write_atomic` (`files.rs`) serializa todas las escrituras, incluido `sync_all`, con un comentario obsoleto (el nombre temporal ya es único por UUID). **Hecho:** El bloqueo se queda, porque protege el orden de dos guardados. Lo ya escrito no se vuelve a escribir. (proyecto-onlicode US-007)
+- **DOM-10** — `is_identifier` acepta palabras reservadas de Java como nombres de parámetro. Confianza baja: no se comprobó si el generador escapa los nombres. **Cerrado sin cambio:** El nombre de un parámetro no llega al código que se compila. (persistencia-leet US-003)
+- **DOM-11** — un `observed` fuera de rango se informa como «Return / retorno»; no se sabe si es paridad con Java. **Cerrado sin cambio:** Es lo que hace la app Java; ahora hay prueba y comentario. (casos-medicion US-005)
+- **DOM-12** — `project.rs` (`while let` de carpetas): el `break` solo sale del `for`, así que se siguen abriendo carpetas con `remaining == 0`. Corregir con `while remaining > 0`. **Hecho:** Al llegar al tope no se listan más carpetas. El árbol tarda nueve veces menos. (proyecto-onlicode US-006)
+- **DOM-13** — funciones con nombre de cálculo que hacen E/S (`root_file`, `project_key` con `current_dir`, `resolve`, `config::normalized`). Documentar los efectos o separar la E/S. **Hecho:** Documentada la E/S de las cuatro funciones. (proyecto-onlicode US-008)
+- **DOM-14** — dos codificadores JSON en el núcleo (`problem_file` y `submissions` hacen un viaje serde↔`json`). Sin impacto medible. **Cerrado sin cambio:** Sin impacto medible. (texto US-007, persistencia-leet US-006)
+- **DOM-16** — `store::save` escribe en `<id>.json` y `read` no comprueba que el `id` coincida con el nombre del archivo. **Hecho:** Una sesión con el `id` de otra se omite y se registra. (persistencia-leet US-002)
+- **TST-09** — números mágicos de inventario (`462`, `21`, `14`, `10`, `3`) en `fixtures.rs`, `judge_cases.rs`, `onlicode.rs` y `files.rs`. Quitar lo que el test no controla. **Hecho:** Constantes con nombre. (calidad-transversal US-008)
+- **TST-12-misc** — `println!` de depuración en pruebas (`process.rs`, `judge.rs`, `sample.rs`, `program.rs`, `onli.rs`); `let _ =` que silencia errores de limpieza; `markdown.rs:47` con un `""` sin efecto; nombres de prueba que describen un tema, no una acción con resultado. **Hecho:** Sin `println!`, y la limpieza que falla se dice. (calidad-transversal US-008)
+- **Fixtures sin lector en Rust** — `data/problem.codebench.json` no lo lee ninguna prueba; `note-editing.json` lo lee solo TypeScript y falta en la tabla del README. **Hecho:** Los dos tienen lector, y una prueba lo exige a los nuevos. (calidad-transversal US-009)
+- **CFG-07** — `rust-version` (MSRV) no declarado en el workspace. **Hecho:** `rust-version = "1.100"`. (calidad-transversal US-014)
+- **CFG-08** — `clippy::pedantic` y `nursery` no adoptados en bloque (ver sección 8). **Cerrado sin cambio:** No se activan en bloque. (calidad-transversal US-015)
+- **CFG-09** — `missing_docs` no impuesto globalmente (ver sección 8). **Cerrado sin cambio:** No se impone. (calidad-transversal US-015)
 
 ---
 

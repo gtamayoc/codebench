@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io;
 use std::ops::ControlFlow;
+use std::sync::Mutex;
 
 use codebench_core::engine::build::{BuildError, REFERENCE_LIMIT, Request};
 use codebench_core::engine::submit::{Submission, Verdict};
@@ -20,7 +22,7 @@ use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
-use super::leet::{MAIN_CLASS, Tools, engine, message, problem, record, session_of, work};
+use super::common::{MAIN_CLASS, Tools, engine, message, problem, record, session_of, work};
 use crate::state::{App, lock};
 
 /// Respuestas de la referencia que se recuerdan mientras la app está abierta.
@@ -62,13 +64,14 @@ impl JudgeInfo {
 
 /// Lo que hay preparado para una sesión, o lo que trae su ficha si aún no se ha guardado.
 #[tauri::command(async)]
-pub fn judge_info(app: State<App>, session: &str) -> Option<JudgeInfo> {
-    let session = session_of(session).ok()?;
+pub fn judge_info(app: State<App>, session: &str) -> Result<Option<JudgeInfo>, Problem> {
+    let session = session_of(session)?;
     if let Some(judge) = judges(&app).load(&session.id) {
-        return Some(JudgeInfo::of(&judge, &session));
+        return Ok(Some(JudgeInfo::of(&judge, &session)));
     }
     let arrived = lock(&app.arrived_judges);
-    Some(JudgeInfo::of(arrived.get(&session.id)?, &session))
+    let judge = arrived.get(&session.id);
+    Ok(judge.map(|judge| JudgeInfo::of(judge, &session)))
 }
 
 /// Los límites con los que empezar: los del juez si sigue vigente, o los que se leen de las restricciones.
@@ -148,7 +151,7 @@ pub async fn build_judge(
         let Some(signature) = &session.signature else {
             return Err(problem("judge.noSignature", ""));
         };
-        let tools = Tools::in_language(app, &session, &reference.language);
+        let tools = Tools::in_language(app, &session, reference.language);
         let request = Request {
             class_name: MAIN_CLASS,
             method: session.method.trim(),
@@ -161,7 +164,7 @@ pub async fn build_judge(
             reference,
             reference_limit: REFERENCE_LIMIT,
             own_cases: &session.cases,
-            own_language: &session.language,
+            own_language: session.language,
         };
         let built =
             engine(app).build_judge(&request, tools.environment(), cancel, |done, total| {
@@ -199,7 +202,7 @@ fn failure(app: &App, error: BuildError) -> BuildReply {
     let (message, detail) = match error {
         BuildError::Cancelled => return BuildReply::Stopped,
         BuildError::Limits(invalid) => {
-            let text = texts.get(invalid.key);
+            let text = texts.get(invalid.reason.text_key());
             let message = if invalid.name.is_empty() {
                 text.to_owned()
             } else {
@@ -224,7 +227,7 @@ fn failure(app: &App, error: BuildError) -> BuildReply {
             format!("{message}\n\n{input}"),
         ),
         BuildError::Rejected => (texts.get("judge.rejected").to_owned(), String::new()),
-        BuildError::Internal(message) => (message, String::new()),
+        BuildError::Internal(error) => (engine(app).explain(&error), String::new()),
     };
     BuildReply::Failed { message, detail }
 }
@@ -232,13 +235,27 @@ fn failure(app: &App, error: BuildError) -> BuildReply {
 /// Decide sobre el juez que quedó sin guardar por comprobar pocas respuestas.
 #[tauri::command(async)]
 pub fn keep_judge(app: State<App>, id: &str, keep: bool) -> Result<(), Problem> {
-    let unsaved = lock(&app.unsaved_judge).take();
-    match unsaved.filter(|(owner, _)| keep && owner == id) {
-        Some((_, judge)) => judges(&app)
-            .save(id, &judge)
-            .map_err(|_| problem("status.saveFailed", "")),
-        None => Ok(()),
-    }
+    settle(&app.unsaved_judge, id, keep, |judge| {
+        judges(&app).save(id, judge)
+    })
+    .map_err(|_| problem("status.saveFailed", ""))
+}
+
+/// Guarda o descarta el juez pendiente si es de la sesión `id`. El de otra sigue esperando su respuesta, y también uno que
+/// no se pudo guardar.
+fn settle(
+    unsaved: &Mutex<Option<(String, Judge)>>,
+    id: &str,
+    keep: bool,
+    save: impl FnOnce(&Judge) -> io::Result<()>,
+) -> io::Result<()> {
+    let own = lock(unsaved).take_if(|(owner, _)| owner == id);
+    let Some((owner, judge)) = own.filter(|_| keep) else {
+        return Ok(());
+    };
+    save(&judge).inspect_err(|_| {
+        lock(unsaved).get_or_insert((owner, judge));
+    })
 }
 
 // ── Enviar ───────────────────────────────────────────────────────
@@ -293,7 +310,7 @@ pub async fn submit_solution(
 fn keep(app: &App, session: &Session, result: &Submission) {
     let entry = Entry {
         at: now_ms(),
-        language: session.language.clone(),
+        language: session.language,
         verdict: result.verdict,
         passed: result.passed,
         total: result.total,
@@ -350,7 +367,7 @@ pub fn fill_from_reference(
     let key = |input: &str| {
         let mut hasher = DefaultHasher::new();
         let signature = json::write(&signature.to_json());
-        (&reference.language, &reference.code, &session.method).hash(&mut hasher);
+        (reference.language, &reference.code, &session.method).hash(&mut hasher);
         (signature, input).hash(&mut hasher);
         hasher.finish()
     };
@@ -365,7 +382,7 @@ pub fn fill_from_reference(
     }
     if !asked.is_empty() {
         let inputs: Vec<&str> = asked.iter().map(|&i| cases[i].input.as_str()).collect();
-        let tools = Tools::in_language(app, session, &reference.language);
+        let tools = Tools::in_language(app, session, reference.language);
         let engine = engine(app);
         let program = engine.program(
             &reference.code,
@@ -390,8 +407,7 @@ pub fn fill_from_reference(
             })
         });
         if let Err(error) = ran {
-            app.log
-                .error("La referencia no pudo responder", format!("{error:?}"));
+            app.log.error("La referencia no pudo responder", error);
         }
     }
     for (&i, answer) in &found {
@@ -404,14 +420,14 @@ pub fn fill_from_reference(
 /// Guarda los casos juez que llegaron con la ficha de una sesión, si los había. Si falla se conservan para el
 /// siguiente intento.
 pub fn keep_arrived(app: &App, id: &str) -> Result<(), Problem> {
-    let mut arrived = lock(&app.arrived_judges);
-    if let Some(judge) = arrived.get(id) {
-        judges(app)
-            .save(id, judge)
-            .map_err(|_| problem("status.saveFailed", ""))?;
-        arrived.remove(id);
-    }
-    Ok(())
+    // Sin el bloqueo mientras se escribe: un juez puede ocupar decenas de megas.
+    let Some(judge) = lock(&app.arrived_judges).remove(id) else {
+        return Ok(());
+    };
+    judges(app).save(id, &judge).map_err(|_| {
+        lock(&app.arrived_judges).insert(id.to_owned(), judge);
+        problem("status.saveFailed", "")
+    })
 }
 
 /// Borra lo que cuelga de una sesión.
@@ -420,4 +436,53 @@ pub fn delete_all(app: &App, id: &str) -> Result<(), Problem> {
         .delete(id)
         .and_then(|()| submissions(app).delete(id))
         .map_err(|error| message(error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pending() -> Mutex<Option<(String, Judge)>> {
+        let texts = codebench_core::i18n::Texts::new("es");
+        let (_, judge) = codebench_core::sample::ready("x", texts);
+        Mutex::new(Some(("A".to_owned(), judge)))
+    }
+
+    fn waiting(unsaved: &Mutex<Option<(String, Judge)>>) -> bool {
+        lock(unsaved).is_some()
+    }
+
+    #[test]
+    fn responder_por_otra_sesion_no_descarta_el_juez_pendiente() {
+        for keep in [true, false] {
+            let unsaved = pending();
+            let settled = settle(&unsaved, "B", keep, |_| panic!("no es de esta sesión"));
+            assert!(settled.is_ok() && waiting(&unsaved), "{keep}");
+        }
+    }
+
+    #[test]
+    fn el_juez_pendiente_se_guarda_o_se_descarta_una_vez() {
+        let unsaved = pending();
+        let mut saved = 0;
+        for _ in 0..2 {
+            let settled = settle(&unsaved, "A", true, |_| {
+                saved += 1;
+                Ok(())
+            });
+            assert!(settled.is_ok());
+        }
+        assert_eq!((saved, waiting(&unsaved)), (1, false));
+
+        let unsaved = pending();
+        assert!(settle(&unsaved, "A", false, |_| panic!("no se guarda")).is_ok());
+        assert!(!waiting(&unsaved));
+    }
+
+    #[test]
+    fn un_juez_que_no_se_pudo_guardar_sigue_pendiente() {
+        let unsaved = pending();
+        assert!(settle(&unsaved, "A", true, |_| Err(io::Error::other("lleno"))).is_err());
+        assert!(waiting(&unsaved));
+    }
 }

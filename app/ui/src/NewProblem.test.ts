@@ -31,3 +31,14 @@ test('una descarga lenta no pisa lo escrito mientras tanto', async () => {
   expect(title.value).toBe('Mi problema');
   expect(document.body.textContent).toContain(t('leet.fetchCancelled'));
 });
+
+test('si no se pueden leer los casos juez de la ficha, se dice', async () => {
+  const query = new URLSearchParams();
+  setTexts((handlers.boot({}, query) as { texts: Record<string, string> }).texts);
+  mockIPC((command, args) => {
+    if (command === 'judge_info') throw { key: 'error.message', arg: 'Dato no legible' };
+    return handlers[command]?.((args ?? {}) as Record<string, unknown>, query) ?? null;
+  });
+  render(NewProblem, { oncreate: () => {}, oncancel: () => {} });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Dato no legible'));
+});

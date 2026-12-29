@@ -130,6 +130,7 @@
   "submissions.slowest": "slowest case: {0}",
   "submissions.load": "Load into the editor",
   "leet.fetchTooLarge": "The problem file is over 4 MB. Download it with your browser and use “Open file”.",
+  "leet.fileTooLarge": "The problem file is over 128 MB.",
   "leet.includesJudge": "Includes {0} judge cases",
   "export.judge": "Include judge cases ({0})",
   "export.judgeNone": "Include judge cases (this problem has none)",

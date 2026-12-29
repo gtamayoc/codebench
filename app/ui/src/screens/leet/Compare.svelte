@@ -3,7 +3,7 @@
   import { onDestroy } from 'svelte';
   import Modal from '../../components/Modal.svelte';
   import { t } from '../../lib/i18n';
-  import { call, isProblem } from '../../lib/ipc';
+  import { call, failure } from '../../lib/ipc';
 
   interface Summary {
     median: number | null;
@@ -78,7 +78,7 @@
         status = { kind: 'ok', text: t('compare.done', String(REPETITIONS)) };
       }
     } catch (error) {
-      status = { kind: 'error-text', text: isProblem(error) ? t(error.key, error.arg) : String(error) };
+      status = { kind: 'error-text', text: failure(error) };
     }
     running = false;
   }

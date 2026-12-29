@@ -9,14 +9,15 @@
 mod common;
 
 use codebench_core::compare::{self, REPETITIONS, Row};
-use codebench_core::engine::{Engine, Environment, Language, RUN_TIMEOUT, Suite};
+use codebench_core::engine::{Environment, RUN_TIMEOUT, Suite};
 use codebench_core::generator::{self, Kind, Random, Settings};
 use codebench_core::i18n::Texts;
 use codebench_core::json;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
-use codebench_core::tools::{self, SystemEnv};
-use common::{Temp, cases, fixture, text};
+use common::fixtures::{cases, fixture, text};
+use common::java::{engine_in, java_env, jdk};
+use common::temp::Temp;
 use serde_json::Value;
 
 fn all(file: &str) -> Value {
@@ -28,25 +29,18 @@ fn signature(value: &Value) -> Option<Signature> {
         let parsed = json::parse(&value.to_string()).unwrap();
         // Los casos no admitidos incluyen firmas sin parámetros, que no pasan `validate`.
         let map = parsed.as_object().unwrap();
-        let strings = |key: &str| {
+        let strings = |key: &str| -> Vec<&str> {
             let list = map.get(key).and_then(json::Value::as_array).unwrap();
-            list.iter()
-                .map(|v| v.as_str().unwrap().to_owned())
-                .collect()
+            list.iter().map(|v| v.as_str().unwrap()).collect()
         };
-        Signature {
-            names: strings("names"),
-            types: strings("types"),
-            returns: map
-                .get("returns")
-                .and_then(json::Value::as_str)
-                .unwrap()
-                .into(),
-            observed_argument: map
-                .get("observedArgument")
+        common::java::signature(
+            &strings("names"),
+            &strings("types"),
+            map.get("returns").and_then(json::Value::as_str).unwrap(),
+            map.get("observedArgument")
                 .and_then(json::Value::int_value)
                 .unwrap(),
-        }
+        )
     })
 }
 
@@ -90,12 +84,14 @@ fn las_revisiones_los_limites_y_las_firmas_admitidas_son_los_de_java() {
             max_value: int("maxValue"),
             kinds: serde_json::from_value(case["kinds"].clone()).unwrap(),
         };
-        assert_eq!(settings.validate().err(), case["error"].as_str(), "{case}");
+        let error = settings.validate().err().map(generator::Error::text_key);
+        assert_eq!(error, case["error"].as_str(), "{case}");
     }
     for case in cases("generator.json", "supported") {
         let signature = signature(&case["signature"]);
+        let error = generator::supports(signature.as_ref()).err();
         assert_eq!(
-            generator::supports(signature.as_ref()).err(),
+            error.map(generator::Error::text_key),
             case["error"].as_str(),
             "{case}"
         );
@@ -203,27 +199,15 @@ fn suite<'a>(source: &'a str, signature: &'a Signature, cases: &'a [TestCase]) -
     }
 }
 
-/// Generar, calcular lo esperado con la referencia y comparar dos versiones, con el JDK real.
-#[test]
-fn referencia_y_comparacion_de_versiones() {
-    let jdk = tools::find_jdks(&SystemEnv::current(), &[]).remove(0);
-    let env = Environment {
-        language: Language::Java,
-        jdk: Some(&jdk),
-        kotlinc: None,
-        kotlin_compiler: None,
-    };
-    let temp = Temp::new();
-    let texts = Texts::new("es");
-    let engine = Engine::new(temp.0.join("runs"), texts);
-    let signature = Signature {
-        names: vec!["nums".into()],
-        types: vec!["int[]".into()],
-        returns: "int".into(),
-        observed_argument: -1,
-    };
-    let reference =
-        "class Solution { int f(int[] nums) { int s = 0; for (int n : nums) s += n; return s; } }";
+const REFERENCE: &str =
+    "class Solution { int f(int[] nums) { int s = 0; for (int n : nums) s += n; return s; } }";
+
+fn sum() -> Signature {
+    common::java::signature(&["nums"], &["int[]"], "int", -1)
+}
+
+/// Casos generados con lo esperado según la referencia, ejecutada con el JDK real.
+fn generated_cases(temp: &Temp, env: Environment) -> Vec<TestCase> {
     let settings = Settings {
         seed: 7,
         count: 3,
@@ -233,28 +217,40 @@ fn referencia_y_comparacion_de_versiones() {
         max_value: 9,
         kinds: vec![Kind::Random],
     };
-    let mut cases =
-        generator::generate(&settings, &signature, "Referencia", reference, texts).unwrap();
-    let cancel = Cancel::default();
-    let report = engine.run_all(
-        &suite(reference, &signature, &cases),
+    let texts = Texts::new("es");
+    let mut cases = generator::generate(&settings, &sum(), "Referencia", REFERENCE, texts).unwrap();
+    let report = engine_in(temp).run_all(
+        &suite(REFERENCE, &sum(), &cases),
         RUN_TIMEOUT,
         env,
-        &cancel,
+        &Cancel::default(),
         |_| {},
     );
-    assert_eq!(
-        generator::fill_expected(&mut cases, &report),
-        0,
-        "{report:?}"
-    );
-    assert!(cases.iter().all(|c| c.has_expected));
+    let missing = generator::fill_expected(&mut cases, &report);
+    assert_eq!(missing, 0, "{report:?}");
+    cases
+}
 
+#[test]
+fn la_referencia_completa_lo_esperado_de_cada_caso() {
+    let (temp, jdk) = (Temp::new(), jdk());
+    let cases = generated_cases(&temp, java_env(&jdk));
+    assert_eq!(cases.len(), 3);
+    assert!(cases.iter().all(|c| c.has_expected));
+}
+
+#[test]
+fn las_versiones_se_comparan_y_la_que_no_compila_no_compite() {
+    let (temp, jdk) = (Temp::new(), jdk());
+    let env = java_env(&jdk);
+    let (cases, signature) = (generated_cases(&temp, env), sum());
+    let engine = engine_in(&temp);
     let run = |name: &str, source: &str| {
         let suite = suite(source, &signature, &cases);
+        let cancel = Cancel::default();
         engine.compare(name, &suite, REPETITIONS, RUN_TIMEOUT, env, &cancel)
     };
-    let good = run("buena", reference);
+    let good = run("buena", REFERENCE);
     assert_eq!(
         (good.compiled, good.passed, good.total),
         (true, 3, 3),
@@ -266,7 +262,7 @@ fn referencia_y_comparacion_de_versiones() {
         !broken.compiled && broken.message.contains("error"),
         "{broken:?}"
     );
-    let verdicts = compare::verdicts(&[good, broken], texts);
+    let verdicts = compare::verdicts(&[good, broken], Texts::new("es"));
     assert_eq!(
         verdicts,
         ["Más rápida · Menos memoria", "Error de compilación"]

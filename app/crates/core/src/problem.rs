@@ -1,124 +1,257 @@
 //! Firma de un problema y sus casos de prueba, tal como se guardan.
 
 use std::collections::HashSet;
+use std::fmt;
 
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::json::{Object, Value};
+use crate::language::Language;
 
-/// Tipos admitidos en parámetros y retorno (`void`, solo en el retorno).
-pub const TYPES: [&str; 9] = [
-    "int",
-    "boolean",
-    "String",
-    "int[]",
-    "boolean[]",
-    "String[]",
-    "ListNode",
-    "TreeNode",
-    "void",
-];
+/// Tipo de un parámetro o del resultado. El nombre es el de la ficha y el del archivo guardado.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ParamKind {
+    #[serde(rename = "int")]
+    Int,
+    #[serde(rename = "boolean")]
+    Boolean,
+    String,
+    #[serde(rename = "int[]")]
+    IntArray,
+    #[serde(rename = "boolean[]")]
+    BooleanArray,
+    #[serde(rename = "String[]")]
+    StringArray,
+    ListNode,
+    TreeNode,
+}
+
+/// Lo que devuelve un método que no devuelve nada. No es un [`ParamKind`]: ningún parámetro puede serlo.
+const VOID: &str = "void";
+
+impl ParamKind {
+    pub const ALL: [Self; 8] = [
+        Self::Int,
+        Self::Boolean,
+        Self::String,
+        Self::IntArray,
+        Self::BooleanArray,
+        Self::StringArray,
+        Self::ListNode,
+        Self::TreeNode,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Int => "int",
+            Self::Boolean => "boolean",
+            Self::String => "String",
+            Self::IntArray => "int[]",
+            Self::BooleanArray => "boolean[]",
+            Self::StringArray => "String[]",
+            Self::ListNode => "ListNode",
+            Self::TreeNode => "TreeNode",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.name() == name)
+    }
+
+    /// Solo los arreglos y los nodos pueden cambiar durante la llamada.
+    fn is_mutable(self) -> bool {
+        !matches!(self, Self::Int | Self::Boolean | Self::String)
+    }
+}
+
+impl fmt::Display for ParamKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// Por qué no vale una firma. Los textos son los de `ProblemSignature.validate`.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum SignatureError {
+    /// No hay un tipo por cada nombre.
+    #[error("Parameters / parámetros")]
+    Parameters,
+    /// El nombre no es un identificador o está repetido.
+    #[error("Parameter / parámetro: {0}")]
+    Name(String),
+    #[error("Type / tipo: {0}")]
+    Type(String),
+    /// El retorno no es un tipo conocido, o el argumento observado no existe.
+    #[error("Return / retorno")]
+    Return,
+    /// `void` sin argumento observado.
+    #[error("Select observed argument / seleccione argumento a comparar")]
+    NothingToCompare,
+    #[error("Observed must be an array or node / observado debe ser arreglo o nodo: {0}")]
+    Immutable(String),
+    /// Una línea de la ficha sin `:`. El texto lo pone quien la lee.
+    #[error("{0}")]
+    Line(String),
+    /// `observe` con un nombre que no es de la firma. El texto es ese nombre, como en Java.
+    #[error("{0}")]
+    Observed(String),
+}
+
+/// Por qué no se puede leer un dato guardado. En un campo, el texto es su clave, como en Java.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum DataError {
+    #[error("no es un objeto")]
+    NotAnObject,
+    /// Falta, o no es del tipo esperado.
+    #[error("{0}")]
+    Field(&'static str),
+    #[error("Language / lenguaje")]
+    Language,
+    #[error(transparent)]
+    Signature(#[from] SignatureError),
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Signature {
     pub names: Vec<String>,
-    pub types: Vec<String>,
-    pub returns: String,
+    pub types: Vec<ParamKind>,
+    /// `None`: `void`.
+    pub returns: Option<ParamKind>,
     /// Argumento que se compara tras la llamada, o -1 para comparar el retorno.
     pub observed_argument: i32,
 }
 
 impl Signature {
-    /// Los mensajes son los de `ProblemSignature.validate`.
-    pub fn validate(&self) -> Result<(), String> {
-        if self.names.len() != self.types.len() {
-            return Err("Parameters / parámetros".into());
-        }
-        let mut unique = HashSet::new();
-        for (name, kind) in self.names.iter().zip(&self.types) {
-            if !is_identifier(name) || !unique.insert(name) {
-                return Err(format!("Parameter / parámetro: {name}"));
-            }
-            if !TYPES.contains(&kind.as_str()) || kind == "void" {
-                return Err(format!("Type / tipo: {kind}"));
-            }
-        }
-        let observed = usize::try_from(self.observed_argument).ok();
-        if !TYPES.contains(&self.returns.as_str())
-            || self.observed_argument < -1
-            || observed.is_some_and(|i| i >= self.names.len())
-        {
-            return Err("Return / retorno".into());
-        }
+    /// Comprueba que se puede llamar al método y que hay algo que comparar.
+    ///
+    /// # Errors
+    /// La primera regla que no se cumple: un tipo por nombre, nombres válidos y sin repetir, y algo que comparar.
+    pub fn validate(&self) -> Result<(), SignatureError> {
+        check_parameters(&self.names, self.types.iter().copied().map(Ok))?;
+        // Como en Java, un argumento observado que no existe se anuncia como un problema del retorno.
+        let observed = match usize::try_from(self.observed_argument) {
+            Ok(i) => Some(self.names.iter().zip(&self.types).nth(i)),
+            Err(_) if self.observed_argument == -1 => None,
+            Err(_) => return Err(SignatureError::Return),
+        };
         match observed {
-            None if self.returns == "void" => {
-                Err("Select observed argument / seleccione argumento a comparar".into())
+            Some(None) => Err(SignatureError::Return),
+            Some(Some((name, kind))) if !kind.is_mutable() => {
+                Err(SignatureError::Immutable(name.clone()))
             }
-            // Solo los arreglos y los nodos pueden cambiar durante la llamada.
-            Some(i) if !is_mutable(&self.types[i]) => Err(format!(
-                "Observed must be an array or node / observado debe ser arreglo o nodo: {}",
-                self.names[i]
-            )),
+            None if self.returns.is_none() => Err(SignatureError::NothingToCompare),
             _ => Ok(()),
         }
     }
 
-    /// La firma como se escribe en la ficha: `nombre: tipo`, `-> retorno` y `observe nombre`, como
-    /// `ProblemPanel.parseSignature`. Un texto vacío no tiene firma. `malformed` es el aviso de una línea sin `:`.
-    pub fn parse(text: &str, malformed: &str) -> Result<Option<Self>, String> {
-        if text.trim().is_empty() {
-            return Ok(None);
-        }
-        let mut signature = Self {
-            names: Vec::new(),
-            types: Vec::new(),
-            returns: String::new(),
-            observed_argument: -1,
+    /// Una firma leída de un texto, si vale.
+    fn read(
+        names: Vec<String>,
+        types: &[String],
+        returns: &str,
+        observed_argument: i32,
+    ) -> Result<Self, SignatureError> {
+        let kinds = types.iter().map(|kind| {
+            ParamKind::from_name(kind).ok_or_else(|| SignatureError::Type(kind.clone()))
+        });
+        let types = check_parameters(&names, kinds)?;
+        let returns = match returns {
+            VOID => None,
+            kind => Some(ParamKind::from_name(kind).ok_or(SignatureError::Return)?),
         };
-        let mut observed = None;
-        for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
-            if let Some(returns) = line.strip_prefix("->") {
-                signature.returns = returns.trim().to_owned();
-            } else if let Some(name) = line.strip_prefix("observe ") {
-                observed = Some(name.trim().to_owned());
-            } else {
-                let (name, kind) = line.split_once(':').ok_or(malformed)?;
-                signature.names.push(name.trim().to_owned());
-                signature.types.push(kind.trim().to_owned());
-            }
-        }
-        if let Some(observed) = observed {
-            let at = signature.names.iter().position(|name| *name == observed);
-            signature.observed_argument = at.and_then(|i| i32::try_from(i).ok()).ok_or(observed)?;
-        }
-        signature.validate()?;
-        Ok(Some(signature))
-    }
-
-    pub fn from_json(value: &Value) -> Result<Self, String> {
-        let map = value.as_object().ok_or("signature")?;
         let signature = Self {
-            names: strings(map, "names")?,
-            types: strings(map, "types")?,
-            returns: required(map, "returns")?,
-            observed_argument: map
-                .get("observedArgument")
-                .and_then(Value::int_value)
-                .ok_or("observedArgument")?,
+            names,
+            types,
+            returns,
+            observed_argument,
         };
         signature.validate()?;
         Ok(signature)
     }
 
+    /// La firma como se escribe en la ficha: `nombre: tipo`, `-> retorno` y `observe nombre`, como
+    /// `ProblemPanel.parseSignature`. Un texto vacío no tiene firma. `malformed` es el aviso de una línea sin `:`.
+    ///
+    /// # Errors
+    /// Si una línea no tiene esa forma, si `observe` nombra algo que no es un parámetro o si la firma no vale.
+    pub fn parse(text: &str, malformed: &str) -> Result<Option<Self>, SignatureError> {
+        if text.trim().is_empty() {
+            return Ok(None);
+        }
+        let (mut names, mut types) = (Vec::new(), Vec::new());
+        let mut returns = "";
+        let mut observed = None;
+        for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
+            if let Some(kind) = line.strip_prefix("->") {
+                returns = kind.trim();
+            } else if let Some(name) = line.strip_prefix("observe ") {
+                observed = Some(name.trim());
+            } else {
+                let (name, kind) = line
+                    .split_once(':')
+                    .ok_or_else(|| SignatureError::Line(malformed.to_owned()))?;
+                names.push(name.trim().to_owned());
+                types.push(kind.trim().to_owned());
+            }
+        }
+        let observed = match observed {
+            Some(observed) => names
+                .iter()
+                .position(|name| name == observed)
+                .and_then(|i| i32::try_from(i).ok())
+                .ok_or_else(|| SignatureError::Observed(observed.to_owned()))?,
+            None => -1,
+        };
+        Self::read(names, &types, returns, observed).map(Some)
+    }
+
+    /// La firma como se guarda.
+    ///
+    /// # Errors
+    /// Si falta un campo o no es de su tipo, o si la firma no vale.
+    pub fn from_json(value: &Value) -> Result<Self, DataError> {
+        let map = value.as_object().ok_or(DataError::Field("signature"))?;
+        let names = strings(map, "names")?;
+        let types = strings(map, "types")?;
+        let returns = required(map, "returns")?;
+        let observed = map
+            .get("observedArgument")
+            .and_then(Value::int_value)
+            .ok_or(DataError::Field("observedArgument"))?;
+        Ok(Self::read(names, &types, &returns, observed)?)
+    }
+
     pub fn to_json(&self) -> Value {
-        let list = |items: &[String]| items.iter().map(Value::from).collect::<Vec<_>>();
+        let names: Vec<Value> = self.names.iter().map(Value::from).collect();
+        let types: Vec<Value> = self.types.iter().map(|t| Value::from(t.name())).collect();
         let mut map = Object::new();
-        map.insert("names", list(&self.names));
-        map.insert("types", list(&self.types));
-        map.insert("returns", &self.returns);
+        map.insert("names", names);
+        map.insert("types", types);
+        map.insert("returns", self.returns.map_or(VOID, ParamKind::name));
         map.insert("observedArgument", self.observed_argument);
         map.into()
     }
+}
+
+/// Los tipos, si cada parámetro vale. El nombre y el tipo de cada uno se miran juntos, como en Java: de eso depende
+/// qué error se enseña cuando hay varios.
+fn check_parameters(
+    names: &[String],
+    types: impl ExactSizeIterator<Item = Result<ParamKind, SignatureError>>,
+) -> Result<Vec<ParamKind>, SignatureError> {
+    if names.len() != types.len() {
+        return Err(SignatureError::Parameters);
+    }
+    let mut seen = HashSet::new();
+    let check = |(name, kind): (&String, _)| {
+        if is_identifier(name) && seen.insert(name.clone()) {
+            kind
+        } else {
+            Err(SignatureError::Name(name.clone()))
+        }
+    };
+    names.iter().zip(types).map(check).collect()
 }
 
 fn is_identifier(name: &str) -> bool {
@@ -127,10 +260,6 @@ fn is_identifier(name: &str) -> bool {
         .next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
-fn is_mutable(kind: &str) -> bool {
-    kind.ends_with("[]") || kind == "ListNode" || kind == "TreeNode"
 }
 
 /// Caso de prueba. La firma es la de la sesión, no se guarda en cada caso.
@@ -144,8 +273,7 @@ pub struct TestCase {
     /// La entrada son datos tipados, no código.
     pub data: bool,
     pub has_expected: bool,
-    /// `JAVA` o `KOTLIN`.
-    pub language: String,
+    pub language: Language,
     pub provenance: String,
 }
 
@@ -159,15 +287,19 @@ impl TestCase {
             example: false,
             data: false,
             has_expected: true,
-            language: "JAVA".into(),
+            language: Language::Java,
             provenance: String::new(),
         }
     }
 
-    pub fn from_json(value: &Value) -> Result<Self, String> {
-        let map = value.as_object().ok_or("case")?;
+    /// El caso como se guarda. Sin `id`, se le da uno nuevo.
+    ///
+    /// # Errors
+    /// Si falta un campo obligatorio, si alguno no es de su tipo o si el lenguaje no es `JAVA` ni `KOTLIN`.
+    pub fn from_json(value: &Value) -> Result<Self, DataError> {
+        let map = value.as_object().ok_or(DataError::Field("case"))?;
         let flag = |key: &str| map.get(key) == Some(&Value::Bool(true));
-        let case = Self {
+        Ok(Self {
             name: required(map, "name")?,
             input: required(map, "input")?,
             expected: required(map, "expected")?,
@@ -178,13 +310,9 @@ impl TestCase {
             example: flag("example"),
             data: flag("data"),
             has_expected: map.get("hasExpected") != Some(&Value::Bool(false)),
-            language: optional(map, "language", "JAVA")?,
             provenance: optional(map, "provenance", "")?,
-        };
-        if case.language != "JAVA" && case.language != "KOTLIN" {
-            return Err("Language / lenguaje".into());
-        }
-        Ok(case)
+            language: language(map)?,
+        })
     }
 
     pub fn to_json(&self) -> Value {
@@ -196,31 +324,83 @@ impl TestCase {
         map.insert("example", self.example);
         map.insert("data", self.data);
         map.insert("hasExpected", self.has_expected);
-        map.insert("language", &self.language);
+        map.insert("language", self.language.name());
         map.insert("provenance", &self.provenance);
         map.into()
     }
 }
 
-/// Texto obligatorio. El error es el nombre de la clave, como en Java.
-pub(crate) fn required(map: &Object, key: &str) -> Result<String, String> {
+/// El lenguaje de un caso, una ficha o una sesión; Java si no lo dice.
+pub(crate) fn language(map: &Object) -> Result<Language, DataError> {
+    Language::from_name(&optional(map, "language", "JAVA")?).ok_or(DataError::Language)
+}
+
+/// Texto obligatorio.
+pub(crate) fn required(map: &Object, key: &'static str) -> Result<String, DataError> {
     map.get(key)
         .and_then(Value::as_str)
         .map(str::to_owned)
-        .ok_or_else(|| key.to_owned())
+        .ok_or(DataError::Field(key))
 }
 
 /// Texto opcional: ausente o `null` usa `fallback`; otro tipo es un error.
-pub(crate) fn optional(map: &Object, key: &str, fallback: &str) -> Result<String, String> {
+pub(crate) fn optional(
+    map: &Object,
+    key: &'static str,
+    fallback: &str,
+) -> Result<String, DataError> {
     match map.get(key) {
         Some(_) => required(map, key),
         None => Ok(fallback.to_owned()),
     }
 }
 
-fn strings(map: &Object, key: &str) -> Result<Vec<String>, String> {
-    let list = map.get(key).and_then(Value::as_array).ok_or(key)?;
+fn strings(map: &Object, key: &'static str) -> Result<Vec<String>, DataError> {
+    let list = map
+        .get(key)
+        .and_then(Value::as_array)
+        .ok_or(DataError::Field(key))?;
     list.iter()
-        .map(|v| v.as_str().map(str::to_owned).ok_or_else(|| key.to_owned()))
+        .map(|v| v.as_str().map(str::to_owned).ok_or(DataError::Field(key)))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cada_tipo_se_guarda_con_su_nombre() {
+        for kind in ParamKind::ALL {
+            assert_eq!(serde_json::to_value(kind).unwrap(), kind.name());
+            assert_eq!(ParamKind::from_name(kind.name()), Some(kind));
+        }
+    }
+
+    #[test]
+    fn un_parametro_no_puede_ser_void() {
+        assert_eq!(ParamKind::from_name(VOID), None);
+    }
+
+    /// `ProblemSignature.validate` mira el nombre y el tipo de cada parámetro antes de pasar al siguiente.
+    #[test]
+    fn de_varios_errores_se_ensena_el_primero_como_en_java() {
+        let error = |text: &str| Signature::parse(text, "").unwrap_err().to_string();
+        assert_eq!(error("1a: long\n-> int"), "Parameter / parámetro: 1a");
+        assert_eq!(error("a: long\n1b: int\n-> int"), "Type / tipo: long");
+        assert_eq!(error("a: int\n-> long\nobserve a"), "Return / retorno");
+    }
+
+    #[test]
+    fn un_argumento_observado_menor_que_menos_uno_es_un_error_del_retorno() {
+        let mut signature = Signature::parse("a: int\n-> int", "").unwrap().unwrap();
+        signature.observed_argument = -2;
+        assert_eq!(signature.validate(), Err(SignatureError::Return));
+    }
+
+    #[test]
+    fn observar_algo_que_no_es_un_parametro_nombra_lo_que_se_escribio() {
+        let error = Signature::parse("a: int[]\n-> void\nobserve b", "").unwrap_err();
+        assert_eq!(error, SignatureError::Observed("b".into()));
+    }
 }

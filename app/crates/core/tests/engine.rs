@@ -9,22 +9,23 @@
 mod common;
 
 use std::fs;
+use std::os::windows::fs::OpenOptionsExt;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use codebench_core::engine::{
-    self, CaseStatus, Engine, Environment, Language, Progress, RUN_TIMEOUT, Status, Suite,
-    diagnostics, harness,
+    self, CaseStatus, Environment, Language, Progress, RUN_TIMEOUT, Status, Suite, diagnostics,
+    harness,
 };
-use codebench_core::i18n::Texts;
 use codebench_core::json;
 use codebench_core::problem::{Signature, TestCase};
 use codebench_core::process::Cancel;
-use common::{
-    Temp, cases, engine_in, fixture, java_env, jdk, kotlin_compiler, kotlin_home, signature, text,
-};
+use common::fixtures::{cases, fixture, text};
+use common::java::{engine_in, java_env, jdk, kotlin_compiler, kotlin_home, signature};
+use common::temp::Temp;
 
 fn language(value: &serde_json::Value) -> Language {
-    Language::from_name(text(value))
+    Language::from_name(text(value)).unwrap()
 }
 
 #[test]
@@ -65,26 +66,45 @@ fn los_imports_y_el_paquete_se_tratan_como_en_java() {
             engine::prepare(source, Language::Kotlin),
             text(&case["preparedKotlin"])
         );
-        let rejected = !text(&case["packageError"]).is_empty();
-        let execution = Engine::new(Temp::new().0.clone(), Texts::new("es")).run(
+    }
+}
+
+#[test]
+fn una_linea_package_se_rechaza_como_en_java_y_lo_demas_llega_a_javac() {
+    let jdk = jdk();
+    for case in cases("harness.json", "sources") {
+        let source = text(&case["source"]);
+        let rejection = text(&case["packageError"]);
+        let execution = engine_in(&Temp::new()).run(
             source,
             "Solution",
             RUN_TIMEOUT,
-            Environment {
-                language: Language::Java,
-                jdk: None,
-                kotlinc: None,
-                kotlin_compiler: None,
-            },
+            java_env(&jdk),
             &Cancel::default(),
         );
-        assert_eq!(execution.status, Status::CompileError);
-        assert_eq!(
-            execution.compile_output.contains("package"),
-            rejected,
-            "{source:?}"
-        );
+        if rejection.is_empty() {
+            assert!(execution.compile_nanos > 0, "{source:?}: {execution:?}");
+            assert!(!execution.compile_output.contains("Quita la línea"));
+        } else {
+            assert_eq!(execution.status, Status::CompileError, "{source:?}");
+            assert_eq!(execution.compile_output, rejection);
+            assert_eq!(execution.compile_nanos, 0, "no hace falta compilar");
+        }
     }
+}
+
+#[test]
+fn sin_jdk_se_dice_antes_de_compilar() {
+    let jdk = jdk();
+    let env = Environment {
+        jdk: None,
+        ..java_env(&jdk)
+    };
+    let source = solution("");
+    let execution =
+        engine_in(&Temp::new()).run(&source, "Solution", RUN_TIMEOUT, env, &Cancel::default());
+    assert_eq!(execution.status, Status::CompileError);
+    assert!(execution.compile_output.contains("JDK"), "{execution:?}");
 }
 
 #[test]
@@ -180,7 +200,7 @@ fn case(input: &str, expected: &str) -> TestCase {
         example: false,
         data: false,
         has_expected: true,
-        language: "JAVA".into(),
+        language: Language::Java,
         provenance: String::new(),
     }
 }
@@ -216,40 +236,63 @@ fn run_suite(env: Environment, suite: &Suite, timeout: Duration) -> engine::Test
     report
 }
 
+/// Un caso de cada resultado: acierta, falla, lanza una excepción, no termina y no tiene esperado. Se ejecutan una vez.
+fn one_of_each() -> &'static engine::TestReport {
+    static REPORT: OnceLock<engine::TestReport> = OnceLock::new();
+    REPORT.get_or_init(|| {
+        let source = "public class Solution {\n    public int f(int x) {\n        if (x == 2) throw new RuntimeException(\"dos\");\n        System.out.println(\"x=\" + x);\n        while (x == 3) {}\n        return x * 10;\n    }\n}\n";
+        let mut without_expected = case("4", "40");
+        without_expected.has_expected = false;
+        let cases = [
+            case("1", " 10 "),
+            case("1", "11"),
+            case("2", "0"),
+            case("3", "0"),
+            without_expected,
+        ];
+        let suite = Suite {
+            source,
+            class_name: "Solution",
+            method: "f",
+            signature: None,
+            cases: &cases,
+        };
+        // El límite incluye arrancar una JVM por caso: con el equipo ocupado, 2 s no bastaban.
+        let report = run_suite(java_env(&jdk()), &suite, Duration::from_secs(6));
+        assert!(report.compiled, "{}", report.compile_output);
+        report
+    })
+}
+
 #[test]
 fn cada_caso_tiene_su_resultado() {
-    let source = "public class Solution {\n    public int f(int x) {\n        if (x == 2) throw new RuntimeException(\"dos\");\n        System.out.println(\"x=\" + x);\n        while (x == 3) {}\n        return x * 10;\n    }\n}\n";
-    let mut without_expected = case("4", "40");
-    without_expected.has_expected = false;
-    let cases = [
-        case("1", " 10 "),
-        case("1", "11"),
-        case("2", "0"),
-        case("3", "0"),
-        without_expected,
-    ];
-    let suite = Suite {
-        source,
-        class_name: "Solution",
-        method: "f",
-        signature: None,
-        cases: &cases,
-    };
-    let jdk = jdk();
-    let report = run_suite(java_env(&jdk), &suite, Duration::from_millis(2_000));
     use CaseStatus::{Error, Failed, Passed, Timeout};
-    assert!(report.compiled, "{}", report.compile_output);
-    assert_eq!(statuses(&report), [Passed, Failed, Error, Timeout, Failed]);
-    assert_eq!(report.results[1].actual, "10");
-    // Lo impreso acompaña a cada caso, también al que no termina.
-    let printed: Vec<&str> = report.results.iter().map(|r| r.stdout.trim()).collect();
+    let report = one_of_each();
+    assert_eq!(statuses(report), [Passed, Failed, Error, Timeout, Failed]);
+}
+
+#[test]
+fn un_caso_que_falla_dice_lo_que_obtuvo() {
+    assert_eq!(one_of_each().results[1].actual, "10");
+}
+
+#[test]
+fn lo_impreso_acompana_a_cada_caso_tambien_al_que_no_termina() {
+    let results = one_of_each().results.iter();
+    let printed: Vec<&str> = results.map(|r| r.stdout.trim()).collect();
     assert_eq!(printed, ["x=1", "x=1", "", "x=3", "x=4"]);
-    assert!(
-        report.results[2].message.contains("dos"),
-        "{}",
-        report.results[2].message
-    );
-    assert!(report.results[0].run_nanos > 0 && report.results[0].heap_used_bytes > 0);
+}
+
+#[test]
+fn una_excepcion_se_explica_en_su_caso() {
+    let message = &one_of_each().results[2].message;
+    assert!(message.contains("dos"), "{message}");
+}
+
+#[test]
+fn cada_caso_mide_su_tiempo_y_su_memoria() {
+    let result = &one_of_each().results[0];
+    assert!(result.run_nanos > 0 && result.heap_used_bytes > 0);
 }
 
 #[test]
@@ -453,7 +496,7 @@ fn sin_jdk_17_para_kotlin_se_explica_con_el_boton_de_jdk() {
     let jdk = jdk();
     // Las rutas no se abren: el error aparece antes de compilar, así que no hace falta el compilador.
     let kotlinc = codebench_core::tools::Kotlinc {
-        compiler_jar: "kotlin-compiler.jar".into(),
+        lib: "lib".into(),
         stdlib_jar: "kotlin-stdlib.jar".into(),
     };
     let env = Environment {
@@ -505,7 +548,7 @@ fn detener_no_empieza_los_casos_siguientes() {
 fn un_dato_tipado_mal_escrito_no_se_presenta_como_error_interno() {
     let source =
         "public class Solution {\n    public int f(int x) {\n        return x;\n    }\n}\n";
-    let signature = common::signature(&["x"], &["int"], "int", 0);
+    let signature = common::java::signature(&["x"], &["int"], "int", 0);
     let cases = [data_case("no es un número", "1")];
     let suite = Suite {
         source,
@@ -521,4 +564,66 @@ fn un_dato_tipado_mal_escrito_no_se_presenta_como_error_interno() {
         "{}",
         report.compile_output
     );
+}
+
+#[test]
+fn una_carpeta_temporal_que_no_se_puede_borrar_queda_en_el_registro() {
+    let temp = Temp::new();
+    let cases = [case("1", "1")];
+    let suite = Suite {
+        source: "class Solution { int f(int x) { return x; } }",
+        class_name: "Solution",
+        method: "f",
+        signature: None,
+        cases: &cases,
+    };
+    let mut held = None;
+    let report = engine_in(&temp).run_all(
+        &suite,
+        RUN_TIMEOUT,
+        java_env(&jdk()),
+        &Cancel::default(),
+        |_| {
+            let folder = fs::read_dir(temp.0.join("runs")).unwrap().next().unwrap();
+            let file = folder.unwrap().path().join("Solution.java");
+            // Abierto sin compartirlo: Windows no deja borrarlo.
+            held.get_or_insert_with(|| {
+                let mut options = fs::OpenOptions::new();
+                options.read(true).share_mode(0).open(file).unwrap()
+            });
+        },
+    );
+    assert_eq!(statuses(&report), [CaseStatus::Passed]);
+    let left = fs::read_dir(temp.0.join("runs")).unwrap().next().unwrap();
+    let left = left.unwrap().path().display().to_string();
+    assert!(temp.log().contains(&left), "{}", temp.log());
+    drop(held);
+}
+
+#[test]
+fn un_nombre_de_clase_que_no_lo_es_no_llega_a_compilar() {
+    let one = signature(&["x"], &["int"], "int", -1);
+    let cases = [case("1", "1")];
+    let jdk = jdk();
+    for class_name in ["1X", "a b", "", "A{}class B", "../A"] {
+        let temp = Temp::new();
+        let engine = engine_in(&temp);
+        let (env, cancel) = (java_env(&jdk), Cancel::default());
+        let ran = engine.run("class A {}", class_name, RUN_TIMEOUT, env, &cancel);
+        assert_eq!(ran.status, Status::InternalError, "{class_name}");
+        assert!(ran.message.contains(class_name), "{}", ran.message);
+        let suite = Suite {
+            source: "class A { int f(int x) { return x; } }",
+            class_name,
+            method: "f",
+            signature: None,
+            cases: &cases,
+        };
+        let report = engine.run_all(&suite, RUN_TIMEOUT, env, &cancel, |_| {});
+        assert!(!report.compiled);
+        assert!(report.compile_output.starts_with("Error interno"));
+        let program = engine.program("class A {}", class_name, "f", &one, env, &cancel);
+        assert!(program.is_err());
+        assert!(!temp.0.join("runs").exists(), "{class_name}");
+    }
 }

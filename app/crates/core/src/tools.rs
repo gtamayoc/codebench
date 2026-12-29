@@ -1,6 +1,7 @@
 //! JDK, `kotlinc` y Python instalados en el equipo.
 
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -17,9 +18,9 @@ pub struct SystemEnv {
 
 impl SystemEnv {
     pub fn current() -> Self {
-        let set = |name: &str| env::var(name).ok().filter(|v| !v.trim().is_empty());
+        let set = |name: &str| variable(env::var_os(name)).filter(|v| !v.trim().is_empty());
         Self {
-            path: env::var("PATH").unwrap_or_default(),
+            path: variable(env::var_os("PATH")).unwrap_or_default(),
             java_home: set("JAVA_HOME"),
             kotlin_home: set("KOTLIN_HOME"),
         }
@@ -32,6 +33,11 @@ impl SystemEnv {
             .filter(|entry| !entry.is_empty())
             .map(PathBuf::from)
     }
+}
+
+/// El valor como texto. Una carpeta con un nombre que no es Unicode no se encontrará, pero las demás del `PATH` sí.
+fn variable(value: Option<OsString>) -> Option<String> {
+    value.map(|value| value.to_string_lossy().into_owned())
 }
 
 /// Un JDK: su carpeta y la versión de su archivo `release` (`?` si no la dice).
@@ -167,17 +173,17 @@ pub fn find_onlicode_java(env: &SystemEnv) -> Option<(PathBuf, PathBuf)> {
 /// Compilador de Kotlin instalado.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Kotlinc {
-    pub compiler_jar: PathBuf,
+    /// La carpeta con el compilador y todo lo que necesita.
+    pub lib: PathBuf,
     pub stdlib_jar: PathBuf,
 }
 
 impl Kotlinc {
     pub fn at(home: &Path) -> Option<Self> {
-        let jar = |name: &str| Some(home.join("lib").join(name)).filter(|jar| jar.is_file());
-        Some(Self {
-            compiler_jar: jar("kotlin-compiler.jar")?,
-            stdlib_jar: jar("kotlin-stdlib.jar")?,
-        })
+        let lib = home.join("lib");
+        let stdlib_jar = lib.join("kotlin-stdlib.jar");
+        (lib.join("kotlin-compiler.jar").is_file() && stdlib_jar.is_file())
+            .then_some(Self { lib, stdlib_jar })
     }
 }
 
@@ -212,6 +218,8 @@ fn answers(program: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::os::windows::ffi::OsStringExt;
+
     use super::*;
 
     fn jdk(version: &str) -> Jdk {
@@ -219,6 +227,22 @@ mod tests {
             home: PathBuf::from(format!("C:/jdk-{version}")),
             version: version.to_owned(),
         }
+    }
+
+    #[test]
+    fn un_path_con_una_carpeta_que_no_es_unicode_conserva_las_demas() {
+        let mut path: Vec<u16> = r"C:\jdk\bin;C:\".encode_utf16().collect();
+        path.push(0xD800);
+        path.extend(r";C:\kotlinc\bin".encode_utf16());
+        let env = SystemEnv {
+            path: variable(Some(OsString::from_wide(&path))).unwrap(),
+            ..SystemEnv::default()
+        };
+        let folders: Vec<PathBuf> = env.path_entries().collect();
+        assert_eq!(folders.len(), 3);
+        assert_eq!(folders[0], Path::new(r"C:\jdk\bin"));
+        assert_eq!(folders[2], Path::new(r"C:\kotlinc\bin"));
+        assert_eq!(variable(None), None);
     }
 
     #[test]

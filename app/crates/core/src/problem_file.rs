@@ -1,6 +1,7 @@
 //! Fichas de ejercicio `.codebench.json` (versión 1): exportar, importar, descargar y normalizar enlaces.
 //! El trabajo personal (notas, versiones, casos propios) nunca sale de la sesión.
 
+use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 use std::time::Duration;
@@ -14,12 +15,44 @@ use crate::files::write_atomic;
 use crate::json::{self, Object, Value};
 use crate::judge::{self, FORMAT, Judge, JudgeCase, MAX_TIME_LIMIT_MS, MIN_TIME_LIMIT_MS};
 use crate::limits::{self, Limits};
-use crate::problem::{Signature, TestCase, optional, required};
+use crate::problem::{self, DataError, Signature, TestCase, optional, required};
 use crate::session::Session;
-use crate::typed::{self, java_trim};
+use crate::typed::{self, InputError, java_trim};
 
 /// Una ficha es texto escrito a mano: más que esto no es una ficha.
 const MAX_DOWNLOAD: u64 = 4 * 1024 * 1024;
+/// Lo más grande que se abre del disco. La app exporta fichas con hasta 64 MB de casos juez (`engine::build`), que al
+/// escribirse dentro de otro JSON pueden ocupar el doble: tienen que poder volver a abrirse.
+const MAX_FILE: u64 = 128 * 1024 * 1024;
+
+/// Por qué no vale una ficha. Los textos son los de la app Java, salvo los de los casos juez, que ella no lee.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Error {
+    /// No es una ficha, o es de una versión que no se conoce.
+    #[error("Unsupported format / formato incompatible")]
+    Unsupported,
+    #[error(transparent)]
+    Json(#[from] json::Error),
+    #[error(transparent)]
+    Data(#[from] DataError),
+    #[error("Title / título")]
+    Title,
+    /// Los datos de un ejemplo.
+    #[error(transparent)]
+    Example(#[from] InputError),
+    #[error("Judge case / caso juez {number}: {problem}")]
+    JudgeCase { number: usize, problem: InputError },
+    #[error("judge: timeLimitMs")]
+    JudgeTime,
+    #[error("judge: cases")]
+    NoJudgeCases,
+    /// El parámetro cuyos límites no valen.
+    #[error("judge: limits ({0})")]
+    JudgeLimits(String),
+    /// La clave `judge` no tiene la forma esperada: lo que dijo `serde_json`.
+    #[error("judge: {0}")]
+    Judge(String),
+}
 
 pub fn export(session: &Session) -> String {
     json::write(&card(session).into())
@@ -36,15 +69,18 @@ struct SharedJudge {
 }
 
 /// Con sus casos juez, para que quien la reciba pueda enviar. La referencia no se comparte: es la solución.
-pub fn export_with_judge(session: &Session, judge: &Judge) -> Result<String, String> {
+///
+/// # Errors
+/// Si los casos juez no se pueden escribir como JSON.
+pub fn export_with_judge(session: &Session, judge: &Judge) -> Result<String, Error> {
     let shared = SharedJudge {
         time_limit_ms: judge.time_limit_ms,
         limits: judge.limits.clone(),
         cases: judge.cases.clone(),
     };
-    let text = serde_json::to_string(&shared).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string(&shared).map_err(|e| Error::Judge(e.to_string()))?;
     let mut map = card(session);
-    map.insert("judge", json::parse(&text).map_err(|e| e.to_string())?);
+    map.insert("judge", json::parse(&text)?);
     Ok(json::write(&map.into()))
 }
 
@@ -53,7 +89,7 @@ fn card(session: &Session) -> Object {
     map.insert("formatVersion", 1);
     map.insert("title", &session.name);
     map.insert("method", &session.method);
-    map.insert("language", &session.language);
+    map.insert("language", session.language.name());
     map.insert("statement", &session.statement);
     map.insert("constraints", &session.constraints);
     map.insert("origin", &session.origin);
@@ -89,9 +125,13 @@ pub struct Imported {
     pub judge: Option<Judge>,
 }
 
-pub fn import(text: &str) -> Result<Imported, String> {
-    let value = json::parse(text).map_err(|e| e.to_string())?;
-    let map = value.as_object().ok_or(UNSUPPORTED)?;
+/// Lee una ficha. La sesión que devuelve es nueva: no se ha guardado.
+///
+/// # Errors
+/// Si no es una ficha de la versión 1, o si algún dato, ejemplo o caso juez no vale: se rechaza entera.
+pub fn import(text: &str) -> Result<Imported, Error> {
+    let value = json::parse(text)?;
+    let map = value.as_object().ok_or(Error::Unsupported)?;
     let session = read_card(map)?;
     let judge = map.get("judge").map(|shared| read_judge(shared, &session));
     Ok(Imported {
@@ -101,60 +141,60 @@ pub fn import(text: &str) -> Result<Imported, String> {
 }
 
 /// Todos los casos tienen que valer: uno mal escrito daría veredictos falsos.
-fn read_judge(shared: &Value, session: &Session) -> Result<Judge, String> {
-    let signature = session
-        .signature
-        .as_ref()
-        .ok_or("Complete signature / complete la firma")?;
+fn read_judge(shared: &Value, session: &Session) -> Result<Judge, Error> {
+    let signature = session.signature.as_ref().ok_or(InputError::NoSignature)?;
     let shared: SharedJudge =
-        serde_json::from_str(&json::write(shared)).map_err(|e| format!("judge: {e}"))?;
+        serde_json::from_str(&json::write(shared)).map_err(|e| Error::Judge(e.to_string()))?;
     if !(MIN_TIME_LIMIT_MS..=MAX_TIME_LIMIT_MS).contains(&shared.time_limit_ms) {
-        return Err("judge: timeLimitMs".into());
+        return Err(Error::JudgeTime);
     }
     if shared.cases.is_empty() {
-        return Err("judge: cases".into());
+        return Err(Error::NoJudgeCases);
     }
     for (index, case) in shared.cases.iter().enumerate() {
-        typed::validate(signature, &case.input, case.expected.as_deref())
-            .map_err(|error| format!("Judge case / caso juez {}: {error}", index + 1))?;
+        typed::validate(signature, &case.input, case.expected.as_deref()).map_err(|problem| {
+            Error::JudgeCase {
+                number: index + 1,
+                problem,
+            }
+        })?;
     }
     let limits = if shared.limits.is_empty() {
         limits::detect(signature, &session.constraints)
     } else {
         limits::validate(&shared.limits, signature)
-            .map_err(|invalid| format!("judge: limits ({})", invalid.name))?;
+            .map_err(|invalid| Error::JudgeLimits(invalid.name))?;
         shared.limits
     };
+    let fingerprint = judge::fingerprint(signature, &session.constraints)
+        .map_err(|e| Error::Judge(e.to_string()))?;
     Ok(Judge {
         format_version: FORMAT,
         time_limit_ms: shared.time_limit_ms,
         limits,
         seed: 0,
         reference: None,
-        fingerprint: judge::fingerprint(signature, &session.constraints),
+        fingerprint,
         cases: shared.cases,
     })
 }
 
-fn read_card(map: &Object) -> Result<Session, String> {
+fn read_card(map: &Object) -> Result<Session, Error> {
     let version = match map.get("formatVersion") {
         Some(Value::Int(i)) => *i as f64,
         Some(Value::Float(f)) => *f,
         _ => 0.0,
     };
     if version != 1.0 {
-        return Err(UNSUPPORTED.into());
+        return Err(Error::Unsupported);
     }
     let title = required(map, "title")?;
     if java_trim(&title).is_empty() {
-        return Err("Title / título".into());
+        return Err(Error::Title);
     }
     let mut session = Session::blank(&title);
     session.method = optional(map, "method", "")?;
-    session.language = optional(map, "language", "JAVA")?;
-    if session.language != "JAVA" && session.language != "KOTLIN" {
-        return Err("Language / lenguaje".into());
-    }
+    session.language = problem::language(map)?;
     session.statement = optional(map, "statement", "")?;
     session.constraints = optional(map, "constraints", "")?;
     session.origin = optional(map, "origin", "")?;
@@ -164,16 +204,13 @@ fn read_card(map: &Object) -> Result<Session, String> {
     let examples = map
         .get("examples")
         .and_then(Value::as_array)
-        .ok_or("examples")?;
+        .ok_or(DataError::Field("examples"))?;
     for value in examples {
         let mut case = TestCase::from_json(value)?;
         case.id = Uuid::new_v4().to_string();
         case.example = true;
         if case.data {
-            let signature = session
-                .signature
-                .as_ref()
-                .ok_or("Complete signature / complete la firma")?;
+            let signature = session.signature.as_ref().ok_or(InputError::NoSignature)?;
             let expected = case.has_expected.then_some(case.expected.as_str());
             typed::validate(signature, &case.input, expected)?;
         }
@@ -182,8 +219,36 @@ fn read_card(map: &Object) -> Result<Session, String> {
     Ok(session)
 }
 
-const UNSUPPORTED: &str = "Unsupported format / formato incompatible";
+/// Por qué no se pudo leer una ficha del disco.
+#[derive(Debug, thiserror::Error)]
+pub enum ReadError {
+    #[error("la ficha pasa de {} MB", MAX_FILE / 1024 / 1024)]
+    TooLarge,
+    #[error(transparent)]
+    Io(#[from] io::Error),
+}
 
+/// El texto de una ficha del disco, para [`import`].
+///
+/// # Errors
+/// [`ReadError::TooLarge`] si pasa de 128 MB, sin llegar a leerla. Los del sistema de archivos, y también si no es texto
+/// UTF-8.
+pub fn read(path: &Path) -> Result<String, ReadError> {
+    read_up_to(path, MAX_FILE)
+}
+
+fn read_up_to(path: &Path, limit: u64) -> Result<String, ReadError> {
+    let file = File::open(path)?;
+    if file.metadata()?.len() > limit {
+        return Err(ReadError::TooLarge);
+    }
+    Ok(io::read_to_string(file)?)
+}
+
+/// Escribe la ficha entera o no la escribe.
+///
+/// # Errors
+/// Los del sistema de archivos al escribir la ficha.
 pub fn write(path: &Path, text: &str) -> io::Result<()> {
     write_atomic(path, text)
 }
@@ -213,10 +278,25 @@ pub fn is_leetcode(url: &str) -> bool {
     https_parts(java_trim(url)).is_some_and(|(host, _)| host.eq_ignore_ascii_case("leetcode.com"))
 }
 
-pub fn canonical_leetcode(url: &str) -> Result<String, String> {
+/// Por qué un enlace no lleva a un problema de LeetCode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum LinkError {
+    /// No es una dirección `https` de leetcode.com.
+    #[error("HTTPS LeetCode problem URL / enlace de problema")]
+    NotLeetCode,
+    /// Es de leetcode.com, pero no de un problema.
+    #[error("Problem URL / enlace de problema")]
+    NotAProblem,
+}
+
+/// `https://leetcode.com/problems/<nombre>/`, sin nada detrás.
+///
+/// # Errors
+/// Si el enlace no es de un problema de leetcode.com.
+pub fn canonical_leetcode(url: &str) -> Result<String, LinkError> {
     let (_, path) = https_parts(java_trim(url))
         .filter(|(host, _)| host.eq_ignore_ascii_case("leetcode.com"))
-        .ok_or("HTTPS LeetCode problem URL / enlace de problema")?;
+        .ok_or(LinkError::NotLeetCode)?;
     let slug = path.strip_prefix("/problems/").map(|rest| {
         let rest = rest.strip_suffix('/').unwrap_or(rest);
         rest.strip_suffix("/description").unwrap_or(rest)
@@ -226,7 +306,7 @@ pub fn canonical_leetcode(url: &str) -> Result<String, String> {
         Some(slug) if !slug.is_empty() && slug.chars().all(valid) => {
             Ok(format!("https://leetcode.com/problems/{slug}/"))
         }
-        _ => Err("Problem URL / enlace de problema".into()),
+        _ => Err(LinkError::NotAProblem),
     }
 }
 
@@ -239,11 +319,14 @@ pub enum FetchError {
     Html,
     TooLarge,
     Incompatible,
-    Invalid(String),
+    Invalid(Error),
 }
 
 /// Descarga una ficha: solo `https`, sin redirecciones, 10 s para conectar y 20 s en total.
 /// Bloquea; quien la cancele descarta el resultado.
+///
+/// # Errors
+/// Si la dirección no es `https`, si falla la red, si la respuesta pasa de 4 MB y los de [`read_response`].
 pub fn fetch(url: &str) -> Result<Imported, FetchError> {
     let url = java_trim(url);
     if https_parts(url).is_none() {
@@ -290,6 +373,9 @@ pub fn fetch(url: &str) -> Result<Imported, FetchError> {
 }
 
 /// Qué se hace con la respuesta: solo se lee, no se escribe ni se ejecuta nada.
+///
+/// # Errors
+/// Si el servidor no respondió 200, si devolvió una página HTML o si el texto no es una ficha válida.
 pub fn read_response(status: u16, content_type: &str, body: &str) -> Result<Imported, FetchError> {
     if status != 200 {
         return Err(FetchError::Http(status));
@@ -297,11 +383,62 @@ pub fn read_response(status: u16, content_type: &str, body: &str) -> Result<Impo
     if content_type.contains("text/html") || java_trim(body).starts_with('<') {
         return Err(FetchError::Html);
     }
-    import(body).map_err(|error| {
-        if error == UNSUPPORTED {
-            FetchError::Incompatible
-        } else {
-            FetchError::Invalid(error)
-        }
+    import(body).map_err(|error| match error {
+        Error::Unsupported => FetchError::Incompatible,
+        error => FetchError::Invalid(error),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::judge_cases::{Group, Inputs};
+    use crate::testing::Folder;
+
+    #[test]
+    fn una_ficha_se_lee_hasta_el_tope_y_ni_un_byte_mas() {
+        let folder = Folder::new();
+        let file = folder.join("ficha.json");
+        std::fs::write(&file, "ñ".repeat(5)).expect("escribir la ficha");
+        assert_eq!(read_up_to(&file, 10).expect("cabe"), "ñ".repeat(5));
+        assert!(matches!(read_up_to(&file, 9), Err(ReadError::TooLarge)));
+        let missing = read(&folder.join("no-existe.json"));
+        assert!(matches!(missing, Err(ReadError::Io(_))));
+    }
+
+    #[test]
+    fn una_ficha_con_casos_juez_grandes_se_vuelve_a_abrir() {
+        let folder = Folder::new();
+        let file = folder.join("ficha.json");
+        let (session, mut judge) = crate::sample::ready("x", crate::i18n::Texts::new("es"));
+        let signature = session.signature.as_ref().expect("la de ejemplo la tiene");
+        let mut limits = limits::detect(signature, "");
+        for limit in &mut limits {
+            limit.size = limit.size.map(|_| limits::Range::new(100_000, 100_000));
+            limit.value = Some(limits::Range::new(-1_000_000_000, 1_000_000_000));
+        }
+        let large = Inputs::new(&limits, 1).take(Group::Large, 5);
+        judge.cases = large
+            .into_iter()
+            .map(|input| JudgeCase {
+                input: input.text,
+                expected: None,
+            })
+            .collect();
+        let text = export_with_judge(&session, &judge).expect("exportar");
+        assert!(text.len() as u64 > MAX_DOWNLOAD, "{} bytes", text.len());
+        write(&file, &text).expect("escribir la ficha");
+        let read = read(&file).expect("la ha escrito la app");
+        let imported = import(&read).expect("es la misma ficha").judge;
+        assert!(imported.is_some_and(|imported| imported.cases == judge.cases));
+    }
+
+    #[test]
+    fn un_archivo_enorme_no_se_lee() {
+        let folder = Folder::new();
+        let file = folder.join("ficha.json");
+        let created = File::create(&file).expect("crear el archivo");
+        created.set_len(MAX_FILE + 1).expect("darle tamaño");
+        assert!(matches!(read(&file), Err(ReadError::TooLarge)));
+    }
 }

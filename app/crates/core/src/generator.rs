@@ -1,13 +1,16 @@
 //! Generador de casos de datos (`CaseGenerator` de Java): con la misma firma, semilla y límites salen exactamente
 //! las mismas entradas que en la app Java.
 
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::engine::{CaseStatus, TestReport};
 use crate::i18n::{Arg, Texts};
-use crate::problem::{Signature, TestCase};
+use crate::language::Language;
+use crate::problem::{ParamKind, Signature, TestCase};
 
 pub const MAX_COUNT: i32 = 50;
 pub const MAX_SIZE: i32 = 1000;
@@ -38,6 +41,41 @@ impl Kind {
     }
 }
 
+/// Por qué no se puede generar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Error {
+    /// La firma no es solo de enteros y arreglos de enteros.
+    Unsupported,
+    Kinds,
+    Count,
+    Size,
+    /// Un mínimo supera a su máximo.
+    Order,
+    Value,
+}
+
+impl Error {
+    /// La clave del aviso en `app/i18n`.
+    pub fn text_key(self) -> &'static str {
+        match self {
+            Self::Unsupported => "gen.unsupported",
+            Self::Kinds => "gen.error.kinds",
+            Self::Count => "gen.error.count",
+            Self::Size => "gen.error.size",
+            Self::Order => "gen.error.order",
+            Self::Value => "gen.error.value",
+        }
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.text_key())
+    }
+}
+
+impl std::error::Error for Error {}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -51,38 +89,69 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// La clave del mensaje de error, o nada si los límites son válidos.
-    pub fn validate(&self) -> Result<(), &'static str> {
+    /// Comprueba lo que se pide.
+    ///
+    /// # Errors
+    /// El primer límite que no vale, en el orden de `CaseGenerator.validate`.
+    pub fn validate(&self) -> Result<(), Error> {
         if self.kinds.is_empty() {
-            return Err("gen.error.kinds");
+            return Err(Error::Kinds);
         }
         if self.count < 1 || self.count > MAX_COUNT {
-            return Err("gen.error.count");
+            return Err(Error::Count);
         }
         if self.min_size < 1 || self.max_size > MAX_SIZE {
-            return Err("gen.error.size");
+            return Err(Error::Size);
         }
         if self.min_size > self.max_size {
-            return Err("gen.error.order");
+            return Err(Error::Order);
         }
         // `Math.abs(Integer.MIN_VALUE)` de Java es negativo y no supera el máximo: se admite igual.
         if self.min_value.wrapping_abs() > MAX_ABS_VALUE
             || self.max_value.wrapping_abs() > MAX_ABS_VALUE
         {
-            return Err("gen.error.value");
+            return Err(Error::Value);
         }
         if self.min_value > self.max_value {
-            return Err("gen.error.order");
+            return Err(Error::Order);
         }
         Ok(())
     }
 }
 
 /// Solo se generan firmas de enteros y arreglos de enteros.
-pub fn supports(signature: Option<&Signature>) -> Result<(), &'static str> {
-    let supported = signature
-        .is_some_and(|s| !s.names.is_empty() && s.types.iter().all(|t| t == "int" || t == "int[]"));
-    supported.then_some(()).ok_or("gen.unsupported")
+///
+/// # Errors
+/// [`Error::Unsupported`] si no hay firma, si no tiene parámetros o si alguno es de otro tipo.
+pub fn supports(signature: Option<&Signature>) -> Result<(), Error> {
+    let signature = signature.ok_or(Error::Unsupported)?;
+    parameters(signature).map(drop)
+}
+
+/// Lo que hay que generar para un parámetro.
+#[derive(Clone, Copy)]
+enum Wanted {
+    Number,
+    Array,
+}
+
+fn parameters(signature: &Signature) -> Result<Vec<(&String, Wanted)>, Error> {
+    if signature.names.is_empty() {
+        return Err(Error::Unsupported);
+    }
+    let parameters = signature.names.iter().zip(&signature.types);
+    parameters
+        .map(|(name, kind)| match kind {
+            ParamKind::Int => Ok((name, Wanted::Number)),
+            ParamKind::IntArray => Ok((name, Wanted::Array)),
+            ParamKind::Boolean
+            | ParamKind::String
+            | ParamKind::BooleanArray
+            | ParamKind::StringArray
+            | ParamKind::ListNode
+            | ParamKind::TreeNode => Err(Error::Unsupported),
+        })
+        .collect()
 }
 
 /// `java.util.Random`.
@@ -146,16 +215,18 @@ pub fn revision_of(code: &str) -> String {
 }
 
 /// Los casos sin resultado esperado: lo calculará la referencia.
+///
+/// # Errors
+/// Los de [`supports`] y [`Settings::validate`].
 pub fn generate(
     settings: &Settings,
     signature: &Signature,
     reference_name: &str,
     reference_code: &str,
     texts: Texts,
-) -> Result<Vec<TestCase>, String> {
-    supports(Some(signature))
-        .and_then(|()| settings.validate())
-        .map_err(|key| texts.get(key).to_owned())?;
+) -> Result<Vec<TestCase>, Error> {
+    let wanted = parameters(signature)?;
+    settings.validate()?;
     let mut rng = Random::new(settings.seed);
     let mut kinds = settings.kinds.clone();
     kinds.sort_unstable();
@@ -176,20 +247,20 @@ pub fn generate(
 
     let cases = (1..=settings.count).map(|number| {
         let kind = kinds[rng.next_int(kinds.len() as i32) as usize];
-        let parameters: Vec<String> = signature
-            .names
+        let parameters: Vec<String> = wanted
             .iter()
-            .zip(&signature.types)
-            .map(|(name, kind_of_value)| {
-                let value = if kind_of_value == "int" {
-                    rng.in_range(settings.min_value, settings.max_value)
-                        .to_string()
-                } else {
-                    let items: Vec<String> = build(kind, &mut rng, settings)
-                        .iter()
-                        .map(i32::to_string)
-                        .collect();
-                    format!("[{}]", items.join(","))
+            .map(|(name, wanted)| {
+                let value = match wanted {
+                    Wanted::Number => rng
+                        .in_range(settings.min_value, settings.max_value)
+                        .to_string(),
+                    Wanted::Array => {
+                        let items: Vec<String> = build(kind, &mut rng, settings)
+                            .iter()
+                            .map(i32::to_string)
+                            .collect();
+                        format!("[{}]", items.join(","))
+                    }
                 };
                 format!("{name} = {value}")
             })
@@ -207,7 +278,7 @@ pub fn generate(
             example: false,
             data: true,
             has_expected: false,
-            language: "JAVA".into(),
+            language: Language::Java,
             provenance: provenance.clone(),
         }
     });

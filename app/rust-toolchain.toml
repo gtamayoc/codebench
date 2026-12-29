@@ -1,0 +1,5 @@
+# La versión con la que se comprueba el proyecto. Al subirla, revisar también `rust-version` en Cargo.toml.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

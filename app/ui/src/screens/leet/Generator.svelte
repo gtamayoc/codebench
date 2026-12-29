@@ -15,7 +15,7 @@
 <script lang="ts">
   import Modal from '../../components/Modal.svelte';
   import { t } from '../../lib/i18n';
-  import { call } from '../../lib/ipc';
+  import { call, failure } from '../../lib/ipc';
 
   let {
     references,
@@ -58,15 +58,19 @@
     };
     // Los campos vacíos o fuera de los límites de un `int` no llegan al núcleo.
     const whole = (n: number) => Number.isInteger(n) && Math.abs(n) <= 2_147_483_647;
-    const bad = !whole(count)
-      ? 'gen.error.count'
-      : !whole(minSize) || !whole(maxSize)
-        ? 'gen.error.size'
-        : !whole(minValue) || !whole(maxValue)
-          ? 'gen.error.value'
-          : await call<string | null>('check_generator', { session, settings });
-    if (bad) error = t(bad);
-    else ongenerate(settings, references[reference]);
+    try {
+      const bad = !whole(count)
+        ? 'gen.error.count'
+        : !whole(minSize) || !whole(maxSize)
+          ? 'gen.error.size'
+          : !whole(minValue) || !whole(maxValue)
+            ? 'gen.error.value'
+            : await call<string | null>('check_generator', { session, settings });
+      if (bad) error = t(bad);
+      else ongenerate(settings, references[reference]);
+    } catch (problem) {
+      error = failure(problem);
+    }
   }
 </script>
 

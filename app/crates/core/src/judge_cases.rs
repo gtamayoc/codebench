@@ -3,11 +3,11 @@
 //! La misma semilla, firma y límites dan siempre las mismas entradas.
 
 use std::collections::HashSet;
-use std::hash::{DefaultHasher, Hash, Hasher};
 
 use crate::generator::Random;
 use crate::json::{self, Value};
 use crate::limits::{Limits, Range, expand};
+use crate::problem::ParamKind;
 
 pub const DEFAULT_COUNT: usize = 145;
 pub const MIN_COUNT: usize = 20;
@@ -20,6 +20,8 @@ const MEDIUM: i64 = 50;
 const ATTEMPTS: usize = 40;
 /// Texto que pueden sumar los casos grandes.
 const LARGE_BUDGET: usize = 40 * 1024 * 1024;
+/// El rango de un campo que el tipo no tiene.
+const NONE: Range = Range { min: 0, max: 0 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Group {
@@ -78,6 +80,14 @@ pub struct Inputs<'a> {
     pub reduced: bool,
 }
 
+/// FNV-1a de 64 bits. El algoritmo de `DefaultHasher` puede cambiar con la versión de Rust, y de él depende qué
+/// entradas se dan por repetidas.
+fn fnv1a(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
 /// Cuántos de cada grupo: un 60 % pequeños, un 30 % de borde y un 10 % grandes.
 pub fn shares(count: usize) -> [(Group, usize); 3] {
     let large = count / 10;
@@ -131,9 +141,7 @@ impl<'a> Inputs<'a> {
     fn fresh(&mut self, group: Group) -> Option<Input> {
         (0..ATTEMPTS).find_map(|_| {
             let input = self.build(group);
-            let mut hasher = DefaultHasher::new();
-            input.text.hash(&mut hasher);
-            self.seen.insert(hasher.finish()).then_some(input)
+            self.seen.insert(fnv1a(&input.text)).then_some(input)
         })
     }
 
@@ -158,16 +166,16 @@ impl<'a> Inputs<'a> {
         let mut weight = 0;
         let limits = self.limits;
         for (i, limit) in limits.iter().enumerate() {
-            let value = match limit.kind.as_str() {
-                "int" => Value::from(self.scalar(i, group, edge, &values)),
-                "boolean" => Value::from(self.rng.next_boolean()),
-                "String" => {
+            let value: Value = match limit.kind {
+                ParamKind::Int => self.scalar(i, group, edge, &values).into(),
+                ParamKind::Boolean => self.rng.next_boolean().into(),
+                ParamKind::String => {
                     let earlier = self.earlier(i, &values).and_then(Value::as_str);
                     let related = earlier.filter(|_| shared < 0.5).map(str::to_owned);
                     let text = match related {
                         Some(text) => self.variation(i, &text),
                         None => {
-                            let range = limit.length.unwrap_or(Range::new(0, 0));
+                            let range = limit.length.unwrap_or(NONE);
                             let size = self.size(range, group, edge, shared, same_size);
                             self.text(i, size, edge)
                         }
@@ -175,22 +183,30 @@ impl<'a> Inputs<'a> {
                     weight += text.chars().count();
                     text.into()
                 }
-                _ => {
-                    let range = limit.size.unwrap_or(Range::new(0, 0));
-                    let size = self.size(range, group, edge, shared, same_size);
+                ParamKind::IntArray | ParamKind::ListNode => {
+                    let size = self.elements(limit, group, edge, shared, same_size);
                     weight += size;
-                    let items = self.items(i, size, group, edge);
-                    if limit.kind == "String[]" {
-                        let lengths = items.iter().filter_map(Value::as_str).map(str::len);
-                        weight += lengths.sum::<usize>();
-                    }
-                    if limit.kind == "TreeNode" {
-                        // Una rama de cien mil nodos desbordaría la pila de cualquier solución recursiva.
-                        self.tree(&items, edge.filter(|_| group != Group::Large))
-                            .into()
-                    } else {
-                        items.into()
-                    }
+                    self.integers(i, size, group, edge).into()
+                }
+                ParamKind::TreeNode => {
+                    let size = self.elements(limit, group, edge, shared, same_size);
+                    weight += size;
+                    let nodes = self.integers(i, size, group, edge);
+                    // Una rama de cien mil nodos desbordaría la pila de cualquier solución recursiva.
+                    self.tree(&nodes, edge.filter(|_| group != Group::Large))
+                        .into()
+                }
+                ParamKind::BooleanArray => {
+                    let size = self.elements(limit, group, edge, shared, same_size);
+                    weight += size;
+                    self.booleans(size, edge).into()
+                }
+                ParamKind::StringArray => {
+                    let size = self.elements(limit, group, edge, shared, same_size);
+                    let words = self.words(i, size, group, edge);
+                    weight += size + words.iter().map(String::len).sum::<usize>();
+                    let words: Vec<Value> = words.into_iter().map(Value::from).collect();
+                    words.into()
                 }
             };
             values.push(value);
@@ -209,6 +225,18 @@ impl<'a> Inputs<'a> {
     fn within(&mut self, range: Range) -> i64 {
         let span = (range.max - range.min + 1) as f64;
         (range.min + (self.rng.next_double() * span) as i64).min(range.max)
+    }
+
+    /// Cuántos elementos o nodos.
+    fn elements(
+        &mut self,
+        limit: &Limits,
+        group: Group,
+        edge: Option<Edge>,
+        shared: f64,
+        same: bool,
+    ) -> usize {
+        self.size(limit.size.unwrap_or(NONE), group, edge, shared, same)
     }
 
     fn size(
@@ -263,7 +291,7 @@ impl<'a> Inputs<'a> {
     }
 
     fn scalar(&mut self, i: usize, group: Group, edge: Option<Edge>, values: &[Value]) -> i64 {
-        let range = self.limits[i].value.unwrap_or(Range::new(0, 0));
+        let range = self.limits[i].value.unwrap_or(NONE);
         let chance = if self.related { 0.9 } else { 0.6 };
         match edge {
             _ if self.related && !values.is_empty() => {}
@@ -298,66 +326,63 @@ impl<'a> Inputs<'a> {
         self.within(window)
     }
 
-    fn items(&mut self, i: usize, size: usize, group: Group, edge: Option<Edge>) -> Vec<Value> {
-        let limits = self.limits;
-        let limit = &limits[i];
-        match limit.kind.as_str() {
-            "boolean[]" => (0..size)
-                .map(|_| match edge {
-                    Some(Edge::Equal | Edge::Largest) => true.into(),
-                    Some(Edge::Smallest) => false.into(),
-                    _ => self.rng.next_boolean().into(),
-                })
-                .collect(),
-            "String[]" => {
-                let range = limit.length.unwrap_or(Range::new(0, 0));
-                let mut words: Vec<String> = Vec::with_capacity(size);
-                for _ in 0..size {
-                    // Palabras repetidas, con el mismo comienzo o con las mismas letras.
-                    let known = words.len() as i32;
-                    let word = if known > 0
-                        && (edge == Some(Edge::Equal) || self.rng.next_double() < 0.3)
-                    {
-                        let word = words[self.rng.next_int(known) as usize].clone();
-                        if edge == Some(Edge::Equal) {
-                            word
-                        } else {
-                            self.variation(i, &word)
-                        }
-                    } else {
-                        let own = self.rng.next_double();
-                        // En un caso grande crece el arreglo; las palabras varían de longitud.
-                        let group = if group == Group::Large {
-                            Group::Small
-                        } else {
-                            group
-                        };
-                        let length = self.size(range, group, edge, own, false);
-                        self.text(i, length, edge)
-                    };
-                    words.push(word);
-                }
-                words.into_iter().map(Value::from).collect()
-            }
-            _ => {
-                let (sorted, unique) = (limit.sorted, limit.unique);
-                let range = limit.value.unwrap_or(Range::new(0, 0));
-                let needed = if unique { size } else { 0 };
-                let window = self.window(range, group, edge, needed);
-                let mut numbers = if unique {
-                    self.distinct(window, size)
+    fn booleans(&mut self, size: usize, edge: Option<Edge>) -> Vec<Value> {
+        (0..size)
+            .map(|_| match edge {
+                Some(Edge::Equal | Edge::Largest) => true.into(),
+                Some(Edge::Smallest) => false.into(),
+                _ => self.rng.next_boolean().into(),
+            })
+            .collect()
+    }
+
+    fn words(&mut self, i: usize, size: usize, group: Group, edge: Option<Edge>) -> Vec<String> {
+        let range = self.limits[i].length.unwrap_or(NONE);
+        let mut words: Vec<String> = Vec::with_capacity(size);
+        for _ in 0..size {
+            // Palabras repetidas, con el mismo comienzo o con las mismas letras.
+            let known = words.len() as i32;
+            let word = if known > 0 && (edge == Some(Edge::Equal) || self.rng.next_double() < 0.3) {
+                let word = words[self.rng.next_int(known) as usize].clone();
+                if edge == Some(Edge::Equal) {
+                    word
                 } else {
-                    self.numbers(window, size, edge)
-                };
-                if sorted || edge == Some(Edge::Sorted) {
-                    numbers.sort_unstable();
-                } else if edge == Some(Edge::Reversed) {
-                    numbers.sort_unstable();
-                    numbers.reverse();
+                    self.variation(i, &word)
                 }
-                numbers.into_iter().map(Value::from).collect()
-            }
+            } else {
+                let own = self.rng.next_double();
+                // En un caso grande crece el arreglo; las palabras varían de longitud.
+                let group = if group == Group::Large {
+                    Group::Small
+                } else {
+                    group
+                };
+                let length = self.size(range, group, edge, own, false);
+                self.text(i, length, edge)
+            };
+            words.push(word);
         }
+        words
+    }
+
+    fn integers(&mut self, i: usize, size: usize, group: Group, edge: Option<Edge>) -> Vec<Value> {
+        let limit = &self.limits[i];
+        let (sorted, unique) = (limit.sorted, limit.unique);
+        let range = limit.value.unwrap_or(NONE);
+        let needed = if unique { size } else { 0 };
+        let window = self.window(range, group, edge, needed);
+        let mut numbers = if unique {
+            self.distinct(window, size)
+        } else {
+            self.numbers(window, size, edge)
+        };
+        if sorted || edge == Some(Edge::Sorted) {
+            numbers.sort_unstable();
+        } else if edge == Some(Edge::Reversed) {
+            numbers.sort_unstable();
+            numbers.reverse();
+        }
+        numbers.into_iter().map(Value::from).collect()
     }
 
     fn numbers(&mut self, range: Range, size: usize, edge: Option<Edge>) -> Vec<i64> {
@@ -450,14 +475,14 @@ impl<'a> Inputs<'a> {
     }
 
     fn earlier<'v>(&self, i: usize, values: &'v [Value]) -> Option<&'v Value> {
-        let kind = &self.limits[i].kind;
-        let at = self.limits[..i].iter().rposition(|l| l.kind == *kind)?;
+        let kind = self.limits[i].kind;
+        let at = self.limits[..i].iter().rposition(|l| l.kind == kind)?;
         values.get(at)
     }
 
     /// Un texto parecido a otro, dentro de los límites del parámetro: igual, desordenado, un trozo o con un cambio.
     fn variation(&mut self, i: usize, text: &str) -> String {
-        let range = self.limits[i].length.unwrap_or(Range::new(0, 0));
+        let range = self.limits[i].length.unwrap_or(NONE);
         let (min, max) = (range.min as usize, range.max as usize);
         let mut letters: Vec<char> = text.chars().collect();
         letters.truncate(max);
@@ -523,5 +548,18 @@ impl<'a> Inputs<'a> {
             out.pop();
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fnv1a;
+
+    /// Vectores publicados con el algoritmo.
+    #[test]
+    fn la_huella_de_una_entrada_no_depende_de_la_version_de_rust() {
+        assert_eq!(fnv1a(""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a("a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fnv1a("foobar"), 0x8594_4171_f739_67e8);
     }
 }

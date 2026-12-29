@@ -12,8 +12,9 @@ use std::fs;
 
 use codebench_core::history::{Execution, History};
 use codebench_core::log::Log;
-use codebench_core::onli_state::{OnliCodeState, project_key};
-use common::{Temp, cases, fixture, text};
+use codebench_core::onli_state::{OnliCodeState, PanelPrefs, project_key};
+use common::fixtures::{cases, fixture, text};
+use common::temp::Temp;
 use rusqlite::Connection;
 
 fn load(temp: &Temp) -> OnliCodeState {
@@ -215,4 +216,42 @@ fn un_proyecto_reciente_mal_escrito_no_borra_los_demas() {
         .map(|p| p.name.clone())
         .collect();
     assert_eq!(names, ["bien"]);
+}
+
+#[test]
+fn una_carpeta_no_aparece_dos_veces_en_recientes_por_como_se_escribe() {
+    let temp = Temp::new();
+    let paths = |state: &OnliCodeState| -> Vec<String> {
+        let recent = state.recent_projects().iter();
+        recent.map(|recent| recent.path.clone()).collect()
+    };
+    let mut state = load(&temp);
+    for path in [r"C:\P", r"C:\Otra", r"c:\p\", "C:/x/../P"] {
+        state.add_recent_project("p", path);
+    }
+    assert_eq!(paths(&state), ["C:/x/../P", r"C:\Otra"]);
+
+    // Un archivo que ya los tenía repetidos: se queda el más reciente.
+    temp.write(
+        "onlicode-state.json",
+        r#"{"recentProjects": [{"name": "p", "path": "c:/p"}, {"name": "o", "path": "C:/Otra"}, {"name": "p", "path": "C:\\P"}]}"#,
+    );
+    assert_eq!(paths(&load(&temp)), ["c:/p", "C:/Otra"]);
+}
+
+#[test]
+fn los_paneles_viajan_a_la_interfaz_con_sus_nombres() {
+    let prefs = PanelPrefs {
+        explorer: false,
+        notes: true,
+        console: false,
+        format_bar: true,
+        show_generated: true,
+    };
+    let sent = serde_json::to_value(prefs).unwrap();
+    let expected = serde_json::json!({
+        "explorer": false, "notes": true, "console": false, "formatBar": true, "showGenerated": true
+    });
+    assert_eq!(sent, expected);
+    assert_eq!(serde_json::from_value::<PanelPrefs>(sent).unwrap(), prefs);
 }

@@ -3,10 +3,13 @@
 //! No se usa `serde_json`: los archivos deben salir byte a byte como los escribe Java, y los datos que teclea el
 //! usuario deben aceptarse o rechazarse con los mismos mensajes (las posiciones cuentan unidades UTF-16).
 
-use std::fmt::{self, Write as _};
+use std::collections::HashMap;
+use std::fmt::Write as _;
 
 /// Java desborda la pila con un anidamiento enorme; aquí se rechaza.
 const MAX_DEPTH: usize = 512;
+/// Claves a partir de las que un objeto se lee con índice: recorrerlas en cada inserción es cuadrático.
+const INDEXED_FROM: usize = 32;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -111,29 +114,57 @@ impl<T: Into<Value>> From<Option<T>> for Value {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Error(String);
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
+/// Por qué un texto no es JSON válido. Los mensajes son los de la app Java.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Error {
+    /// `position` cuenta unidades UTF-16 desde el principio del texto.
+    #[error("JSON no válido en la posición {position}: {problem}")]
+    Syntax { position: usize, problem: Syntax },
+    /// Un número mal escrito, o un entero que no cabe en un `long`.
+    #[error("For input string: \"{0}\"")]
+    Number(String),
 }
 
-impl std::error::Error for Error {}
+/// Lo que falla en la posición de un [`Error::Syntax`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum Syntax {
+    #[error("fin inesperado")]
+    UnexpectedEnd,
+    #[error("texto sobrante")]
+    TrailingText,
+    #[error("demasiado anidado")]
+    TooDeep,
+    #[error("se esperaba '{0}'")]
+    ExpectedChar(char),
+    #[error("se esperaba {0}")]
+    ExpectedWord(&'static str),
+    #[error("se esperaba ',' o '{0}'")]
+    ExpectedCommaOr(char),
+    #[error("valor no válido")]
+    InvalidValue,
+    #[error("escape no válido")]
+    InvalidEscape,
+    #[error("escape unicode incompleto")]
+    IncompleteUnicodeEscape,
+}
 
+/// Lee un único valor JSON, con espacios alrededor si los hay.
+///
+/// # Errors
+///
+/// [`Error::Syntax`] si el texto no sigue la gramática que acepta la app Java o anida más de 512 niveles, y
+/// [`Error::Number`] si un número no se puede representar.
 pub fn parse(text: &str) -> Result<Value, Error> {
-    let units: Vec<u16> = text.encode_utf16().collect();
     let mut parser = Parser {
-        text: &units,
+        text,
         pos: 0,
         depth: 0,
     };
     parser.skip_whitespace();
     let value = parser.value()?;
     parser.skip_whitespace();
-    if parser.pos != units.len() {
-        return Err(parser.error("texto sobrante"));
+    if !parser.rest().is_empty() {
+        return Err(parser.error(Syntax::TrailingText));
     }
     Ok(value)
 }
@@ -147,77 +178,87 @@ pub(crate) fn is_java_whitespace(unit: u16) -> bool {
 }
 
 struct Parser<'a> {
-    text: &'a [u16],
+    text: &'a str,
+    /// Byte por el que va la lectura, siempre entre dos caracteres.
     pos: usize,
     depth: usize,
 }
 
-impl Parser<'_> {
-    fn error(&self, message: impl fmt::Display) -> Error {
-        Error(format!(
-            "JSON no válido en la posición {}: {message}",
-            self.pos
-        ))
+impl<'a> Parser<'a> {
+    fn rest(&self) -> &'a str {
+        &self.text[self.pos..]
     }
 
-    fn peek(&self) -> Option<u16> {
-        self.text.get(self.pos).copied()
-    }
-
-    fn peek_is(&self, expected: u8) -> bool {
-        self.peek() == Some(expected.into())
-    }
-
-    fn next(&mut self) -> Result<u16, Error> {
-        let unit = self.peek().ok_or_else(|| self.error("fin inesperado"))?;
-        self.pos += 1;
-        Ok(unit)
-    }
-
-    fn skip_whitespace(&mut self) {
-        while self.peek().is_some_and(is_java_whitespace) {
-            self.pos += 1;
+    /// Error en el punto por el que va la lectura.
+    fn error(&self, problem: Syntax) -> Error {
+        Error::Syntax {
+            position: self.text[..self.pos].encode_utf16().count(),
+            problem,
         }
     }
 
+    /// Error por el carácter que se acaba de leer. Java lee una unidad UTF-16 y señala la siguiente, aunque quede en medio
+    /// del carácter.
+    fn unexpected(&self, read: char, problem: Syntax) -> Error {
+        let before = &self.text[..self.pos - read.len_utf8()];
+        Error::Syntax {
+            position: before.encode_utf16().count() + 1,
+            problem,
+        }
+    }
+
+    fn peek(&self) -> Option<u8> {
+        self.text.as_bytes().get(self.pos).copied()
+    }
+
+    fn next(&mut self) -> Result<char, Error> {
+        let c = self
+            .rest()
+            .chars()
+            .next()
+            .ok_or_else(|| self.error(Syntax::UnexpectedEnd))?;
+        self.pos += c.len_utf8();
+        Ok(c)
+    }
+
+    fn skip_whitespace(&mut self) {
+        let blank = |c| u16::try_from(u32::from(c)).is_ok_and(is_java_whitespace);
+        self.pos = self.text.len() - self.rest().trim_start_matches(blank).len();
+    }
+
     fn expect_char(&mut self, expected: char) -> Result<(), Error> {
-        if u32::from(self.next()?) != u32::from(expected) {
-            return Err(self.error(format_args!("se esperaba '{expected}'")));
+        let c = self.next()?;
+        if c != expected {
+            return Err(self.unexpected(c, Syntax::ExpectedChar(expected)));
         }
         Ok(())
     }
 
-    fn word(&mut self, word: &str, value: Value) -> Result<Value, Error> {
-        let matches = word
-            .bytes()
-            .enumerate()
-            .all(|(i, b)| self.text.get(self.pos + i) == Some(&u16::from(b)));
-        if !matches {
-            return Err(self.error(format_args!("se esperaba {word}")));
+    fn word(&mut self, word: &'static str, value: Value) -> Result<Value, Error> {
+        if !self.rest().starts_with(word) {
+            return Err(self.error(Syntax::ExpectedWord(word)));
         }
         self.pos += word.len();
         Ok(value)
     }
 
     fn value(&mut self) -> Result<Value, Error> {
-        let Some(unit) = self.peek() else {
-            return Err(self.error("fin inesperado"));
-        };
-        match char::from_u32(unit.into()) {
-            Some('{') => self.nested(Self::object),
-            Some('[') => self.nested(Self::array),
-            Some('"') => self.string().map(Value::String),
-            Some('t') => self.word("true", Value::Bool(true)),
-            Some('f') => self.word("false", Value::Bool(false)),
-            Some('n') => self.word("null", Value::Null),
-            _ => self.number(),
+        match self.peek() {
+            None => Err(self.error(Syntax::UnexpectedEnd)),
+            Some(b'{') => self.nested(Self::object),
+            Some(b'[') => self.nested(Self::array),
+            Some(b'"') => self.string().map(Value::String),
+            Some(b't') => self.word("true", Value::Bool(true)),
+            Some(b'f') => self.word("false", Value::Bool(false)),
+            Some(b'n') => self.word("null", Value::Null),
+            Some(_) => self.number(),
         }
     }
 
     fn nested(&mut self, read: fn(&mut Self) -> Result<Value, Error>) -> Result<Value, Error> {
         self.depth += 1;
         if self.depth > MAX_DEPTH {
-            return Err(self.error("demasiado anidado"));
+            return Err(self.error(Syntax::TooDeep));
         }
         let value = read(self);
         self.depth -= 1;
@@ -226,9 +267,10 @@ impl Parser<'_> {
 
     fn object(&mut self) -> Result<Value, Error> {
         let mut object = Object::new();
+        let mut positions = HashMap::new();
         self.pos += 1;
         self.skip_whitespace();
-        if self.peek_is(b'}') {
+        if self.peek() == Some(b'}') {
             self.pos += 1;
             return Ok(Value::Object(object));
         }
@@ -239,12 +281,12 @@ impl Parser<'_> {
             self.expect_char(':')?;
             self.skip_whitespace();
             let value = self.value()?;
-            object.insert(key, value);
+            insert_indexed(&mut object, &mut positions, key, value);
             self.skip_whitespace();
-            match char::from_u32(self.next()?.into()) {
-                Some('}') => return Ok(Value::Object(object)),
-                Some(',') => {}
-                _ => return Err(self.error("se esperaba ',' o '}'")),
+            match self.next()? {
+                '}' => return Ok(Value::Object(object)),
+                ',' => {}
+                other => return Err(self.unexpected(other, Syntax::ExpectedCommaOr('}'))),
             }
         }
     }
@@ -253,7 +295,7 @@ impl Parser<'_> {
         let mut list = Vec::new();
         self.pos += 1;
         self.skip_whitespace();
-        if self.peek_is(b']') {
+        if self.peek() == Some(b']') {
             self.pos += 1;
             return Ok(Value::Array(list));
         }
@@ -261,76 +303,115 @@ impl Parser<'_> {
             self.skip_whitespace();
             list.push(self.value()?);
             self.skip_whitespace();
-            match char::from_u32(self.next()?.into()) {
-                Some(']') => return Ok(Value::Array(list)),
-                Some(',') => {}
-                _ => return Err(self.error("se esperaba ',' o ']'")),
+            match self.next()? {
+                ']' => return Ok(Value::Array(list)),
+                ',' => {}
+                other => return Err(self.unexpected(other, Syntax::ExpectedCommaOr(']'))),
             }
         }
     }
 
     fn string(&mut self) -> Result<String, Error> {
         self.expect_char('"')?;
-        let mut units = Vec::new();
+        let mut text = String::new();
         loop {
-            let unit = self.next()?;
-            if unit == u16::from(b'"') {
-                // Un sustituto suelto no existe en UTF-8: Java lo guarda como '?'.
-                return Ok(char::decode_utf16(units)
-                    .map(|c| c.unwrap_or('?'))
-                    .collect());
+            // De un tramo sin escapes al siguiente: copiarlo carácter a carácter domina la lectura de una sesión.
+            let rest = self.rest();
+            let plain = rest
+                .bytes()
+                .position(|b| matches!(b, b'"' | b'\\'))
+                .unwrap_or(rest.len());
+            text.push_str(&rest[..plain]);
+            self.pos += plain;
+            if self.next()? == '"' {
+                return Ok(text);
             }
-            if unit != u16::from(b'\\') {
-                units.push(unit);
-                continue;
-            }
-            let escape = self.next()?;
-            units.push(match char::from_u32(escape.into()) {
-                Some(c @ ('"' | '\\' | '/')) => c as u16,
-                Some('b') => 0x08,
-                Some('f') => 0x0C,
-                Some('n') => 0x0A,
-                Some('r') => 0x0D,
-                Some('t') => 0x09,
-                Some('u') => self.unicode_escape()?,
-                _ => return Err(self.error("escape no válido")),
+            text.push(match self.next()? {
+                c @ ('"' | '\\' | '/') => c,
+                'b' => '\u{8}',
+                'f' => '\u{c}',
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                'u' => {
+                    self.unicode_escapes(&mut text)?;
+                    continue;
+                }
+                other => return Err(self.unexpected(other, Syntax::InvalidEscape)),
             });
         }
     }
 
-    fn unicode_escape(&mut self) -> Result<u16, Error> {
-        let Some(digits) = self.text.get(self.pos..self.pos + 4) else {
-            return Err(self.error("escape unicode incompleto"));
-        };
-        let mut unit = 0;
-        for &digit in digits {
-            let value = char::from_u32(digit.into())
-                .and_then(|c| c.to_digit(16))
-                .ok_or_else(|| self.error("escape no válido"))?;
-            unit = unit * 16 + value;
+    /// Las cifras de un `\uXXXX` y los que lo siguen: un carácter puede ocupar dos.
+    fn unicode_escapes(&mut self, text: &mut String) -> Result<(), Error> {
+        let mut units = vec![self.unicode_unit()?];
+        while self.rest().starts_with("\\u") {
+            self.pos += 2;
+            units.push(self.unicode_unit()?);
         }
-        self.pos += 4;
-        Ok(unit as u16)
+        // Un sustituto suelto no existe en UTF-8: Java lo guarda como '?'.
+        text.extend(char::decode_utf16(units).map(|c| c.unwrap_or('?')));
+        Ok(())
+    }
+
+    fn unicode_unit(&mut self) -> Result<u16, Error> {
+        let rest = self.rest();
+        let digits = rest
+            .get(..4)
+            .filter(|digits| digits.bytes().all(|b| b.is_ascii_hexdigit()));
+        if let Some(unit) = digits.and_then(|digits| u16::from_str_radix(digits, 16).ok()) {
+            self.pos += 4;
+            return Ok(unit);
+        }
+        let complete = rest.encode_utf16().nth(3).is_some();
+        Err(self.error(if complete {
+            Syntax::InvalidEscape
+        } else {
+            Syntax::IncompleteUnicodeEscape
+        }))
     }
 
     fn number(&mut self) -> Result<Value, Error> {
-        let mut token = String::new();
-        while let Some(c) = self.peek().and_then(|u| u8::try_from(u).ok()) {
-            if !b"-0123456789.eE".contains(&c) {
-                break;
-            }
-            token.push(c.into());
-            self.pos += 1;
-        }
+        let rest = self.rest();
+        let end = rest
+            .bytes()
+            .position(|b| !b"-0123456789.eE".contains(&b))
+            .unwrap_or(rest.len());
+        let token = &rest[..end];
         if token.is_empty() {
-            return Err(self.error("valor no válido"));
+            return Err(self.error(Syntax::InvalidValue));
         }
+        self.pos += end;
         let value = if token.contains(['.', 'e', 'E']) {
             token.parse().ok().map(Value::Float)
         } else {
             token.parse().ok().map(Value::Int)
         };
-        value.ok_or_else(|| Error(format!("For input string: \"{token}\"")))
+        value.ok_or_else(|| Error::Number(token.to_owned()))
+    }
+}
+
+/// [`Object::insert`] con un índice de posiciones, que solo se llena si el objeto llega a ser grande.
+fn insert_indexed(
+    object: &mut Object,
+    positions: &mut HashMap<String, usize>,
+    key: String,
+    value: Value,
+) {
+    if object.0.len() < INDEXED_FROM {
+        object.insert(key, value);
+        return;
+    }
+    if positions.is_empty() {
+        let keys = object.0.iter().map(|(key, _)| key.clone());
+        positions.extend(keys.zip(0..));
+    }
+    match positions.get(&key) {
+        Some(&position) => object.0[position].1 = value,
+        None => {
+            positions.insert(key.clone(), object.0.len());
+            object.0.push((key, value));
+        }
     }
 }
 
@@ -338,6 +419,14 @@ impl Parser<'_> {
 pub fn write(value: &Value) -> String {
     let mut out = String::new();
     write_value(&mut out, value, 0);
+    out.push('\n');
+    out
+}
+
+/// Lo mismo que [`write()`] con un `Value::Array`, sin tener que construirlo.
+pub fn write_array(items: &[Value]) -> String {
+    let mut out = String::new();
+    write_items(&mut out, items, 0);
     out.push('\n');
     out
 }
@@ -384,15 +473,19 @@ fn write_value(out: &mut String, value: &Value, indent: usize) {
         Value::Int(i) => out.push_str(&i.to_string()),
         Value::Float(f) => out.push_str(&java_double(*f)),
         Value::String(s) => write_string(out, s),
-        Value::Array(list) => write_block(out, ['[', ']'], indent, list, |out, item| {
-            write_value(out, item, indent + 1);
-        }),
+        Value::Array(list) => write_items(out, list, indent),
         Value::Object(object) => write_block(out, ['{', '}'], indent, &object.0, |out, entry| {
             write_string(out, &entry.0);
             out.push_str(": ");
             write_value(out, &entry.1, indent + 1);
         }),
     }
+}
+
+fn write_items(out: &mut String, items: &[Value], indent: usize) {
+    write_block(out, ['[', ']'], indent, items, |out, item| {
+        write_value(out, item, indent + 1);
+    });
 }
 
 fn write_block<T>(
@@ -423,20 +516,26 @@ fn pad(out: &mut String, indent: usize) {
 
 fn write_string(out: &mut String, text: &str) {
     out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c < ' ' => {
+    let mut rest = text;
+    while let Some(at) = rest
+        .bytes()
+        .position(|b| b < b' ' || matches!(b, b'"' | b'\\'))
+    {
+        out.push_str(&rest[..at]);
+        match rest.as_bytes()[at] {
+            b'"' => out.push_str("\\\""),
+            b'\\' => out.push_str("\\\\"),
+            b'\n' => out.push_str("\\n"),
+            b'\r' => out.push_str("\\r"),
+            b'\t' => out.push_str("\\t"),
+            control => {
                 // Escribir en un String no falla.
-                let _ = write!(out, "\\u{:04x}", u32::from(c));
+                let _ = write!(out, "\\u{control:04x}");
             }
-            c => out.push(c),
         }
+        rest = &rest[at + 1..];
     }
+    out.push_str(rest);
     out.push('"');
 }
 
@@ -461,4 +560,83 @@ fn java_double(value: f64) -> String {
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
     let fraction = if mantissa.contains('.') { "" } else { ".0" };
     format!("{mantissa}{fraction}E{exponent}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(text: &str) -> String {
+        parse(text).unwrap_err().to_string()
+    }
+
+    #[test]
+    fn cada_error_tiene_el_mensaje_de_java() {
+        let at = |position, problem: &str| {
+            format!("JSON no válido en la posición {position}: {problem}")
+        };
+        for (text, expected) in [
+            ("", at(0, "fin inesperado")),
+            ("1 2", at(2, "texto sobrante")),
+            ("{\"a\" 1}", at(6, "se esperaba ':'")),
+            ("nulo", at(0, "se esperaba null")),
+            ("[1 2]", at(4, "se esperaba ',' o ']'")),
+            ("{\"a\": 1 2}", at(9, "se esperaba ',' o '}'")),
+            ("?", at(0, "valor no válido")),
+            ("\"\\x\"", at(3, "escape no válido")),
+            ("\"\\u12", at(3, "escape unicode incompleto")),
+            // La posición cuenta unidades UTF-16, y señala la que sigue a la que falla.
+            ("\"ñ\" 1", at(4, "texto sobrante")),
+            ("[\"😀\" 1]", at(7, "se esperaba ',' o ']'")),
+            ("[1 😀]", at(4, "se esperaba ',' o ']'")),
+            ("\"\\😀\"", at(3, "escape no válido")),
+            ("\"\\u12😀\"", at(3, "escape no válido")),
+            ("\"\\uñ1", at(3, "escape unicode incompleto")),
+            ("1-2", "For input string: \"1-2\"".to_owned()),
+        ] {
+            assert_eq!(message(text), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn los_escapes_se_leen_y_se_escriben_como_en_java() {
+        for (text, expected) in [
+            (r#""a\"\\\/\b\f\n\r\t\u00f1z""#, "a\"\\/\u{8}\u{c}\n\r\tñz"),
+            (r#""\ud83d\ude00""#, "😀"),
+            (r#""\ud83d-\ude00😀""#, "?-?😀"),
+            (r#""\ud83d\ud83d\ude00\ude00""#, "?😀?"),
+        ] {
+            assert_eq!(parse(text).unwrap(), Value::from(expected), "{text}");
+        }
+        assert_eq!(
+            write_line(&Value::from("\u{1}\u{1f}\"\\/\n\r\t\u{7f}ñ😀")),
+            "\"\\u0001\\u001f\\\"\\\\/\\n\\r\\t\u{7f}ñ😀\""
+        );
+    }
+
+    #[test]
+    fn un_objeto_grande_conserva_el_orden_y_el_ultimo_valor_de_cada_clave() {
+        let entries: Vec<String> = (0..100)
+            .chain([5, 40, 99])
+            .enumerate()
+            .map(|(value, key)| format!("\"k{key}\": {value}"))
+            .collect();
+        let parsed = parse(&format!("{{{}}}", entries.join(","))).unwrap();
+        let mut expected = Object::new();
+        for key in 0..100 {
+            expected.insert(format!("k{key}"), key);
+        }
+        for (key, value) in [("k5", 100), ("k40", 101), ("k99", 102)] {
+            expected.insert(key, value);
+        }
+        assert_eq!(parsed, Value::Object(expected));
+    }
+
+    #[test]
+    fn write_array_escribe_lo_mismo_que_write() {
+        for text in ["[]", "[1, null, [2.5, []], {\"a\": [\"ñ\"]}]"] {
+            let value = parse(text).unwrap();
+            assert_eq!(write_array(value.as_array().unwrap()), write(&value));
+        }
+    }
 }
