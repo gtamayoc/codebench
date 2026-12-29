@@ -4,11 +4,11 @@ Recorre la aceptación sobre CodeBench.exe copiado solo a una carpeta vacía, en
 
 .DESCRIPTION
 La página se maneja por el puerto de depuración de WebView2 (e2e.mjs): no usa el ratón ni el teclado del usuario.
-Los datos se crean en la carpeta de salida. -Workspace añade una etapa sobre una copia de un workspace hecho por la
-app Java (el original no se toca) y comprueba que Java vuelve a leerlo.
+Los datos se crean en la carpeta de salida. -Workspace añade una etapa sobre una copia de un workspace real (el
+original no se toca): comprueba que se abre y que se conserva todo lo que tenía.
 
 .PARAMETER Workspace
-Carpeta workspace de la app Java.
+Carpeta workspace con datos anteriores.
 #>
 param(
     [string]$Rust = '',
@@ -75,20 +75,13 @@ try {
     $state = [ordered]@{ lastMode = 'onlicode'; explorerVisible = $true; consoleVisible = $true; notesVisible = $false
         recentProjects = @([ordered]@{ name = 'proyecto'; path = 'proyecto' }) }
     [IO.File]::WriteAllText((Join-Path $onli 'workspace\onlicode-state.json'), (ConvertTo-Json $state -Depth 4), $utf8)
-    # Ruta relativa, como las que guarda Java, y arranque desde otra carpeta.
+    # Ruta relativa, como las de datos antiguos, y arranque desde otra carpeta.
     Invoke-Stage 'onli' $onli $run
 
     if ($Workspace) {
         $compat = New-AppFolder 'compat'
         Copy-Item -LiteralPath $Workspace -Destination (Join-Path $compat 'workspace') -Recurse
         Invoke-Stage 'compat' $compat
-        $classes = Join-Path $run 'java-check'
-        $sources = @(Get-ChildItem (Join-Path $root 'src') -Recurse -Filter *.java).FullName
-        & javac --release 11 -nowarn -encoding UTF-8 -cp "$root\lib\*" -d $classes $sources (Join-Path $PSScriptRoot 'ReadWorkspace.java')
-        if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar ReadWorkspace.java' }
-        & java "-Dcodebench.app=$compat" -cp "$classes;$root\lib\*" ReadWorkspace (Join-Path $compat 'workspace')
-        if ($LASTEXITCODE -ne 0) { Write-Host 'FALLA Java no lee los datos reescritos'; $failed++ }
-        else { Write-Host 'OK    Java vuelve a leer los datos' }
     }
 
     Write-Host '--- sin WebView2'

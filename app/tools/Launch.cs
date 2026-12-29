@@ -70,7 +70,6 @@ public sealed class Launch : IDisposable {
 
     readonly IntPtr desktop, job;
     readonly Stopwatch clock;
-    public readonly int RootPid;
     public readonly long StartedEpochMs;
 
     static Exception Fail(string what) {
@@ -105,7 +104,6 @@ public sealed class Launch : IDisposable {
                 throw Fail("AssignProcessToJobObject");
             }
             ResumeThread(pi.hThread);
-            RootPid = pi.dwProcessId;
         } finally {
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);
@@ -128,11 +126,10 @@ public sealed class Launch : IDisposable {
     }
 
     /**
-     * Milisegundos desde el arranque hasta la primera ventana visible de la aplicación. Con fromChild se ignoran las
-     * del proceso lanzado: el lanzador Java enseña ahí su barra de extracción, y la aplicación es un proceso hijo.
-     * minWidth distingue la ventana de trabajo de la del lanzador.
+     * Milisegundos desde el arranque hasta la primera ventana visible de la aplicación
+     * con al menos ese ancho.
      */
-    public double WaitForWindow(bool fromChild, int minWidth, int timeoutMs) {
+    public double WaitForWindow(int minWidth, int timeoutMs) {
         var wait = Stopwatch.StartNew();
         while (wait.ElapsedMilliseconds < timeoutMs) {
             var pids = new HashSet<int>(Pids());
@@ -142,7 +139,7 @@ public sealed class Launch : IDisposable {
                 uint pid;
                 GetWindowThreadProcessId(hwnd, out pid);
                 RECT r;
-                if (pids.Contains((int) pid) && (!fromChild || (int) pid != RootPid) && IsWindowVisible(hwnd)
+                if (pids.Contains((int) pid) && IsWindowVisible(hwnd)
                         && GetWindowRect(hwnd, out r) && r.right - r.left >= minWidth && r.bottom - r.top >= 200) {
                     found = true;
                 }

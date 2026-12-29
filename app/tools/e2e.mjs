@@ -356,7 +356,7 @@ async function onli() {
 }
 
 async function compat() {
-  await check('abre los datos creados por la app Java y los conserva', async () => {
+  await check('abre datos anteriores y los conserva', async () => {
     const kept = (s) =>
       JSON.stringify({
         cases: s.cases.map((c) => [c.name, c.input, c.expected]),
